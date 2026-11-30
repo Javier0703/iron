@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Hub Principal</title>
+
+  <!-- Tipografía Inter para coherencia con el sistema de diseño de IRON -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tokens de color y diseño de IRON -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            iron: {
+              backdrop: '#EAECE7',
+              canvas: '#F6F7F4',
+              card: '#FFFFFF',
+              border: '#ECEEE9',
+              hero: '#141B17',
+              heroSub: '#222B26',
+              lime: '#D2F85E',
+              olive: '#5D7A28',
+              softOlive: '#EFF2E6',
+              softLavender: '#F2EFF9',
+              softBlue: '#EAF1F7',
+              waterText: '#4A82A3',
+              text: '#141B17',
+              muted: '#737A75',
+              darkMuted: '#9BA39E',
+              protein: '#C8EE5B',
+              carbs: '#A78BFA',
+              fats: '#E5A067',
+            },
+          },
+          boxShadow: {
+            phone: '0 28px 72px -18px rgba(20, 27, 23, 0.25), 0 0 0 1px rgba(20, 27, 23, 0.08)',
+            cardSubtle: '0 2px 10px -2px rgba(20, 27, 23, 0.03)',
+            cardHover: '0 10px 24px -10px rgba(20, 27, 23, 0.12)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Cifras con ancho fijo para alineación limpia de métricas */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Estados hover y active fluidos para tarjetas y botones */
+    .interactive-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s ease,
+                  border-color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .interactive-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .interactive-card:active {
+      transform: scale(0.985);
+    }
+
+    .interactive-pill {
+      transition: transform 0.15s ease, background-color 0.18s ease, border-color 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .interactive-pill:active {
+      transform: scale(0.96);
+    }
+
+    /* Animaciones del Bottom Sheet de gestión de cuenta */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      transform: translateY(104%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Desplegable suave del editor inline de User */
+    .user-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .user-drawer.open {
+      grid-template-rows: 1fr;
+    }
+
+    .user-drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Animación de notificación flotante tipo toast */
+    .toast-pill {
+      opacity: 0;
+      transform: translate(-50%, 14px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-pill.visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  </style>
+</head>
+
+<body class="bg-iron-backdrop min-h-screen flex items-center justify-center p-0 sm:p-6 md:p-10 font-sans antialiased text-iron-text selection:bg-iron-lime selection:text-iron-hero">
+
+  <!-- ===================================================================== -->
+  <!-- MARCO MÓVIL REALISTA (390px)                                          -->
+  <!-- ===================================================================== -->
+  <div
+    id="phone-frame"
+    class="relative w-full max-w-[390px] min-h-screen sm:min-h-[844px] bg-iron-canvas sm:rounded-[44px] sm:shadow-phone sm:border-[6px] sm:border-[#1B221E]/90 overflow-hidden flex flex-col justify-between"
+  >
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="flex-1 flex flex-col">
+
+      <!-- 1. BARRA DE ESTADO iOS -->
+      <div class="flex items-center justify-between px-7 pt-[14px] pb-2 select-none" aria-hidden="true">
+        <span class="text-[15px] font-semibold tracking-[-0.02em] text-iron-text tabular-nums">9:41</span>
+        <div class="flex items-center gap-[6px] text-iron-text">
+          <!-- Señal móvil -->
+          <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+            <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+            <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+            <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+          </svg>
+          <!-- Wi-Fi -->
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+            <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+            <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          </svg>
+          <!-- Batería -->
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+            <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+            <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+            <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 2. CABECERA SUPERIOR (LOGO IRON + BOTÓN CUENTA) -->
+      <header class="flex items-center justify-between px-5 pt-2 h-[52px]">
+        <!-- Píldora negra con logotipo vectorial de IRON (sin flecha atrás por ser vista raíz) -->
+        <div
+          class="inline-flex items-center justify-center bg-black rounded-full h-[40px] px-[18px] shadow-sm select-none"
+          aria-label="IRON"
+        >
+          <svg width="78" height="20" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logotipo IRON">
+            <!-- Letra I: Mancuerna vertical geométrica/pixelada en lima volt (#D2F85E) -->
+            <path
+              d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z"
+              fill="#D2F85E"
+            />
+            <!-- Letra R: Display geométrica condensada, negrita e inclinada -->
+            <path
+              d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z"
+              fill="#FFFFFF"
+            />
+            <!-- Letra O: Octogonal condensada e inclinada -->
+            <path
+              d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z"
+              fill="#FFFFFF"
+            />
+            <!-- Letra N: Condensada e inclinada -->
+            <path
+              d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        </div>
+
+        <!-- Botón de Perfil / Cuenta -->
+        <button
+          id="account-btn"
+          type="button"
+          class="interactive-pill inline-flex items-center gap-2 bg-white hover:bg-[#FAFBF8] border border-iron-border rounded-full h-[40px] pl-[5px] pr-[13px] py-[4px] shadow-cardSubtle cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="account-sheet"
+        >
+          <span class="w-[30px] h-[30px] rounded-full bg-iron-softOlive flex items-center justify-center text-iron-text">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </span>
+          <span class="text-[13px] font-semibold text-iron-text tracking-[-0.01em]">Cuenta</span>
+        </button>
+      </header>
+
+      <!-- 3. BLOQUE DE BIENVENIDA Y FECHA -->
+      <section class="flex items-start justify-between gap-3 px-5 pt-5 pb-4">
+        <div class="min-w-0">
+          <h1
+            id="home-greeting"
+            class="text-[28px] leading-[1.15] font-bold text-iron-text tracking-[-0.03em] truncate"
+          >
+            Hola, Elena
+          </h1>
+          <p class="text-[14px] text-iron-muted mt-1">
+            Elige por dónde empezar hoy.
+          </p>
+        </div>
+        <div class="mt-1 inline-flex items-center bg-white border border-iron-border rounded-full px-3 py-[6px] shadow-cardSubtle shrink-0">
+          <span class="text-[12px] font-medium text-iron-text tabular-nums">Hoy, 26 nov</span>
+        </div>
+      </section>
+
+      <!-- CONTENEDOR DE MÓDULOS -->
+      <main class="px-5 flex flex-col">
+
+        <!-- 4. MÓDULO 1 — RESUMEN GENERAL (TARJETA HERO OSCURA ANCHO COMPLETO) -->
+        <button
+          type="button"
+          data-module="Resumen general"
+          class="interactive-card w-full text-left bg-iron-hero rounded-[24px] p-5 text-white shadow-sm hover:shadow-cardHover cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime"
+        >
+          <!-- Encabezado de la Hero Card -->
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-iron-darkMuted">
+                VISIÓN DIARIA
+              </p>
+              <h2 class="text-[22px] leading-[1.2] font-bold text-white tracking-[-0.02em] mt-1">
+                Resumen general
+              </h2>
+              <p class="text-[13px] text-iron-darkMuted mt-0.5">
+                Tu progreso de hoy en un vistazo
+              </p>
+            </div>
+            <!-- Botón circular lima volt con flecha derecha -->
+            <span
+              class="w-[40px] h-[40px] rounded-full bg-iron-lime text-iron-hero flex items-center justify-center shrink-0 mt-0.5"
+              aria-hidden="true"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </span>
+          </div>
+
+          <!-- Grid interno de 3 mini-métricas sobre #222B26 -->
+          <div class="grid grid-cols-3 gap-2 mt-5">
+
+            <!-- Mini-métrica 1: Calorías -->
+            <div class="bg-iron-heroSub rounded-[14px] p-2.5 flex flex-col justify-between">
+              <span class="text-[11px] font-medium text-iron-darkMuted">Calorías</span>
+              <div class="mt-1.5 tabular-nums">
+                <span class="block text-[15px] font-extrabold text-white leading-tight">1.640</span>
+                <span class="block text-[10.5px] font-medium text-iron-darkMuted leading-tight">kcal</span>
+              </div>
+              <div class="mt-2">
+                <div class="flex items-center justify-between text-[10px] font-semibold text-iron-lime tabular-nums mb-1">
+                  <span>75%</span>
+                </div>
+                <div class="h-[4px] w-full bg-white/15 rounded-full overflow-hidden">
+                  <div class="h-full w-[75%] bg-iron-lime rounded-full"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini-métrica 2: Entreno -->
+            <div class="bg-iron-heroSub rounded-[14px] p-2.5 flex flex-col justify-between">
+              <span class="text-[11px] font-medium text-iron-darkMuted">Entreno</span>
+              <div class="mt-1.5 tabular-nums">
+                <span class="block text-[15px] font-extrabold text-white leading-tight">4 / 5</span>
+                <span class="block text-[10.5px] font-medium text-iron-darkMuted leading-tight">días</span>
+              </div>
+              <span class="mt-2 inline-flex items-center gap-1 text-[10.5px] font-medium text-white/80 leading-tight">
+                <span class="w-1.5 h-1.5 rounded-full bg-iron-lime shrink-0"></span>
+                Racha semanal
+              </span>
+            </div>
+
+            <!-- Mini-métrica 3: Peso -->
+            <div class="bg-iron-heroSub rounded-[14px] p-2.5 flex flex-col justify-between">
+              <span class="text-[11px] font-medium text-iron-darkMuted">Peso</span>
+              <div class="mt-1.5 tabular-nums">
+                <span class="block text-[15px] font-extrabold text-white leading-tight">78,4</span>
+                <span class="block text-[10.5px] font-medium text-iron-darkMuted leading-tight">kg</span>
+              </div>
+              <span class="mt-2 inline-flex items-center gap-0.5 text-[11px] font-semibold text-iron-lime tabular-nums leading-tight">
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 4.5 6.5 9l2.5-2.5 5 5" />
+                  <path d="M10.5 11.5H14V8" />
+                </svg>
+                -1,6 kg
+              </span>
+            </div>
+
+          </div>
+        </button>
+
+        <!-- 5. SECCIÓN "TUS MÓDULOS" -->
+        <div class="flex items-center justify-between mt-6 mb-3 px-0.5">
+          <h3 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Tus módulos</h3>
+        </div>
+
+        <!-- LISTA DE MÓDULOS RECTANGULARES DE ANCHO COMPLETO -->
+        <div class="flex flex-col gap-3.5">
+
+          <!-- MÓDULO 2 — NUTRICIÓN -->
+          <button
+            type="button"
+            data-module="Nutrición"
+            class="interactive-card w-full text-left bg-iron-card border border-iron-border hover:border-[#DCE1D6] hover:shadow-cardHover rounded-[20px] p-[18px] shadow-cardSubtle cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime"
+          >
+            <!-- Fila superior -->
+            <div class="flex items-center gap-3.5">
+              <!-- Caja 44px radius 12px fondo #EFF2E6 con icono lineal de cubiertos -->
+              <div class="w-[44px] h-[44px] rounded-[12px] bg-iron-softOlive flex items-center justify-center text-iron-text shrink-0">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 3v6a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V3" />
+                  <path d="M7.5 3v18" />
+                  <path d="M17 3v18" />
+                  <path d="M17 3c2.4 0 3.5 2.1 3.5 5.2 0 2.1-.9 3.8-3.5 4.3" />
+                </svg>
+              </div>
+
+              <!-- Título y subtítulo -->
+              <div class="flex-1 min-w-0">
+                <h4 class="text-[18px] font-bold text-iron-text leading-tight tracking-[-0.015em]">Nutrición</h4>
+                <p class="text-[13px] text-iron-muted mt-0.5 truncate">Comidas, macros e hidratación</p>
+              </div>
+
+              <!-- Botón flecha derecha en #EFF2E6 -->
+              <span class="w-[38px] h-[38px] rounded-[12px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </span>
+            </div>
+
+            <!-- Fila inferior: Calorías + barra sutil + macros + agua -->
+            <div class="mt-4 pt-3.5 border-t border-[#F1F3EE]">
+              <!-- Calorías y barra de progreso -->
+              <div class="flex items-center justify-between text-[12.5px] tabular-nums mb-1.5">
+                <span class="font-bold text-iron-text">
+                  1.640 <span class="font-normal text-iron-muted">/ 2.200 kcal</span>
+                </span>
+                <span class="text-[11.5px] font-semibold text-iron-olive">75%</span>
+              </div>
+              <div class="h-[5px] w-full bg-iron-softOlive rounded-full overflow-hidden mb-3">
+                <div class="h-full w-[75%] bg-iron-olive rounded-full"></div>
+              </div>
+
+              <!-- Indicadores de macros y badge de Agua -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2.5 text-[11.5px] font-medium text-[#4A514C] tabular-nums">
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-iron-protein"></span>
+                    Prote 128 g
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-iron-carbs"></span>
+                    Carbos 174 g
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-iron-fats"></span>
+                    Grasas 48 g
+                  </span>
+                </div>
+
+                <!-- Badge discreto de Agua en azul hielo (#EAF1F7) -->
+                <span class="inline-flex items-center gap-1 bg-iron-softBlue text-iron-waterText text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2.7 6.3 10.6a7 7 0 1 0 11.4 0L12 2.7Z" />
+                  </svg>
+                  1,5 L
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <!-- MÓDULO 3 — GYM -->
+          <button
+            type="button"
+            data-module="Gym"
+            class="interactive-card w-full text-left bg-iron-card border border-iron-border hover:border-[#DCE1D6] hover:shadow-cardHover rounded-[20px] p-[18px] shadow-cardSubtle cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime"
+          >
+            <!-- Fila superior -->
+            <div class="flex items-center gap-3.5">
+              <!-- Caja 44px radius 12px fondo #F2EFF9 con icono lineal de mancuerna -->
+              <div class="w-[44px] h-[44px] rounded-[12px] bg-iron-softLavender flex items-center justify-center text-iron-text shrink-0">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6.5 6.5v11" />
+                  <path d="M17.5 6.5v11" />
+                  <path d="M3.5 9v6" />
+                  <path d="M20.5 9v6" />
+                  <path d="M6.5 12h11" />
+                </svg>
+              </div>
+
+              <!-- Título y subtítulo -->
+              <div class="flex-1 min-w-0">
+                <h4 class="text-[18px] font-bold text-iron-text leading-tight tracking-[-0.015em]">Gym</h4>
+                <p class="text-[13px] text-iron-muted mt-0.5 truncate">Rutinas, sesiones y fuerza</p>
+              </div>
+
+              <!-- Botón flecha derecha en #EFF2E6 -->
+              <span class="w-[38px] h-[38px] rounded-[12px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </span>
+            </div>
+
+            <!-- Fila inferior: Estado del entrenamiento, progreso semanal y duración estimada -->
+            <div class="mt-4 pt-3.5 border-t border-[#F1F3EE]">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-[13px] font-semibold text-iron-text truncate">
+                  Hoy: Empuje <span class="text-iron-muted font-normal">· 6 ejercicios</span>
+                </span>
+                <span class="inline-flex items-center bg-iron-softOlive text-iron-olive text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                  Pendiente
+                </span>
+              </div>
+
+              <!-- Progreso semanal + duración estimada -->
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                  <!-- Barra segmentada de 5 sesiones semanales -->
+                  <div class="flex items-center gap-1" aria-label="4 de 5 sesiones completadas esta semana">
+                    <span class="w-4 h-[5px] rounded-full bg-iron-hero"></span>
+                    <span class="w-4 h-[5px] rounded-full bg-iron-hero"></span>
+                    <span class="w-4 h-[5px] rounded-full bg-iron-hero"></span>
+                    <span class="w-4 h-[5px] rounded-full bg-iron-lime ring-1 ring-inset ring-iron-olive/30"></span>
+                    <span class="w-4 h-[5px] rounded-full bg-[#E8ECE2]"></span>
+                  </div>
+                  <span class="text-[11.5px] font-medium text-iron-muted tabular-nums">4/5 sem.</span>
+                </div>
+
+                <!-- Duración estimada -->
+                <span class="inline-flex items-center gap-1 text-[12px] font-medium text-iron-muted tabular-nums shrink-0">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  ~55 min
+                </span>
+              </div>
+            </div>
+          </button>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- 6. CIERRE LIMPIO: LEMA DE MARCA E INDICADOR HOME iOS -->
+    <footer class="pt-8 pb-2.5 px-5 flex flex-col items-center">
+      <p class="text-[12px] font-medium text-iron-muted tracking-[0.01em] mb-4">
+        Entrena. Aliméntate. Evoluciona.
+      </p>
+      <div class="w-[134px] h-[5px] bg-iron-text rounded-full" aria-hidden="true"></div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- NOTIFICACIÓN TOAST ESTILIZADA (#141B17 CON TEXTO LIMA #D2F85E)        -->
+    <!-- ===================================================================== -->
+    <div
+      id="module-toast"
+      role="status"
+      aria-live="polite"
+      class="toast-pill absolute bottom-9 left-1/2 z-50 bg-iron-hero text-iron-lime text-[12.5px] font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap border border-white/10"
+    >
+      <span class="w-2 h-2 rounded-full bg-iron-lime shrink-0"></span>
+      <span id="toast-message">Abriendo módulo...</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BOTTOM SHEET INTERACTIVO DE GESTIÓN DE CUENTA                         -->
+    <!-- ===================================================================== -->
+    <div
+      id="account-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-user-name"
+      class="sheet-backdrop absolute inset-0 z-40 bg-iron-hero/45 backdrop-blur-[2px] flex flex-col justify-end"
+    >
+      <!-- Overlay clicable para cerrar -->
+      <div id="sheet-scrim" class="flex-1"></div>
+
+      <!-- Panel deslizable -->
+      <div class="sheet-panel bg-iron-canvas rounded-t-[30px] px-5 pt-3 pb-5 border-t border-white/60 shadow-2xl max-h-[88%] overflow-y-auto">
+        <!-- Tirador superior -->
+        <div class="w-10 h-1 bg-[#CFD5C9] rounded-full mx-auto mb-4"></div>
+
+        <!-- Cabecera del usuario con píldora de user y botón X -->
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              id="sheet-avatar"
+              class="w-11 h-11 rounded-full bg-iron-hero text-iron-lime font-bold text-[15px] flex items-center justify-center shrink-0"
+            >
+              EM
+            </div>
+            <div class="min-w-0">
+              <h3 id="sheet-user-name" class="text-[16px] font-bold text-iron-text leading-tight truncate">
+                Elena Morales
+              </h3>
+              <!-- Píldora discreta del user actual junto al correo -->
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span
+                  id="sheet-header-user"
+                  class="inline-flex items-center bg-iron-softOlive text-iron-olive text-[11px] font-semibold px-2 py-[2px] rounded-full shrink-0"
+                >
+                  @elena456
+                </span>
+                <p class="text-[12px] text-iron-muted truncate">elena.morales@email.com</p>
+              </div>
+            </div>
+          </div>
+          <button
+            id="close-sheet-btn"
+            type="button"
+            aria-label="Cerrar gestión de cuenta"
+            class="w-9 h-9 rounded-full bg-iron-softOlive text-iron-text flex items-center justify-center cursor-pointer hover:bg-[#E4E9D8] transition-colors shrink-0"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Campo interactivo para editar el nombre en directo -->
+        <div class="mb-3.5">
+          <label for="account-name-input" class="block text-[12px] font-semibold text-iron-text mb-1.5 ml-0.5">
+            Nombre
+          </label>
+          <div class="relative">
+            <input
+              id="account-name-input"
+              type="text"
+              value="Elena Morales"
+              placeholder="Tu nombre"
+              maxlength="40"
+              class="w-full bg-white border border-iron-border rounded-[14px] px-3.5 py-2.5 text-[14px] font-medium text-iron-text placeholder:text-iron-muted focus:outline-none focus:border-iron-hero focus:ring-2 focus:ring-iron-lime/60 transition-all"
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-iron-olive pointer-events-none">
+              En directo
+            </span>
+          </div>
+        </div>
+
+        <!-- Lista de opciones de cuenta -->
+        <div class="bg-white border border-iron-border rounded-[20px] divide-y divide-[#F1F3EE] overflow-hidden">
+          <!-- Correo electrónico -->
+          <button
+            type="button"
+            data-account-action="Correo electrónico"
+            class="w-full px-4 py-3 flex items-center justify-between hover:bg-[#FAFBF8] transition-colors text-left cursor-pointer"
+          >
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-[10px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                  <path d="m4 7 8 6 8-6" />
+                </svg>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-[13.5px] font-semibold text-iron-text leading-tight">Correo electrónico</span>
+                <span class="block text-[11.5px] text-iron-muted truncate">elena.morales@email.com</span>
+              </span>
+            </span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9BA39E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+
+          <!-- Contraseña y seguridad -->
+          <button
+            type="button"
+            data-account-action="Contraseña y seguridad"
+            class="w-full px-4 py-3 flex items-center justify-between hover:bg-[#FAFBF8] transition-colors text-left cursor-pointer"
+          >
+            <span class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-[10px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              <span class="text-[13.5px] font-semibold text-iron-text">Contraseña y seguridad</span>
+            </span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9BA39E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+
+          <!-- User (sustituye a Preferencias) con editor inline desplegable -->
+          <div>
+            <button
+              id="user-row-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="user-editor-drawer"
+              class="w-full px-4 py-3 flex items-center justify-between hover:bg-[#FAFBF8] transition-colors text-left cursor-pointer"
+            >
+              <span class="flex items-center gap-3 min-w-0">
+                <!-- Caja 32x32 redondeada (10px) en lavanda suave con icono lineal @ -->
+                <span class="w-8 h-8 rounded-[10px] bg-iron-softLavender text-iron-text flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+                  </svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-[13.5px] font-semibold text-iron-text leading-tight">User</span>
+                  <span id="user-row-value" class="block text-[11.5px] text-iron-muted truncate">@elena456</span>
+                </span>
+              </span>
+              <!-- Chevron que rota 90° al abrir el editor inline -->
+              <svg
+                id="user-chevron"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#9BA39E"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="shrink-0 transition-transform duration-200"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+
+            <!-- Editor inline desplegable dentro de la misma tarjeta -->
+            <div id="user-editor-drawer" class="user-drawer">
+              <div class="user-drawer-inner">
+                <div class="px-4 pt-1 pb-4 bg-[#FAFBF8] border-t border-[#F1F3EE]">
+                  <label for="user-input" class="block text-[11.5px] font-medium text-iron-muted mt-2 mb-1.5">
+                    Elige tu user único (ej. javier456)
+                  </label>
+
+                  <!-- Input estilizado IRON con prefijo fijo @ -->
+                  <div class="relative flex items-center">
+                    <span
+                      class="absolute left-3.5 text-[14px] font-bold text-iron-olive select-none pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      @
+                    </span>
+                    <input
+                      id="user-input"
+                      type="text"
+                      value="elena456"
+                      placeholder="javier456"
+                      maxlength="24"
+                      autocomplete="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      class="w-full bg-white border border-iron-border rounded-[13px] pl-8 pr-3.5 py-2.5 text-[14px] font-semibold text-iron-text placeholder:font-normal placeholder:text-iron-muted/75 focus:outline-none focus:border-iron-hero focus:ring-2 focus:ring-iron-lime/60 transition-all"
+                    />
+                  </div>
+
+                  <!-- Indicador en vivo de validación y disponibilidad -->
+                  <div id="user-status" class="mt-2 min-h-[20px] flex items-center text-[11.5px] font-medium text-iron-muted" aria-live="polite">
+                    Es tu user actual
+                  </div>
+
+                  <!-- Botones Cancelar y Guardar -->
+                  <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      id="user-cancel-btn"
+                      type="button"
+                      class="interactive-pill w-full bg-iron-softOlive hover:bg-[#E4E9D8] text-iron-text text-[13px] font-semibold py-2.5 rounded-[12px] cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      id="user-save-btn"
+                      type="button"
+                      disabled
+                      class="interactive-pill w-full bg-iron-lime hover:bg-[#C6EE4C] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-iron-lime text-iron-text text-[13px] font-semibold py-2.5 rounded-[12px] cursor-pointer transition-opacity"
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de Cerrar sesión -->
+        <button
+          type="button"
+          data-account-action="Cerrar sesión"
+          class="mt-3 w-full bg-white border border-iron-border hover:bg-[#FFF5F5] hover:border-[#F5D0D0] rounded-[16px] py-3 text-[14px] font-semibold text-[#B9382C] transition-colors cursor-pointer"
+        >
+          Cerrar sesión
+        </button>
+
+        <!-- Indicador Home iOS -->
+        <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-4" aria-hidden="true"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVIDAD EN JAVASCRIPT PURO                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    (function initIronHomeHub() {
+      try {
+        const accountBtn = document.getElementById('account-btn');
+        const accountSheet = document.getElementById('account-sheet');
+        const closeSheetBtn = document.getElementById('close-sheet-btn');
+        const sheetScrim = document.getElementById('sheet-scrim');
+        const nameInput = document.getElementById('account-name-input');
+        const homeGreeting = document.getElementById('home-greeting');
+        const sheetUserName = document.getElementById('sheet-user-name');
+        const sheetAvatar = document.getElementById('sheet-avatar');
+        const toastEl = document.getElementById('module-toast');
+        const toastMsg = document.getElementById('toast-message');
+        const moduleCards = document.querySelectorAll('[data-module]');
+        const accountActions = document.querySelectorAll('[data-account-action]');
+
+        // Elementos del editor inline de User
+        const headerUser = document.getElementById('sheet-header-user');
+        const userRowBtn = document.getElementById('user-row-btn');
+        const userRowValue = document.getElementById('user-row-value');
+        const userChevron = document.getElementById('user-chevron');
+        const userDrawer = document.getElementById('user-editor-drawer');
+        const userInput = document.getElementById('user-input');
+        const userStatus = document.getElementById('user-status');
+        const userCancelBtn = document.getElementById('user-cancel-btn');
+        const userSaveBtn = document.getElementById('user-save-btn');
+
+        const TAKEN_USERS = new Set(['iron', 'admin']);
+        let currentUser = 'elena456';
+        let isUserEditorOpen = false;
+        let toastTimer = null;
+
+        /**
+         * Muestra una notificación temporal estilizada en #141B17 con texto lima.
+         * @param {string} message - Texto descriptivo de navegación o acción.
+         */
+        function showToast(message) {
+          if (!toastEl || !toastMsg) return;
+          clearTimeout(toastTimer);
+          toastMsg.textContent = message;
+          toastEl.classList.add('visible');
+
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove('visible');
+          }, 2300);
+        }
+
+        /**
+         * Abre o cierra el Bottom Sheet de gestión de cuenta.
+         * @param {boolean} isOpen - Estado objetivo del panel.
+         */
+        function setSheetOpen(isOpen) {
+          if (!accountSheet || !accountBtn) return;
+          accountSheet.classList.toggle('open', isOpen);
+          accountBtn.setAttribute('aria-expanded', String(isOpen));
+          if (!isOpen && isUserEditorOpen) {
+            setUserEditorOpen(false);
+          }
+        }
+
+        /**
+         * Actualiza en tiempo real el saludo principal, nombre en el sheet e iniciales del avatar.
+         * @param {string} rawName - Valor actual del input de nombre.
+         */
+        function syncUserName(rawName) {
+          const cleaned = rawName.trim().replace(/\s+/g, ' ');
+          if (!cleaned) {
+            if (homeGreeting) homeGreeting.textContent = 'Hola de nuevo';
+            if (sheetUserName) sheetUserName.textContent = 'Tu cuenta';
+            if (sheetAvatar) sheetAvatar.textContent = 'IR';
+            return;
+          }
+
+          const parts = cleaned.split(' ');
+          const firstName = parts[0];
+          const initials = parts.length > 1
+            ? (parts[0][0] + parts[1][0]).toUpperCase()
+            : parts[0].slice(0, 2).toUpperCase();
+
+          if (homeGreeting) homeGreeting.textContent = `Hola, ${firstName}`;
+          if (sheetUserName) sheetUserName.textContent = cleaned;
+          if (sheetAvatar) sheetAvatar.textContent = initials;
+        }
+
+        /**
+         * Limpia un valor de user: convierte a minúsculas y conserva solo a-z, 0-9, _ y .
+         * @param {string} value - Cadena introducida por el usuario.
+         * @returns {string} User saneado.
+         */
+        function sanitizeUser(value) {
+          return value.toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 24);
+        }
+
+        /**
+         * Valida el user actual del input, actualiza el estado visual y habilita/deshabilita Guardar.
+         * @returns {boolean} True si es válido y distinto al user guardado.
+         */
+        function evaluateUser() {
+          if (!userInput || !userStatus || !userSaveBtn) return false;
+
+          const cleaned = sanitizeUser(userInput.value);
+          if (userInput.value !== cleaned) {
+            userInput.value = cleaned;
+          }
+
+          if (cleaned.length < 3) {
+            userStatus.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 text-[#B8731A]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Mínimo 3 caracteres</span>
+              </span>
+            `;
+            userSaveBtn.disabled = true;
+            return false;
+          }
+
+          if (TAKEN_USERS.has(cleaned)) {
+            userStatus.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 text-[#B9382C] font-semibold">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m15 9-6 6" />
+                  <path d="m9 9 6 6" />
+                </svg>
+                <span>@${cleaned} no está disponible</span>
+              </span>
+            `;
+            userSaveBtn.disabled = true;
+            return false;
+          }
+
+          if (cleaned === currentUser) {
+            userStatus.innerHTML = `<span class="text-iron-muted">Es tu user actual</span>`;
+            userSaveBtn.disabled = true;
+            return false;
+          }
+
+          userStatus.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 bg-iron-softOlive text-iron-olive font-semibold px-2.5 py-0.5 rounded-full">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>@${cleaned} disponible</span>
+            </span>
+          `;
+          userSaveBtn.disabled = false;
+          return true;
+        }
+
+        /**
+         * Despliega o repliega el editor inline de User dentro de la tarjeta.
+         * @param {boolean} open - True para desplegar, false para plegar.
+         */
+        function setUserEditorOpen(open) {
+          isUserEditorOpen = open;
+          if (!userDrawer || !userChevron || !userRowBtn || !userInput) return;
+
+          userDrawer.classList.toggle('open', open);
+          userChevron.classList.toggle('rotate-90', open);
+          userRowBtn.setAttribute('aria-expanded', String(open));
+
+          if (open) {
+            userInput.value = currentUser;
+            evaluateUser();
+            setTimeout(() => {
+              userInput.focus();
+              userInput.select();
+            }, 120);
+          } else {
+            userInput.value = currentUser;
+            evaluateUser();
+          }
+        }
+
+        /**
+         * Guarda el nuevo user si es válido, actualiza la UI y muestra el toast de confirmación.
+         */
+        function saveUser() {
+          if (!evaluateUser() || !userInput) return;
+
+          currentUser = sanitizeUser(userInput.value);
+          const formatted = `@${currentUser}`;
+
+          if (headerUser) headerUser.textContent = formatted;
+          if (userRowValue) userRowValue.textContent = formatted;
+
+          setUserEditorOpen(false);
+          showToast(`User actualizado a ${formatted}`);
+        }
+
+        // Control del Bottom Sheet de Cuenta
+        if (accountBtn) {
+          accountBtn.addEventListener('click', () => setSheetOpen(true));
+        }
+        if (closeSheetBtn) {
+          closeSheetBtn.addEventListener('click', () => setSheetOpen(false));
+        }
+        if (sheetScrim) {
+          sheetScrim.addEventListener('click', () => setSheetOpen(false));
+        }
+
+        // Edición en directo del nombre del usuario
+        if (nameInput) {
+          nameInput.addEventListener('input', (event) => {
+            syncUserName(event.target.value);
+          });
+        }
+
+        // Interacción del editor inline de User
+        if (userRowBtn) {
+          userRowBtn.addEventListener('click', () => {
+            setUserEditorOpen(!isUserEditorOpen);
+          });
+        }
+
+        if (userInput) {
+          userInput.addEventListener('input', evaluateUser);
+          userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              saveUser();
+            }
+          });
+        }
+
+        if (userCancelBtn) {
+          userCancelBtn.addEventListener('click', () => {
+            setUserEditorOpen(false);
+          });
+        }
+
+        if (userSaveBtn) {
+          userSaveBtn.addEventListener('click', saveUser);
+        }
+
+        // Cierre accesible con tecla Escape
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && accountSheet?.classList.contains('open')) {
+            if (isUserEditorOpen) {
+              setUserEditorOpen(false);
+            } else {
+              setSheetOpen(false);
+            }
+          }
+        });
+
+        // Navegación simulada al pulsar cada módulo (Resumen general, Nutrición, Gym)
+        moduleCards.forEach((card) => {
+          card.addEventListener('click', () => {
+            const moduleName = card.getAttribute('data-module');
+            showToast(`Navegando a ${moduleName}...`);
+          });
+        });
+
+        // Acciones dentro del menú de Cuenta
+        accountActions.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const actionName = btn.getAttribute('data-account-action');
+            setSheetOpen(false);
+            if (actionName === 'Cerrar sesión') {
+              showToast('Cerrando sesión de IRON...');
+            } else {
+              showToast(`Abriendo ${actionName}...`);
+            }
+          });
+        });
+
+        // Estado inicial del validador
+        evaluateUser();
+      } catch (error) {
+        console.error('Error inicializando el Hub Principal de IRON:', error);
+      }
+    })();
+  </script>
+</body>
+</html>

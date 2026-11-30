@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Gym · Tu plan</title>
+
+  <!-- Tipografía Inter opcional con fallback nativo inmediato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS OFICIALES DEL SISTEMA DE DISEÑO IRON                        */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #EAECE7;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --border-card: #ECEEE9;
+      --shadow-card: 0 2px 10px rgba(20, 27, 23, 0.03);
+
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --pill-brand: #000000;
+
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E3E8D6;
+      --tint-lavender: #F2EFF9;
+
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+
+      --danger: #C93B3B;
+      --danger-bg: #FDF1F1;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    /* ===================================================================== */
+    /* 2. BASE Y ARTBOARD MÓVIL (390px, ALTURA AUTOMÁTICA)                   */
+    /* ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 14px 48px;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Marco móvil realista de 390px sin scroll vertical interno forzado */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 844px;
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 1.5px solid rgba(20, 27, 23, 0.14);
+      box-shadow:
+        0 26px 64px -20px rgba(20, 27, 23, 0.24),
+        0 4px 16px rgba(20, 27, 23, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      animation: viewFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA DE ESTADO iOS                                                */
+    /* ===================================================================== */
+    .status-bar {
+      height: 44px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 4. HEADER DE MÓDULO (← IRON CON MANCUERNA LIMA + GYM)                 */
+    /* ===================================================================== */
+    .module-header {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-back-pill {
+      height: 40px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--pill-brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .brand-back-pill:hover { background-color: #1A1A1A; }
+    .brand-back-pill:active { transform: scale(0.96); }
+
+    .module-context-pill {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px #E9ECE4;
+      user-select: none;
+    }
+
+    /* ===================================================================== */
+    /* 5. SECCIÓN "TU PLAN" + SLIDER CON PEEK CENTRADO A AMBOS LADOS         */
+    /* ===================================================================== */
+    .plan-section {
+      padding-top: 8px;
+      padding-bottom: 22px;
+    }
+
+    .plan-header {
+      padding: 0 20px 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .plan-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.55px;
+      color: var(--text-primary);
+    }
+
+    .more-plans-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 4px 2px;
+      transition: color 0.16s ease, transform 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .more-plans-btn:hover { color: var(--text-primary); }
+    .more-plans-btn:active { transform: translateX(2px); }
+
+    /* Slider horizontal de 390px completos con peek simétrico */
+    .plan-slider {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 4px 32px 10px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .plan-slider::-webkit-scrollbar {
+      display: none;
+    }
+
+    .plan-slider.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
+    /* Tarjeta de día: 326px fijos centrados para dejar asomar los días vecinos */
+    .day-card {
+      flex: 0 0 326px;
+      width: 326px;
+      scroll-snap-align: center;
+      border-radius: var(--radius-hero);
+      padding: 20px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 232px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .day-card.is-today {
+      background-color: var(--surface-hero);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .day-card.is-light {
+      background-color: var(--surface-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .day-card.is-light:hover {
+      border-color: #D7DDD0;
+      box-shadow: 0 8px 20px rgba(20, 27, 23, 0.05);
+    }
+
+    .day-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-top-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .day-card.is-today .day-pill {
+      background-color: var(--surface-hero-sub);
+      color: #FFFFFF;
+    }
+
+    .day-card.is-light .day-pill {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+    }
+
+    .today-badge {
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .day-focus-title {
+      margin: 14px 0 0;
+      font-size: 21px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+    }
+
+    .day-card.is-today .day-focus-title { color: #FFFFFF; }
+    .day-card.is-light .day-focus-title { color: var(--text-primary); }
+
+    .muscle-chips-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .muscle-chip {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .day-card.is-today .muscle-chip {
+      background-color: var(--surface-hero-sub);
+      color: #E2E7E4;
+    }
+
+    .day-card.is-light .muscle-chip {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      color: #464E49;
+    }
+
+    .day-meta-line {
+      margin-top: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .day-card.is-today .day-meta-line { color: var(--text-dark-muted); }
+    .day-card.is-light .day-meta-line { color: var(--text-secondary); }
+
+    /* Botón ancho completo "Ver" */
+    .day-ver-btn {
+      margin-top: 16px;
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.1px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .day-ver-btn:active { transform: scale(0.98); }
+
+    .day-card.is-today .day-ver-btn {
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+    }
+
+    .day-card.is-today .day-ver-btn:hover {
+      background-color: var(--accent-lime-hover);
+    }
+
+    .day-card.is-light .day-ver-btn {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .day-card.is-light .day-ver-btn:hover {
+      background-color: #202A24;
+    }
+
+    /* ===================================================================== */
+    /* 6. SECCIÓN "ENTRENOS PERSONALIZADOS" (SIN BOTÓN BORRAR)               */
+    /* ===================================================================== */
+    .workouts-section {
+      padding: 0 20px 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18.5px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .limit-badge {
+      padding: 3.5px 8.5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .limit-badge.is-full,
+    .limit-badge.is-pro {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .btn-new-compact {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-new-compact:hover { background-color: var(--accent-lime); }
+    .btn-new-compact:active { transform: scale(0.95); }
+
+    .workouts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .workout-card {
+      width: 100%;
+      text-align: left;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 14px 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    }
+
+    .workout-card:hover {
+      border-color: #D7DDD0;
+      box-shadow: 0 6px 18px rgba(20, 27, 23, 0.05);
+    }
+
+    .workout-card:active { transform: scale(0.988); }
+
+    .workout-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .workout-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .tint-olive { background-color: var(--tint-olive); }
+    .tint-lavender { background-color: var(--tint-lavender); }
+
+    .workout-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .workout-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .workout-meta {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Botón Play único (#141B17 con triángulo #D2F85E) */
+    .quick-play-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .workout-card:hover .quick-play-btn,
+    .quick-play-btn:hover {
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+    }
+
+    .quick-play-btn:active { transform: scale(0.92); }
+
+    /* Banner límite gratuito / IRON PRO */
+    .limit-slot-wrap {
+      margin-top: 12px;
+    }
+
+    .pro-limit-banner {
+      background-color: var(--surface-hero);
+      border-radius: 20px;
+      padding: 15px 16px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pro-banner-text { min-width: 0; flex: 1; }
+
+    .pro-banner-kicker {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.75px;
+      color: var(--accent-lime);
+    }
+
+    .pro-banner-title {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #E7ECE9;
+    }
+
+    .pro-banner-btn {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .pro-banner-btn:hover { background-color: var(--accent-lime-hover); }
+    .pro-banner-btn:active { transform: scale(0.95); }
+
+    /* ===================================================================== */
+    /* 7. BARRA DE NAVEGACIÓN INFERIOR (4 DESTINOS GYM) + HOME INDICATOR     */
+    /* ===================================================================== */
+    .bottom-tabbar {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+      padding: 10px 10px 10px;
+    }
+
+    .tabbar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .tab-pill {
+      width: 54px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:hover .tab-pill { background-color: var(--bg-canvas); }
+
+    .tab-btn.is-active .tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.is-quick-new .tab-pill {
+      width: 48px;
+      height: 32px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px rgba(20, 27, 23, 0.24);
+    }
+
+    .tab-btn.is-quick-new:hover .tab-pill { background-color: #202A24; }
+    .tab-btn:active .tab-pill { transform: scale(0.92); }
+
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active .tab-label,
+    .tab-btn.is-quick-new .tab-label {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 14px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 8. PANTALLA 2 — VISTA DE ENTRENO UNIFICADA (PANTALLA APARTE)          */
+    /* ===================================================================== */
+    .detail-topbar {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .detail-back-pill {
+      height: 40px;
+      padding: 0 14px 0 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .detail-back-pill:hover { background-color: var(--tint-olive); }
+    .detail-back-pill:active { transform: scale(0.95); }
+
+    .detail-topbar-title {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .detail-body {
+      padding: 4px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .detail-hero-card {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 20px 18px;
+      color: #FFFFFF;
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .detail-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .detail-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface-hero-sub);
+      color: var(--accent-lime);
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .detail-hero-name {
+      margin: 14px 0 0;
+      font-size: 22px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: #FFFFFF;
+    }
+
+    .detail-hero-chips {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .detail-hero-chip {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      color: #E2E7E4;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .detail-hero-stats {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .detail-stat-box {
+      background-color: var(--surface-hero-sub);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .detail-stat-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .detail-stat-val {
+      display: block;
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    /* Bloque placeholder bien diseñado */
+    .placeholder-card {
+      background-color: var(--surface-card);
+      border: 1.5px dashed #D3DACB;
+      border-radius: var(--radius-hero);
+      padding: 28px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .placeholder-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .placeholder-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .placeholder-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.52;
+      color: var(--text-secondary);
+      max-width: 300px;
+    }
+
+    .detail-footer {
+      margin-top: auto;
+      padding: 12px 20px 12px;
+    }
+
+    /* ===================================================================== */
+    /* 9. MODAL COMPACTO PARA CREAR ENTRENO PERSONALIZADO                    */
+    /* ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(20, 27, 23, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 358px;
+      background-color: var(--bg-canvas);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 22px 48px rgba(20, 27, 23, 0.3);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .modal-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease;
+    }
+
+    .modal-close-btn:hover { background-color: var(--tint-olive-hover); }
+
+    .form-box {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 44px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      border-radius: 13px;
+      padding: 0 13px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field-input:focus {
+      background-color: #FFFFFF;
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .choice-chip {
+      padding: 7px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .choice-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .form-error {
+      margin: 10px 0 0;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .form-error.is-visible { display: block; }
+
+    .cta-lime-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 14.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-lime-btn:hover { background-color: var(--accent-lime-hover); }
+    .cta-lime-btn:active { transform: scale(0.98); }
+
+    /* ===================================================================== */
+    /* 10. TOAST FLOTANTE FIJO (#141B17 + #D2F85E)                           */
+    /* ===================================================================== */
+    .toast-fixed {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      max-width: calc(min(390px, 100vw) - 28px);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(20, 27, 23, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast-fixed.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 10px 6px 28px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- ARTBOARD MÓVIL IRON (390px ANCHO, ALTURA AUTOMÁTICA)                    -->
+  <!-- ======================================================================= -->
+  <article class="phone-frame" aria-label="Módulo Gym de IRON">
+
+    <!-- 1. BARRA DE ESTADO iOS COMPARTIDA -->
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-time tabular">9:41</span>
+      <div class="status-icons">
+        <!-- Señal móvil -->
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+          <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+          <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+          <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+        </svg>
+        <!-- Wi-Fi -->
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+          <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <!-- Batería -->
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+          <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+          <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: INICIO GYM (PLAN)                                         -->
+    <!-- ===================================================================== -->
+    <div id="screen-home" class="screen-view">
+      <!-- 2. CABECERA DE MÓDULO (← IRON + GYM) -->
+      <header class="module-header">
+        <button type="button" id="btn-back-hub" class="brand-back-pill" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo oficial IRON en SVG vectorial -->
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <!-- R -->
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <!-- O -->
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <!-- N -->
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <!-- 3. SECCIÓN "TU PLAN" + SLIDER CON PEEK CENTRADO -->
+      <section class="plan-section" aria-label="Tu plan">
+        <div class="plan-header">
+          <h1 class="plan-title">Tu plan</h1>
+          <button type="button" id="btn-more-plans" class="more-plans-btn">
+            <span>Más planes</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div id="plan-slider" class="plan-slider" role="region" aria-label="Días de entrenamiento de tu plan"></div>
+      </section>
+
+      <!-- 4. SECCIÓN "ENTRENOS PERSONALIZADOS" -->
+      <section class="workouts-section" aria-label="Entrenos personalizados">
+        <div class="section-header">
+          <div class="section-title-group">
+            <h2 class="section-title">Entrenos personalizados</h2>
+            <span id="limit-badge" class="limit-badge tabular">3 / 4 gratis</span>
+          </div>
+
+          <button type="button" id="btn-new-workout" class="btn-new-compact">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>Nuevo</span>
+          </button>
+        </div>
+
+        <div id="workouts-list" class="workouts-list"></div>
+        <div id="limit-slot-wrap" class="limit-slot-wrap"></div>
+      </section>
+
+      <!-- 5. BARRA DE NAVEGACIÓN INFERIOR (4 DESTINOS GYM) -->
+      <nav class="bottom-tabbar" aria-label="Navegación principal del módulo Gym">
+        <div class="tabbar-grid">
+          <button type="button" class="tab-btn is-active" data-gym-tab="Plan" aria-current="page">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M8 3v4" />
+                <path d="M16 3v4" />
+                <path d="M3 10h18" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </span>
+            <span class="tab-label">Plan</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Explorar">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <span class="tab-label">Explorar</span>
+          </button>
+
+          <button type="button" class="tab-btn is-quick-new" data-gym-tab="Libre">
+            <span class="tab-pill">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="tab-label">Libre</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Perfil">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: VISTA DE ENTRENO UNIFICADA (PANTALLA APARTE)              -->
+    <!-- ===================================================================== -->
+    <div id="screen-workout-detail" class="screen-view is-hidden" aria-label="Vista de entreno">
+      <header class="detail-topbar">
+        <button type="button" id="btn-detail-back" class="detail-back-pill" aria-label="Volver a Tu plan">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+
+        <span id="detail-topbar-title" class="detail-topbar-title" aria-hidden="true"></span>
+
+        <div class="module-context-pill" style="height: 36px; padding: 0 16px; font-size: 12.5px; flex-shrink: 0;">Gym</div>
+      </header>
+
+      <div class="detail-body">
+        <!-- Hero oscura dinámica -->
+        <section class="detail-hero-card">
+          <div class="detail-hero-top">
+            <span id="detail-hero-badge" class="detail-hero-badge">LUNES · HOY</span>
+            <span id="detail-hero-duration" class="tabular" style="font-size: 12.5px; font-weight: 600; color: var(--text-dark-muted);">~55 min</span>
+          </div>
+
+          <h2 id="detail-hero-name" class="detail-hero-name">Tren superior · Empuje</h2>
+
+          <div id="detail-hero-chips" class="detail-hero-chips"></div>
+
+          <div class="detail-hero-stats tabular">
+            <div class="detail-stat-box">
+              <span class="detail-stat-label">Ejercicios</span>
+              <span id="detail-stat-exercises" class="detail-stat-val">6 ejercicios</span>
+            </div>
+            <div class="detail-stat-box">
+              <span class="detail-stat-label">Duración estimada</span>
+              <span id="detail-stat-duration" class="detail-stat-val">~55 min</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bloque placeholder en construcción -->
+        <section class="placeholder-card" aria-label="Pantalla de entreno en construcción">
+          <span class="placeholder-icon-box" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5v11" />
+              <path d="M17.5 6.5v11" />
+              <path d="M3.5 9v6" />
+              <path d="M20.5 9v6" />
+              <path d="M6.5 12h11" />
+            </svg>
+          </span>
+
+          <h3 class="placeholder-title">Pantalla de entreno en construcción</h3>
+          <p class="placeholder-desc">
+            Aquí diseñaremos en el siguiente paso la lista de ejercicios, series, pesos, cronómetro de descanso y registro en vivo.
+          </p>
+        </section>
+      </div>
+
+      <div class="detail-footer">
+        <button type="button" id="btn-detail-return" class="cta-lime-btn">
+          <span>Volver a Tu plan</span>
+        </button>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+
+  </article>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL COMPACTO: CREAR ENTRENO PERSONALIZADO                             -->
+  <!-- ======================================================================= -->
+  <div id="modal-create-workout" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-create-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-create-title" class="modal-title">Nuevo entreno</h3>
+          <span id="modal-create-sub" class="modal-sub tabular">Hueco 4 de 4 en plan gratuito</span>
+        </div>
+        <button type="button" id="btn-close-modal" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-box">
+        <div>
+          <label for="cw-name" class="form-label">Nombre del entreno *</label>
+          <input type="text" id="cw-name" class="field-input" placeholder="Ej. Torso express" />
+        </div>
+
+        <div>
+          <span class="form-label">Enfoque principal</span>
+          <div id="cw-focus-chips" class="chips-wrap" role="radiogroup">
+            <button type="button" class="choice-chip is-active" data-focus="Cuerpo completo">Cuerpo completo</button>
+            <button type="button" class="choice-chip" data-focus="Tren superior">Tren superior</button>
+            <button type="button" class="choice-chip" data-focus="Tren inferior">Tren inferior</button>
+            <button type="button" class="choice-chip" data-focus="Brazos y core">Brazos y core</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="cw-error" class="form-error">Escribe un nombre para guardar tu entreno.</p>
+
+      <button type="button" id="btn-save-workout" class="cta-lime-btn" style="margin-top: 14px;">
+        <span>Guardar entreno</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast flotante -->
+  <div id="toast-el" class="toast-fixed" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-msg">Actualizado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA EN JAVASCRIPT PURO                                   -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronGymHome() {
+      try {
+        const FREE_LIMIT = 4;
+
+        // 1. Los 5 días de ejemplo del slider "Tu plan"
+        const planDays = [
+          {
+            id: 'lunes',
+            dayName: 'Lunes',
+            isToday: true,
+            focus: 'Tren superior · Empuje',
+            muscles: ['Pecho', 'Hombro', 'Tríceps'],
+            exercisesCount: 6,
+            duration: 55,
+          },
+          {
+            id: 'martes',
+            dayName: 'Martes',
+            isToday: false,
+            focus: 'Tren inferior · Pierna',
+            muscles: ['Cuádriceps', 'Femoral', 'Glúteo'],
+            exercisesCount: 5,
+            duration: 60,
+          },
+          {
+            id: 'jueves',
+            dayName: 'Jueves',
+            isToday: false,
+            focus: 'Tren superior · Tirón',
+            muscles: ['Espalda', 'Bíceps', 'Core'],
+            exercisesCount: 6,
+            duration: 50,
+          },
+          {
+            id: 'viernes',
+            dayName: 'Viernes',
+            isToday: false,
+            focus: 'Torso completo',
+            muscles: ['Pecho', 'Espalda', 'Hombros'],
+            exercisesCount: 6,
+            duration: 55,
+          },
+          {
+            id: 'sabado',
+            dayName: 'Sábado',
+            isToday: false,
+            focus: 'Tren inferior · Fuerza',
+            muscles: ['Sentadilla', 'Glúteo', 'Gemelo'],
+            exercisesCount: 5,
+            duration: 50,
+          },
+        ];
+
+        // 2. Estado de la app
+        const state = {
+          activeScreen: 'home', // 'home' | 'detail'
+          activeSlideIdx: 0,
+          isPro: false,
+          nextId: 10,
+          selectedFocus: 'Cuerpo completo',
+          customWorkouts: [
+            {
+              id: 'cw-1',
+              name: 'Express Brazos y Core',
+              focus: 'Brazos y core',
+              muscles: ['Bíceps', 'Tríceps', 'Core'],
+              exercisesCount: 4,
+              duration: 30,
+              tintClass: 'tint-olive',
+              iconType: 'bolt',
+            },
+            {
+              id: 'cw-2',
+              name: 'Full Body Hotel',
+              focus: 'Cuerpo completo',
+              muscles: ['Cuerpo completo', 'Peso corporal'],
+              exercisesCount: 5,
+              duration: 40,
+              tintClass: 'tint-lavender',
+              iconType: 'dumbbell',
+            },
+            {
+              id: 'cw-3',
+              name: 'Pierna sin máquinas',
+              focus: 'Tren inferior',
+              muscles: ['Cuádriceps', 'Glúteo', 'Femoral'],
+              exercisesCount: 5,
+              duration: 45,
+              tintClass: 'tint-olive',
+              iconType: 'core',
+            },
+          ],
+        };
+
+        let toastTimer = null;
+        let isMouseDragging = false;
+        let dragMoved = false;
+
+        // =====================================================================
+        // 3. UTILIDADES (TOAST, PANTALLAS, ICONOS)
+        // =====================================================================
+        function showToast(message) {
+          const el = document.getElementById('toast-el');
+          const msg = document.getElementById('toast-msg');
+          if (!el || !msg) return;
+          clearTimeout(toastTimer);
+          msg.textContent = message;
+          el.classList.add('is-visible');
+          toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2300);
+        }
+
+        function setModalOpen(open) {
+          const modal = document.getElementById('modal-create-workout');
+          if (modal) modal.classList.toggle('is-open', open);
+        }
+
+        function switchScreen(screenName) {
+          state.activeScreen = screenName;
+          document.getElementById('screen-home').classList.toggle('is-hidden', screenName !== 'home');
+          document.getElementById('screen-workout-detail').classList.toggle('is-hidden', screenName !== 'detail');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Abre la Pantalla 2 unificada tanto desde "Ver" de un día del plan
+         * como desde "Play" de un entreno personalizado.
+         */
+        function openWorkoutDetail(payload) {
+          document.getElementById('detail-topbar-title').textContent = '';
+          document.getElementById('detail-hero-badge').textContent = payload.badgeText;
+          document.getElementById('detail-hero-duration').textContent = `~${payload.duration} min`;
+          document.getElementById('detail-hero-name').textContent = payload.title;
+          document.getElementById('detail-stat-exercises').textContent = `${payload.exercisesCount} ejercicios`;
+          document.getElementById('detail-stat-duration').textContent = `~${payload.duration} min`;
+
+          const chipsEl = document.getElementById('detail-hero-chips');
+          chipsEl.innerHTML = payload.muscles
+            .map((m) => `<span class="detail-hero-chip">${m}</span>`)
+            .join('');
+
+          switchScreen('detail');
+        }
+
+        function getWorkoutIconSvg(type) {
+          if (type === 'bolt') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>`;
+          }
+          if (type === 'core') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v2" /><path d="M12 20v2" />
+            </svg>`;
+          }
+          return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 6.5v11" /><path d="M17.5 6.5v11" />
+            <path d="M3.5 9v6" /><path d="M20.5 9v6" />
+            <path d="M6.5 12h11" />
+          </svg>`;
+        }
+
+        // =====================================================================
+        // 4. RENDERIZADO DEL SLIDER "TU PLAN" CON PEEK CENTRADO
+        // =====================================================================
+        function renderPlanSlider() {
+          const slider = document.getElementById('plan-slider');
+          slider.innerHTML = '';
+
+          planDays.forEach((day, idx) => {
+            const card = document.createElement('div');
+            card.className = `day-card ${day.isToday ? 'is-today' : 'is-light'}`;
+
+            card.innerHTML = `
+              <div>
+                <div class="day-card-top">
+                  <div class="day-top-left">
+                    <span class="day-pill">${day.dayName}</span>
+                    ${day.isToday ? '<span class="today-badge">HOY</span>' : ''}
+                  </div>
+                </div>
+
+                <h2 class="day-focus-title">${day.focus}</h2>
+
+                <div class="muscle-chips-row">
+                  ${day.muscles.map((m) => `<span class="muscle-chip">${m}</span>`).join('')}
+                </div>
+
+                <div class="day-meta-line tabular">
+                  ${day.exercisesCount} ejercicios · ~${day.duration} min
+                </div>
+              </div>
+
+              <button type="button" class="day-ver-btn" data-open-day="${idx}" aria-label="Ver ${day.dayName}: ${day.focus}">
+                <span>Ver</span>
+              </button>
+            `;
+
+            card.querySelector('[data-open-day]').addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (dragMoved) return;
+              openWorkoutDetail({
+                topbarTitle: `${day.dayName} · ${day.focus.split(' · ')[0]}`,
+                badgeText: day.isToday ? `${day.dayName.toUpperCase()} · HOY` : day.dayName.toUpperCase(),
+                title: day.focus,
+                muscles: day.muscles,
+                exercisesCount: day.exercisesCount,
+                duration: day.duration,
+              });
+            });
+
+            slider.appendChild(card);
+          });
+        }
+
+        function scrollToSlide(idx) {
+          const clamped = Math.max(0, Math.min(planDays.length - 1, idx));
+          const slider = document.getElementById('plan-slider');
+          const targetCard = slider.children[clamped];
+          if (!targetCard) return;
+
+          const centeredLeft = targetCard.offsetLeft - (slider.clientWidth - targetCard.offsetWidth) / 2;
+          state.activeSlideIdx = clamped;
+          slider.scrollTo({ left: Math.max(0, centeredLeft), behavior: 'smooth' });
+        }
+
+        function initSliderInteractions() {
+          const slider = document.getElementById('plan-slider');
+
+          slider.addEventListener('scroll', () => {
+            const centerX = slider.scrollLeft + slider.clientWidth / 2;
+            let closestIdx = 0;
+            let minDist = Infinity;
+
+            Array.from(slider.children).forEach((card, idx) => {
+              const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+              const dist = Math.abs(cardCenter - centerX);
+              if (dist < minDist) {
+                minDist = dist;
+                closestIdx = idx;
+              }
+            });
+
+            if (closestIdx !== state.activeSlideIdx) {
+              state.activeSlideIdx = closestIdx;
+            }
+          }, { passive: true });
+
+          // Arrastre con ratón para probar cómodamente en escritorio
+          let startX = 0;
+          let startScrollLeft = 0;
+
+          slider.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button')) return;
+            isMouseDragging = true;
+            dragMoved = false;
+            startX = e.pageX - slider.offsetLeft;
+            startScrollLeft = slider.scrollLeft;
+            slider.classList.add('is-dragging');
+          });
+
+          window.addEventListener('mousemove', (e) => {
+            if (!isMouseDragging) return;
+            const x = e.pageX - slider.offsetLeft;
+            const walk = x - startX;
+            if (Math.abs(walk) > 6) dragMoved = true;
+            slider.scrollLeft = startScrollLeft - walk;
+          });
+
+          window.addEventListener('mouseup', () => {
+            if (!isMouseDragging) return;
+            isMouseDragging = false;
+            slider.classList.remove('is-dragging');
+            if (dragMoved) scrollToSlide(state.activeSlideIdx);
+            setTimeout(() => { dragMoved = false; }, 60);
+          });
+        }
+
+        // =====================================================================
+        // 5. SECCIÓN "ENTRENOS PERSONALIZADOS" (SIN BOTÓN BORRAR)
+        // =====================================================================
+        function renderCustomWorkouts() {
+          const count = state.customWorkouts.length;
+          const isAtLimit = !state.isPro && count >= FREE_LIMIT;
+
+          const badgeEl = document.getElementById('limit-badge');
+          badgeEl.className = 'limit-badge tabular';
+          if (state.isPro) {
+            badgeEl.classList.add('is-pro');
+            badgeEl.textContent = 'PRO';
+          } else if (isAtLimit) {
+            badgeEl.classList.add('is-full');
+            badgeEl.textContent = `${count} / ${FREE_LIMIT} gratis`;
+          } else {
+            badgeEl.textContent = `${count} / ${FREE_LIMIT} gratis`;
+          }
+
+          const listEl = document.getElementById('workouts-list');
+          listEl.innerHTML = '';
+
+          state.customWorkouts.forEach((w) => {
+            const card = document.createElement('div');
+            card.className = 'workout-card';
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+
+            card.innerHTML = `
+              <div class="workout-left">
+                <span class="workout-icon-box ${w.tintClass}">
+                  ${getWorkoutIconSvg(w.iconType)}
+                </span>
+                <div class="workout-info">
+                  <h3 class="workout-name">${w.name}</h3>
+                  <p class="workout-meta tabular">${w.focus} · ${w.exercisesCount} ejercicios · ~${w.duration} min</p>
+                </div>
+              </div>
+              <button type="button" class="quick-play-btn" aria-label="Abrir ${w.name}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="7 4 20 12 7 20 7 4" />
+                </svg>
+              </button>
+            `;
+
+            const openThis = () => {
+              openWorkoutDetail({
+                topbarTitle: w.name,
+                badgeText: 'RUTINA GUARDADA',
+                title: w.name,
+                muscles: w.muscles,
+                exercisesCount: w.exercisesCount,
+                duration: w.duration,
+              });
+            };
+
+            card.addEventListener('click', openThis);
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openThis();
+              }
+            });
+
+            listEl.appendChild(card);
+          });
+
+          // Banner IRON PRO al alcanzar el límite de 4 entrenos gratuitos
+          const slotWrap = document.getElementById('limit-slot-wrap');
+          slotWrap.innerHTML = '';
+
+          if (isAtLimit) {
+            const banner = document.createElement('div');
+            banner.className = 'pro-limit-banner';
+            banner.innerHTML = `
+              <div class="pro-banner-text">
+                <span class="pro-banner-kicker">Límite gratuito alcanzado (4 / 4)</span>
+                <p class="pro-banner-title">Activa IRON PRO para guardar entrenos ilimitados</p>
+              </div>
+              <button type="button" id="btn-demo-pro" class="pro-banner-btn">Demo PRO</button>
+            `;
+            banner.querySelector('#btn-demo-pro').addEventListener('click', () => {
+              state.isPro = true;
+              renderCustomWorkouts();
+              showToast('Modo Demo IRON PRO activado · Entrenos ilimitados');
+            });
+            slotWrap.appendChild(banner);
+          }
+        }
+
+        function openCreateModal() {
+          if (!state.isPro && state.customWorkouts.length >= FREE_LIMIT) {
+            showToast('Límite de 4 entrenos alcanzado · Activa IRON PRO');
+            return;
+          }
+
+          state.selectedFocus = 'Cuerpo completo';
+          document.getElementById('cw-name').value = '';
+          document.getElementById('cw-error').classList.remove('is-visible');
+          document.getElementById('modal-create-sub').textContent = state.isPro
+            ? 'IRON PRO · Entrenos ilimitados'
+            : `Hueco ${state.customWorkouts.length + 1} de ${FREE_LIMIT} en plan gratuito`;
+
+          document.querySelectorAll('#cw-focus-chips .choice-chip').forEach((chip) => {
+            chip.classList.toggle('is-active', chip.getAttribute('data-focus') === state.selectedFocus);
+          });
+
+          setModalOpen(true);
+          setTimeout(() => document.getElementById('cw-name').focus(), 160);
+        }
+
+        // =====================================================================
+        // 6. EVENTOS
+        // =====================================================================
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          showToast('Volviendo al Hub principal de IRON...');
+        });
+
+        document.getElementById('btn-more-plans').addEventListener('click', () => {
+          showToast('Próximamente: catálogo de planes');
+        });
+
+        document.getElementById('btn-new-workout').addEventListener('click', openCreateModal);
+        document.getElementById('btn-close-modal').addEventListener('click', () => setModalOpen(false));
+        document.getElementById('modal-create-workout').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen(false);
+        });
+
+        document.querySelectorAll('#cw-focus-chips .choice-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.selectedFocus = chip.getAttribute('data-focus');
+            document.querySelectorAll('#cw-focus-chips .choice-chip').forEach((c) => c.classList.remove('is-active'));
+            chip.classList.add('is-active');
+          });
+        });
+
+        document.getElementById('btn-save-workout').addEventListener('click', () => {
+          const name = document.getElementById('cw-name').value.trim();
+          const errEl = document.getElementById('cw-error');
+          if (!name) {
+            errEl.classList.add('is-visible');
+            return;
+          }
+          errEl.classList.remove('is-visible');
+
+          const isEven = state.customWorkouts.length % 2 === 0;
+          const icons = ['bolt', 'dumbbell', 'core'];
+
+          state.customWorkouts.push({
+            id: `cw-${state.nextId++}`,
+            name,
+            focus: state.selectedFocus,
+            muscles: [state.selectedFocus, 'Personalizado'],
+            exercisesCount: 5,
+            duration: 40,
+            tintClass: isEven ? 'tint-olive' : 'tint-lavender',
+            iconType: icons[state.customWorkouts.length % icons.length],
+          });
+
+          setModalOpen(false);
+          renderCustomWorkouts();
+          showToast(`Entreno guardado: ${name}`);
+        });
+
+        // Volver desde Pantalla 2
+        document.getElementById('btn-detail-back').addEventListener('click', () => switchScreen('home'));
+        document.getElementById('btn-detail-return').addEventListener('click', () => switchScreen('home'));
+
+        // Tab Bar inferior
+        document.querySelectorAll('[data-gym-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-gym-tab');
+            if (tab === 'Plan') {
+              showToast('Ya estás en Tu plan');
+            } else if (tab === 'Explorar') {
+              showToast('Abriendo Explorar · Busca y sigue atletas');
+            } else if (tab === 'Libre') {
+              showToast('Abriendo Entreno libre · Sesión vacía');
+            } else if (tab === 'Perfil') {
+              showToast('Abriendo Perfil social de Gym');
+            }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            setModalOpen(false);
+            if (state.activeScreen === 'detail') switchScreen('home');
+          }
+        });
+
+        // Inicialización
+        renderPlanSlider();
+        initSliderInteractions();
+        renderCustomWorkouts();
+      } catch (err) {
+        console.error('Error al inicializar Gym de IRON:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Resumen</title>
+
+  <!-- Tipografía Inter para mantener la jerarquía limpia de IRON -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tokens oficiales del sistema de diseño IRON -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'SF Pro Display', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            iron: {
+              backdrop: '#E9ECE6',
+              canvas: '#F6F7F4',
+              card: '#FFFFFF',
+              border: '#ECEEE9',
+              hero: '#141B17',
+              heroSub: '#222B26',
+              lime: '#D2F85E',
+              olive: '#5D7A28',
+              softOlive: '#EFF2E6',
+              softLavender: '#F2EFF9',
+              waterBg: '#EAF1F7',
+              waterAccent: '#4A82A3',
+              waterText: '#2D5F7D',
+              text: '#141B17',
+              muted: '#737A75',
+              darkMuted: '#9CA49F',
+              basal: '#526058',
+              proteinBar: '#C8EE5B',
+              proteinDot: '#92BA32',
+              carbs: '#A78BFA',
+              fats: '#E5A067',
+            },
+          },
+          boxShadow: {
+            phone: '0 28px 72px -18px rgba(20, 27, 23, 0.24), 0 0 0 1px rgba(20, 27, 23, 0.08)',
+            card: '0 2px 10px -2px rgba(20, 27, 23, 0.04)',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="bg-iron-backdrop min-h-screen flex items-center justify-center p-0 sm:p-6 md:p-10 font-sans antialiased text-iron-text selection:bg-iron-lime selection:text-iron-hero">
+
+  <!-- ===================================================================== -->
+  <!-- MARCO MÓVIL iOS / ANDROID (390px)                                     -->
+  <!-- ===================================================================== -->
+  <div
+    id="phone-frame"
+    class="relative w-full max-w-[390px] min-h-screen sm:min-h-[844px] bg-iron-canvas sm:rounded-[44px] sm:shadow-phone sm:border-[6px] sm:border-[#1B221E]/90 overflow-hidden flex flex-col justify-between"
+  >
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="flex-1 flex flex-col">
+
+      <!-- 1. BARRA DE ESTADO iOS -->
+      <div class="flex items-center justify-between px-7 pt-[14px] pb-2 select-none" aria-hidden="true">
+        <span class="text-[15px] font-semibold tracking-[-0.02em] text-iron-text tabular-nums">9:41</span>
+        <div class="flex items-center gap-[6px] text-iron-text">
+          <!-- Señal móvil -->
+          <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+            <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+            <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+            <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+          </svg>
+          <!-- Wi-Fi -->
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+            <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+            <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          </svg>
+          <!-- Batería -->
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+            <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+            <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+            <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 2. BARRA DE NAVEGACIÓN SUPERIOR (← IRON + PÍLDORA "Resumen") -->
+      <header class="flex items-center justify-between px-5 pt-2 h-[52px]">
+        <!-- Píldora negra pura ← IRON -->
+        <button
+          id="back-home-btn"
+          type="button"
+          class="inline-flex items-center gap-2.5 bg-black hover:bg-[#151515] active:scale-95 transition-transform rounded-full h-[40px] pl-[13px] pr-[17px] shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime"
+          aria-label="Volver al inicio de IRON"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo vectorial exacto de IRON -->
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path
+              d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z"
+              fill="#D2F85E"
+            />
+            <!-- R: Geométrica condensada, achaflanada e inclinada -->
+            <path
+              d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z"
+              fill="#FFFFFF"
+            />
+            <!-- O: Octogonal condensada e inclinada -->
+            <path
+              d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z"
+              fill="#FFFFFF"
+            />
+            <!-- N: Condensada e inclinada -->
+            <path
+              d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        </button>
+
+        <!-- Píldora oscura de contexto: estrictamente "Resumen" -->
+        <div class="inline-flex items-center justify-center bg-iron-hero rounded-full h-[40px] px-5 shadow-sm select-none">
+          <span class="text-[13px] font-bold text-iron-lime tracking-[0.01em]">Resumen</span>
+        </div>
+      </header>
+
+      <!-- 3. TÍTULO "Resumen", CONTROL SEGMENTADO [Día | Semana] Y SELECTOR DE FECHA -->
+      <section class="px-5 pt-4 pb-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <h1 class="text-[27px] leading-[1.1] font-extrabold text-iron-text tracking-[-0.03em]">
+            Resumen
+          </h1>
+
+          <!-- Control segmentado Día / Semana -->
+          <div
+            class="inline-grid grid-cols-2 bg-iron-softOlive p-[3px] rounded-[13px] shrink-0"
+            role="tablist"
+            aria-label="Periodo del resumen"
+          >
+            <button
+              id="tab-day"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer"
+            >
+              Día
+            </button>
+            <button
+              id="tab-week"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer"
+            >
+              Semana
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de fecha en modo Día (< Hoy, 23 nov >) -->
+        <div id="date-selector-row" class="mt-3 flex items-center justify-between">
+          <div class="inline-flex items-center bg-white border border-iron-border rounded-full h-[36px] px-1 shadow-card">
+            <button
+              id="prev-day-btn"
+              type="button"
+              aria-label="Día anterior"
+              class="w-7 h-7 rounded-full flex items-center justify-center text-iron-text hover:bg-iron-softOlive active:scale-90 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <span
+              id="current-date-label"
+              class="text-[12.5px] font-semibold text-iron-text px-2.5 tabular-nums whitespace-nowrap select-none"
+            >
+              Hoy, 23 nov
+            </span>
+            <button
+              id="next-day-btn"
+              type="button"
+              aria-label="Día siguiente"
+              class="w-7 h-7 rounded-full flex items-center justify-center text-iron-text hover:bg-iron-softOlive active:scale-90 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+
+          <span id="day-sync-badge" class="text-[11.5px] font-medium text-iron-muted tabular-nums">
+            Actualizado · 13:40
+          </span>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VISTA "DÍA"                                                         -->
+      <!-- =================================================================== -->
+      <main id="day-view" class="px-5 flex flex-col gap-5">
+
+        <!-- 4. HERO CARD OSCURA (#141B17) — BALANCE CALÓRICO (SIN TEXTO DE ANÁLISIS) -->
+        <section class="bg-iron-hero rounded-[24px] p-5 text-white shadow-sm">
+          <!-- Fila superior: Micro-etiqueta + Pill de balance neto -->
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-[0.09em] text-iron-darkMuted">
+              BALANCE CALÓRICO
+            </span>
+            <span
+              id="hero-net-pill"
+              class="inline-flex items-center gap-1.5 bg-iron-heroSub rounded-full px-3 py-1 text-[11.5px] font-bold text-iron-lime tabular-nums"
+            >
+              Déficit · -740 kcal
+            </span>
+          </div>
+
+          <!-- Fila principal de KPIs: Ingerido vs Gasto total -->
+          <div class="mt-4 grid grid-cols-2 gap-4">
+            <div>
+              <span class="block text-[12px] font-medium text-iron-darkMuted">Ingerido</span>
+              <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                <span id="hero-intake-val" class="text-[34px] leading-none font-extrabold tracking-[-0.03em] text-white">
+                  1.640
+                </span>
+                <span class="text-[13px] font-semibold text-iron-darkMuted">kcal</span>
+              </div>
+            </div>
+
+            <div class="border-l border-white/10 pl-4">
+              <span class="block text-[12px] font-medium text-iron-darkMuted">Gasto total</span>
+              <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                <span id="hero-burn-val" class="text-[34px] leading-none font-extrabold tracking-[-0.03em] text-white">
+                  2.380
+                </span>
+                <span class="text-[13px] font-semibold text-iron-darkMuted">kcal</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barras comparativas compactas -->
+          <div class="mt-4 pt-4 border-t border-white/10 space-y-3">
+            <!-- Barra 1: Ingerido (Lima volt #D2F85E) -->
+            <div>
+              <div class="flex items-center justify-between text-[11.5px] mb-1.5">
+                <span class="font-medium text-iron-darkMuted">Ingerido</span>
+                <span id="bar-intake-text" class="font-semibold text-white tabular-nums">1.640 kcal</span>
+              </div>
+              <div class="h-[8px] w-full bg-iron-heroSub rounded-full overflow-hidden">
+                <div
+                  id="bar-intake-fill"
+                  class="h-full bg-iron-lime rounded-full transition-all duration-500"
+                  style="width: 69%"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Barra 2: Gasto total apilado (Basal + Deporte + Pasos) -->
+            <div>
+              <div class="flex items-center justify-between text-[11.5px] mb-1.5">
+                <span class="font-medium text-iron-darkMuted">Gasto total</span>
+                <span id="bar-burn-text" class="font-semibold text-white tabular-nums">2.380 kcal</span>
+              </div>
+              <div class="h-[8px] w-full bg-iron-heroSub rounded-full overflow-hidden flex gap-[2px]">
+                <div
+                  id="bar-burn-basal"
+                  class="h-full bg-iron-basal transition-all duration-500 first:rounded-l-full"
+                  style="width: 71%"
+                ></div>
+                <div
+                  id="bar-burn-sport"
+                  class="h-full bg-iron-carbs transition-all duration-500"
+                  style="width: 17%"
+                ></div>
+                <div
+                  id="bar-burn-steps"
+                  class="h-full bg-iron-waterAccent transition-all duration-500 last:rounded-r-full"
+                  style="width: 12%"
+                ></div>
+              </div>
+
+              <!-- Leyenda minimalista de segmentos -->
+              <div class="flex items-center gap-3.5 mt-2 text-[10.5px] text-iron-darkMuted">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-basal"></span>
+                  Basal
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-carbs"></span>
+                  Deporte
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-waterAccent"></span>
+                  Pasos
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fila inferior: 3 sub-tarjetas iguales de desglose sobre #222B26 -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-iron-heroSub rounded-[16px] px-3 py-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-iron-basal shrink-0"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-iron-darkMuted">BASAL</span>
+              </div>
+              <div class="mt-1.5 tabular-nums">
+                <span id="sub-basal-val" class="text-[15px] font-extrabold text-white leading-none">1.680</span>
+                <span class="block text-[10px] text-iron-darkMuted mt-0.5">kcal</span>
+              </div>
+            </div>
+
+            <div class="bg-iron-heroSub rounded-[16px] px-3 py-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-iron-carbs shrink-0"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-iron-darkMuted">DEPORTE</span>
+              </div>
+              <div class="mt-1.5 tabular-nums">
+                <span id="sub-sport-val" class="text-[15px] font-extrabold text-white leading-none">410</span>
+                <span class="block text-[10px] text-iron-darkMuted mt-0.5">kcal</span>
+              </div>
+            </div>
+
+            <div class="bg-iron-heroSub rounded-[16px] px-3 py-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-iron-waterAccent shrink-0"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-iron-darkMuted">PASOS</span>
+              </div>
+              <div class="mt-1.5 tabular-nums">
+                <span id="sub-steps-val" class="text-[15px] font-extrabold text-white leading-none">290</span>
+                <span class="block text-[10px] text-iron-darkMuted mt-0.5">kcal</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SECCIÓN: MACROS + HIDRATACIÓN -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Macros</h2>
+            <span
+              id="macros-goal-pill"
+              class="inline-flex items-center bg-iron-softOlive text-iron-olive text-[11.5px] font-semibold px-2.5 py-1 rounded-full tabular-nums"
+            >
+              75% objetivo
+            </span>
+          </div>
+
+          <div class="bg-iron-card border border-iron-border rounded-[20px] p-4 shadow-card">
+            <!-- 3 filas horizontales de macros -->
+            <div class="space-y-3.5">
+              <!-- Proteínas -->
+              <div>
+                <div class="flex items-center justify-between text-[13px] mb-1.5">
+                  <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                    <span class="w-2.5 h-2.5 rounded-full bg-iron-proteinDot shrink-0"></span>
+                    Proteínas
+                  </span>
+                  <span class="tabular-nums">
+                    <strong id="macro-prote-val" class="font-bold text-iron-text">128</strong>
+                    <span id="macro-prote-target" class="text-iron-muted font-medium"> / 160 g</span>
+                  </span>
+                </div>
+                <div class="h-[7px] w-full bg-iron-softOlive rounded-full overflow-hidden">
+                  <div
+                    id="macro-prote-bar"
+                    class="h-full bg-iron-proteinBar rounded-full transition-all duration-500"
+                    style="width: 80%"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Carbos -->
+              <div>
+                <div class="flex items-center justify-between text-[13px] mb-1.5">
+                  <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                    <span class="w-2.5 h-2.5 rounded-full bg-iron-carbs shrink-0"></span>
+                    Carbos
+                  </span>
+                  <span class="tabular-nums">
+                    <strong id="macro-carbs-val" class="font-bold text-iron-text">174</strong>
+                    <span id="macro-carbs-target" class="text-iron-muted font-medium"> / 255 g</span>
+                  </span>
+                </div>
+                <div class="h-[7px] w-full bg-iron-softLavender rounded-full overflow-hidden">
+                  <div
+                    id="macro-carbs-bar"
+                    class="h-full bg-iron-carbs rounded-full transition-all duration-500"
+                    style="width: 68%"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Grasas -->
+              <div>
+                <div class="flex items-center justify-between text-[13px] mb-1.5">
+                  <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                    <span class="w-2.5 h-2.5 rounded-full bg-iron-fats shrink-0"></span>
+                    Grasas
+                  </span>
+                  <span class="tabular-nums">
+                    <strong id="macro-fats-val" class="font-bold text-iron-text">48</strong>
+                    <span id="macro-fats-target" class="text-iron-muted font-medium"> / 60 g</span>
+                  </span>
+                </div>
+                <div class="h-[7px] w-full bg-[#FAF1E8] rounded-full overflow-hidden">
+                  <div
+                    id="macro-fats-bar"
+                    class="h-full bg-iron-fats rounded-full transition-all duration-500"
+                    style="width: 80%"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Divisor y franja compacta de Hidratación -->
+            <div class="mt-4 pt-3.5 border-t border-[#F1F3EE]">
+              <div class="bg-iron-waterBg rounded-[14px] px-3.5 py-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-[9px] bg-white/80 text-iron-waterAccent flex items-center justify-center shrink-0">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2.7 6.3 10.6a7 7 0 1 0 11.4 0L12 2.7Z" />
+                      </svg>
+                    </span>
+                    <span class="text-[13px] font-bold text-iron-waterText">Hidratación</span>
+                  </div>
+                  <span id="water-summary-text" class="text-[12.5px] font-bold text-iron-waterText tabular-nums">
+                    1.500 / 2.500 ml
+                  </span>
+                </div>
+                <div class="mt-2 h-[5px] w-full bg-white/80 rounded-full overflow-hidden">
+                  <div
+                    id="water-bar-fill"
+                    class="h-full bg-iron-waterAccent rounded-full transition-all duration-500"
+                    style="width: 60%"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SECCIÓN: ACTIVIDAD FÍSICA (SOLO LECTURA DESDE PERFIL / MÓDULOS) -->
+        <section>
+          <div class="flex items-center justify-between gap-2 mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Actividad física</h2>
+            <span
+              id="sport-summary-label"
+              class="text-[12px] font-semibold text-iron-muted tabular-nums"
+            >
+              85 min · 410 kcal
+            </span>
+          </div>
+
+          <!-- Lista de sesiones sincronizadas (sin botón de añadir) -->
+          <div id="activities-list" class="flex flex-col gap-2.5">
+            <!-- Renderizado dinámicamente según el día seleccionado -->
+          </div>
+        </section>
+
+        <!-- 7. SECCIÓN: PASOS (CONEXIÓN CON SALUD) -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Pasos</h2>
+          </div>
+
+          <div class="bg-iron-card border border-iron-border rounded-[20px] p-4 shadow-card">
+            <!-- Cabecera: icono + título + pill clickable Salud -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-[12px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7.5 11.5c-1.4 0-2.5-1.6-2.5-3.8C5 5.4 6.2 4 7.7 4c1.6 0 2.6 1.5 2.4 3.7-.2 2.2-1.1 3.8-2.6 3.8Z" />
+                    <ellipse cx="7.4" cy="15.2" rx="1.6" ry="2" />
+                    <path d="M16.5 15.5c-1.4 0-2.4-1.6-2.6-3.8-.2-2.2.8-3.7 2.4-3.7 1.5 0 2.7 1.4 2.7 3.7 0 2.2-1.1 3.8-2.5 3.8Z" />
+                    <ellipse cx="16.6" cy="19.2" rx="1.6" ry="2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-[15px] font-bold text-iron-text leading-tight">Pasos</h3>
+                  <p id="steps-sync-subtitle" class="text-[11.5px] text-iron-muted mt-0.5">Sincronizado hace 4 min</p>
+                </div>
+              </div>
+
+              <!-- Pill interactivo Salud -->
+              <button
+                id="open-health-sheet-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 bg-iron-softOlive hover:bg-[#E4E9D9] active:scale-95 transition-all border border-[#E2E7D8] rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-iron-text cursor-pointer"
+                aria-haspopup="dialog"
+                aria-controls="health-sheet"
+              >
+                <span class="relative flex h-2 w-2">
+                  <span id="health-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4F9A3C] opacity-75"></span>
+                  <span id="health-dot-solid" class="relative inline-flex rounded-full h-2 w-2 bg-[#4F9A3C]"></span>
+                </span>
+                <span>Salud</span>
+              </button>
+            </div>
+
+            <!-- Métrica principal -->
+            <div class="mt-4 flex items-end justify-between gap-2">
+              <div class="flex items-baseline gap-1.5 tabular-nums">
+                <span id="steps-count" class="text-[28px] leading-none font-extrabold text-iron-text tracking-[-0.03em]">
+                  8.420
+                </span>
+                <span class="text-[13px] font-medium text-iron-muted">/ 10.000 pasos</span>
+              </div>
+              <span id="steps-pct" class="text-[13.5px] font-bold text-iron-olive tabular-nums">
+                84%
+              </span>
+            </div>
+
+            <!-- Barra horizontal segmentada de 10 bloques -->
+            <div id="steps-segments" class="grid grid-cols-10 gap-1.5 mt-3.5" aria-label="Progreso de pasos en 10 bloques">
+              <!-- Rellenado dinámicamente -->
+            </div>
+
+            <!-- 3 cajas compactas de estadísticas sobre #F6F7F4 -->
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span id="steps-distance" class="block text-[14px] font-bold text-iron-text tabular-nums">6,3 km</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Distancia</span>
+              </div>
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span id="steps-kcal" class="block text-[14px] font-bold text-iron-olive tabular-nums">290 kcal</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Gasto</span>
+              </div>
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span id="steps-active-time" class="block text-[14px] font-bold text-iron-text tabular-nums">68 min</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Activo</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- =================================================================== -->
+      <!-- VISTA "SEMANA" (SIN TEXTO DE ANÁLISIS)                              -->
+      <!-- =================================================================== -->
+      <main id="week-view" class="hidden px-5 flex-col gap-5">
+
+        <!-- Hero Card oscura semanal con gráfico interactivo de 7 días -->
+        <section class="bg-iron-hero rounded-[24px] p-5 text-white shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-[0.09em] text-iron-darkMuted">
+              BALANCE SEMANAL
+            </span>
+            <span
+              id="week-net-pill"
+              class="inline-flex items-center bg-iron-heroSub rounded-full px-3 py-1 text-[11.5px] font-bold text-iron-lime tabular-nums"
+            >
+              -2.200 kcal sem.
+            </span>
+          </div>
+
+          <!-- Medias diarias lado a lado -->
+          <div class="mt-4 grid grid-cols-2 gap-4">
+            <div>
+              <span class="block text-[12px] font-medium text-iron-darkMuted">Media ingerida</span>
+              <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                <span id="week-avg-intake" class="text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">
+                  2.043
+                </span>
+                <span class="text-[12px] font-semibold text-iron-darkMuted">kcal/d</span>
+              </div>
+            </div>
+
+            <div class="border-l border-white/10 pl-4">
+              <span class="block text-[12px] font-medium text-iron-darkMuted">Gasto medio</span>
+              <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                <span id="week-avg-burn" class="text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">
+                  2.357
+                </span>
+                <span class="text-[12px] font-semibold text-iron-darkMuted">kcal/d</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico agrupado interactivo de 7 días (L, M, X, J, V, S, D) -->
+          <div class="mt-4 pt-4 border-t border-white/10">
+            <!-- Cabecera del día seleccionado -->
+            <div class="flex items-center justify-between bg-iron-heroSub rounded-[12px] px-3 py-2 mb-3.5 text-[11.5px]">
+              <span id="week-selected-label" class="font-bold text-white">Domingo · 23 nov</span>
+              <span id="week-selected-values" class="font-semibold text-iron-lime tabular-nums">1.640 vs 2.380 kcal</span>
+            </div>
+
+            <!-- Barras agrupadas por día -->
+            <div id="week-bars-container" class="grid grid-cols-7 gap-1.5 items-end h-[126px]">
+              <!-- Generado por JS -->
+            </div>
+
+            <!-- Leyenda -->
+            <div class="mt-3.5 flex items-center justify-between text-[10.5px] text-iron-darkMuted">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-lime"></span>
+                  Ingerido
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-basal"></span>
+                  Basal
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-carbs"></span>
+                  Deporte
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-iron-waterAccent"></span>
+                  Pasos
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta semanal 1: Media de macros -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Media de macros</h2>
+            <span class="bg-iron-softOlive text-iron-olive text-[11.5px] font-semibold px-2.5 py-1 rounded-full tabular-nums">
+              93% objetivo
+            </span>
+          </div>
+
+          <div class="bg-iron-card border border-iron-border rounded-[20px] p-4 shadow-card space-y-3.5">
+            <!-- Proteínas media -->
+            <div>
+              <div class="flex items-center justify-between text-[13px] mb-1.5">
+                <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                  <span class="w-2.5 h-2.5 rounded-full bg-iron-proteinDot"></span>
+                  Proteínas
+                </span>
+                <span class="tabular-nums">
+                  <strong class="font-bold text-iron-text">149</strong>
+                  <span class="text-iron-muted font-medium"> / 160 g · día</span>
+                </span>
+              </div>
+              <div class="h-[7px] w-full bg-iron-softOlive rounded-full overflow-hidden">
+                <div class="h-full bg-iron-proteinBar rounded-full" style="width: 93%"></div>
+              </div>
+            </div>
+
+            <!-- Carbos media -->
+            <div>
+              <div class="flex items-center justify-between text-[13px] mb-1.5">
+                <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                  <span class="w-2.5 h-2.5 rounded-full bg-iron-carbs"></span>
+                  Carbos
+                </span>
+                <span class="tabular-nums">
+                  <strong class="font-bold text-iron-text">228</strong>
+                  <span class="text-iron-muted font-medium"> / 255 g · día</span>
+                </span>
+              </div>
+              <div class="h-[7px] w-full bg-iron-softLavender rounded-full overflow-hidden">
+                <div class="h-full bg-iron-carbs rounded-full" style="width: 89%"></div>
+              </div>
+            </div>
+
+            <!-- Grasas media -->
+            <div>
+              <div class="flex items-center justify-between text-[13px] mb-1.5">
+                <span class="inline-flex items-center gap-2 font-semibold text-iron-text">
+                  <span class="w-2.5 h-2.5 rounded-full bg-iron-fats"></span>
+                  Grasas
+                </span>
+                <span class="tabular-nums">
+                  <strong class="font-bold text-iron-text">57</strong>
+                  <span class="text-iron-muted font-medium"> / 60 g · día</span>
+                </span>
+              </div>
+              <div class="h-[7px] w-full bg-[#FAF1E8] rounded-full overflow-hidden">
+                <div class="h-full bg-iron-fats rounded-full" style="width: 95%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta semanal 2: Resumen de sesiones deportivas -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Sesiones de la semana</h2>
+            <span class="text-[12px] font-semibold text-iron-muted tabular-nums">7 sesiones · 2.170 kcal</span>
+          </div>
+
+          <div class="bg-iron-card border border-iron-border rounded-[20px] p-4 shadow-card space-y-2.5">
+            <!-- Gym -->
+            <div class="flex items-center justify-between bg-iron-canvas rounded-[14px] p-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-[11px] bg-iron-hero text-iron-lime flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6.5 6.5v11" /><path d="M17.5 6.5v11" /><path d="M3.5 9v6" /><path d="M20.5 9v6" /><path d="M6.5 12h11" />
+                  </svg>
+                </span>
+                <div>
+                  <span class="block text-[14px] font-bold text-iron-text">Gym · 4 sesiones</span>
+                  <span class="block text-[11.5px] text-iron-muted">225 min · Fuerza e hipertrofia</span>
+                </div>
+              </div>
+              <span class="text-[14px] font-extrabold text-iron-text tabular-nums">1.240 kcal</span>
+            </div>
+
+            <!-- Ciclismo -->
+            <div class="flex items-center justify-between bg-iron-canvas rounded-[14px] p-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-[11px] bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="5.5" cy="17.5" r="3.5" /><circle cx="18.5" cy="17.5" r="3.5" />
+                    <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
+                    <path d="M12 17.5V14l-3-3 4-3 2 3h2" />
+                  </svg>
+                </span>
+                <div>
+                  <span class="block text-[14px] font-bold text-iron-text">Ciclismo · 2 sesiones</span>
+                  <span class="block text-[11.5px] text-iron-muted">95 min · 36,2 km</span>
+                </div>
+              </div>
+              <span class="text-[14px] font-extrabold text-iron-text tabular-nums">600 kcal</span>
+            </div>
+
+            <!-- Carrera -->
+            <div class="flex items-center justify-between bg-iron-canvas rounded-[14px] p-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-[11px] bg-iron-softLavender text-iron-text flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="15" cy="4.5" r="1.8" />
+                    <path d="M13 8.5 9.5 11l2.5 2.5-1.5 5" />
+                    <path d="m13 8.5 3.5 2.5 2.5-1" />
+                    <path d="M9.5 11 6.5 10" />
+                    <path d="m12 13.5 3.5 2.5 1 3.5" />
+                  </svg>
+                </span>
+                <div>
+                  <span class="block text-[14px] font-bold text-iron-text">Carrera · 1 sesión</span>
+                  <span class="block text-[11.5px] text-iron-muted">27 min · 5,1 km</span>
+                </div>
+              </div>
+              <span class="text-[14px] font-extrabold text-iron-text tabular-nums">330 kcal</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta semanal 3: Media diaria de pasos y cumplimiento -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 class="text-[18px] font-bold text-iron-text tracking-[-0.02em]">Pasos semanales</h2>
+            <button
+              id="week-health-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 bg-iron-softOlive hover:bg-[#E4E9D9] rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-iron-text cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#4F9A3C]"></span>
+              Salud
+            </button>
+          </div>
+
+          <div class="bg-iron-card border border-iron-border rounded-[20px] p-4 shadow-card">
+            <div class="flex items-end justify-between">
+              <div class="tabular-nums">
+                <span class="text-[28px] leading-none font-extrabold text-iron-text tracking-[-0.03em]">9.240</span>
+                <span class="text-[13px] font-medium text-iron-muted ml-1">pasos / día</span>
+              </div>
+              <span class="bg-iron-softOlive text-iron-olive text-[12px] font-bold px-2.5 py-0.5 rounded-full tabular-nums">
+                5 / 7 días obj.
+              </span>
+            </div>
+
+            <!-- Indicador de cumplimiento diario (L M X J V S D) -->
+            <div class="grid grid-cols-7 gap-1.5 mt-3.5">
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-olive"></span>
+                <span class="text-[10.5px] font-semibold text-iron-text">L</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-olive"></span>
+                <span class="text-[10.5px] font-semibold text-iron-text">M</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-olive"></span>
+                <span class="text-[10.5px] font-semibold text-iron-text">X</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-olive"></span>
+                <span class="text-[10.5px] font-semibold text-iron-text">J</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-softOlive"></span>
+                <span class="text-[10.5px] font-medium text-iron-muted">V</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-olive"></span>
+                <span class="text-[10.5px] font-semibold text-iron-text">S</span>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                <span class="w-full h-[7px] rounded-full bg-iron-lime ring-1 ring-inset ring-iron-olive/25"></span>
+                <span class="text-[10.5px] font-bold text-iron-olive">D</span>
+              </div>
+            </div>
+
+            <!-- 3 cajas de resumen semanal -->
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span class="block text-[14px] font-bold text-iron-text tabular-nums">64.680</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Total sem.</span>
+              </div>
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span class="block text-[14px] font-bold text-iron-text tabular-nums">48,6 km</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Distancia</span>
+              </div>
+              <div class="bg-iron-canvas rounded-[14px] px-2.5 py-2.5 text-center">
+                <span class="block text-[14px] font-bold text-iron-olive tabular-nums">2.140 kcal</span>
+                <span class="block text-[11px] text-iron-muted mt-0.5">Gasto pasos</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- 8. PIE DE PANTALLA + INDICADOR HOME iOS -->
+    <footer class="pt-7 pb-2.5 px-5 flex flex-col items-center">
+      <p class="text-[12px] font-medium text-iron-muted tracking-[0.01em] mb-4">
+        Entrena. Aliméntate. Evoluciona.
+      </p>
+      <div class="w-[134px] h-[5px] bg-iron-text rounded-full" aria-hidden="true"></div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST FLOTANTE DE FEEDBACK                                            -->
+    <!-- ===================================================================== -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="opacity-0 translate-y-3 scale-95 pointer-events-none transition-all duration-200 absolute bottom-9 left-1/2 -translate-x-1/2 z-30 bg-iron-hero text-iron-lime text-[12.5px] font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap border border-white/10"
+    >
+      <span class="w-2 h-2 rounded-full bg-iron-lime shrink-0"></span>
+      <span id="toast-text">Actualizado</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BOTTOM SHEET: SINCRONIZACIÓN CON SALUD (iOS / ANDROID)                -->
+    <!-- ===================================================================== -->
+    <div
+      id="health-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="health-sheet-title"
+      class="opacity-0 pointer-events-none transition-opacity duration-200 absolute inset-0 z-40 bg-iron-hero/45 backdrop-blur-[2px] flex flex-col justify-end"
+    >
+      <div data-close-sheet="health-sheet" class="flex-1"></div>
+
+      <div
+        id="health-sheet-panel"
+        class="translate-y-full transition-transform duration-300 ease-out bg-iron-canvas rounded-t-[30px] px-5 pt-3 pb-5 border-t border-white/60 shadow-2xl max-h-[86%] overflow-y-auto"
+      >
+        <div class="w-10 h-1 bg-[#CFD5C9] rounded-full mx-auto mb-4"></div>
+
+        <!-- Cabecera del panel -->
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-iron-olive">
+              <span class="w-2 h-2 rounded-full bg-[#4F9A3C]"></span>
+              INTEGRACIÓN ACTIVA
+            </span>
+            <h3 id="health-sheet-title" class="text-[20px] font-extrabold text-iron-text tracking-[-0.02em] mt-0.5">
+              Conexión con Salud
+            </h3>
+            <p id="health-sheet-timestamp" class="text-[12.5px] text-iron-muted mt-0.5">
+              Sincronizado hace 4 min
+            </p>
+          </div>
+          <button
+            type="button"
+            data-close-sheet="health-sheet"
+            aria-label="Cerrar conexión con Salud"
+            class="w-9 h-9 rounded-full bg-iron-softOlive text-iron-text flex items-center justify-center cursor-pointer hover:bg-[#E4E9D8]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Plataformas conectadas (Apple Salud / Health Connect) -->
+        <div class="bg-white border border-iron-border rounded-[20px] divide-y divide-[#F1F3EE] overflow-hidden shadow-card">
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-[12px] bg-[#FDEEEF] text-[#E14B5A] flex items-center justify-center shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 20.5s-7-4.4-9.2-8.4C1.2 9.1 2.7 5.5 6.3 5.5c2 0 3.4 1.1 4.2 2.3.8-1.2 2.2-2.3 4.2-2.3 3.6 0 5.1 3.6 3.5 6.6-2.2 4-9.2 8.4-9.2 8.4Z" />
+                </svg>
+              </span>
+              <div>
+                <span class="block text-[14px] font-bold text-iron-text">Apple Salud</span>
+                <span class="block text-[11.5px] text-iron-muted">iOS · iPhone y Apple Watch</span>
+              </div>
+            </div>
+            <button
+              id="toggle-apple-health"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              class="w-11 h-6 rounded-full bg-iron-hero p-0.5 transition-colors cursor-pointer flex items-center justify-end"
+            >
+              <span class="w-5 h-5 rounded-full bg-iron-lime shadow-sm"></span>
+            </button>
+          </div>
+
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-[12px] bg-iron-waterBg text-iron-waterAccent flex items-center justify-center shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 7-4-14-3 7H2" />
+                </svg>
+              </span>
+              <div>
+                <span class="block text-[14px] font-bold text-iron-text">Health Connect</span>
+                <span class="block text-[11.5px] text-iron-muted">Android · Wear OS y apps</span>
+              </div>
+            </div>
+            <button
+              id="toggle-health-connect"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              class="w-11 h-6 rounded-full bg-[#DCE1D6] p-0.5 transition-colors cursor-pointer flex items-center justify-start"
+            >
+              <span class="w-5 h-5 rounded-full bg-white shadow-sm"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toggles de permisos de lectura (Pasos, Distancia, Energía activa) -->
+        <div class="mt-4">
+          <span class="block text-[11px] font-semibold uppercase tracking-[0.07em] text-iron-muted mb-2 ml-0.5">
+            Permisos sincronizados
+          </span>
+          <div class="bg-white border border-iron-border rounded-[18px] divide-y divide-[#F1F3EE] overflow-hidden shadow-card">
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="text-[13.5px] font-semibold text-iron-text">Pasos</span>
+              <button
+                type="button"
+                data-perm-toggle="steps"
+                role="switch"
+                aria-checked="true"
+                class="w-10 h-5 rounded-full bg-iron-hero p-0.5 transition-colors cursor-pointer flex items-center justify-end"
+              >
+                <span class="w-4 h-4 rounded-full bg-iron-lime shadow-sm"></span>
+              </button>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="text-[13.5px] font-semibold text-iron-text">Distancia</span>
+              <button
+                type="button"
+                data-perm-toggle="distance"
+                role="switch"
+                aria-checked="true"
+                class="w-10 h-5 rounded-full bg-iron-hero p-0.5 transition-colors cursor-pointer flex items-center justify-end"
+              >
+                <span class="w-4 h-4 rounded-full bg-iron-lime shadow-sm"></span>
+              </button>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between">
+              <span class="text-[13.5px] font-semibold text-iron-text">Energía activa</span>
+              <button
+                type="button"
+                data-perm-toggle="activeEnergy"
+                role="switch"
+                aria-checked="true"
+                class="w-10 h-5 rounded-full bg-iron-hero p-0.5 transition-colors cursor-pointer flex items-center justify-end"
+              >
+                <span class="w-4 h-4 rounded-full bg-iron-lime shadow-sm"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de sincronización inmediata -->
+        <button
+          id="sync-now-btn"
+          type="button"
+          class="mt-4 w-full bg-iron-lime hover:bg-[#C6EE4F] active:scale-[0.98] transition-all text-iron-hero font-bold text-[14px] py-3.5 rounded-[16px] cursor-pointer shadow-sm"
+        >
+          Sincronizar ahora
+        </button>
+
+        <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-4" aria-hidden="true"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA INTERACTIVA: DÍAS, SEMANA, TARJETAS EXPANDIBLES Y SALUD        -->
+  <!-- ===================================================================== -->
+  <script>
+    (function initIronResumen() {
+      try {
+        // ===================================================================
+        // 1. DATOS REALISTAS POR DÍA (SINCRONIZADOS DESDE MÓDULOS Y PERFIL)
+        // ===================================================================
+        const daysData = [
+          {
+            id: 'sab-21',
+            dateLabel: 'Sáb, 21 nov',
+            updatedLabel: 'Cerrado · 23:59',
+            intake: 2390,
+            kcalTarget: 2200,
+            basal: 1680,
+            macros: {
+              prote: { current: 162, target: 160 },
+              carbs: { current: 288, target: 255 },
+              fats: { current: 64, target: 60 },
+            },
+            water: { current: 2250, target: 2500 },
+            steps: {
+              count: 7940,
+              target: 10000,
+              distanceKm: 5.9,
+              kcal: 270,
+              activeMin: 62,
+            },
+            activities: [
+              {
+                id: 'sab-gym',
+                type: 'gym',
+                title: 'Tirón · Espalda y bíceps',
+                subtitle: '60 min · 7 ejercicios',
+                durationMin: 60,
+                kcal: 340,
+                details: [
+                  { label: 'Origen', value: 'Módulo Gym' },
+                  { label: 'Hora', value: '10:15' },
+                  { label: 'Volumen', value: '9.150 kg' },
+                ],
+              },
+              {
+                id: 'sab-bike',
+                type: 'cycling',
+                title: 'Ruta montaña',
+                subtitle: '65 min · 24,8 km',
+                durationMin: 65,
+                kcal: 480,
+                details: [
+                  { label: 'Origen', value: 'Apple Salud' },
+                  { label: 'Hora', value: '16:30' },
+                  { label: 'Desnivel', value: '+420 m' },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'ayer-22',
+            dateLabel: 'Ayer, 22 nov',
+            updatedLabel: 'Cerrado · 23:59',
+            intake: 2140,
+            kcalTarget: 2200,
+            basal: 1680,
+            macros: {
+              prote: { current: 154, target: 160 },
+              carbs: { current: 242, target: 255 },
+              fats: { current: 59, target: 60 },
+            },
+            water: { current: 2500, target: 2500 },
+            steps: {
+              count: 10850,
+              target: 10000,
+              distanceKm: 8.2,
+              kcal: 360,
+              activeMin: 86,
+            },
+            activities: [
+              {
+                id: 'ayer-run',
+                type: 'running',
+                title: 'Carrera continua 5K',
+                subtitle: '27 min · 5,1 km · 5:18 /km',
+                durationMin: 27,
+                kcal: 330,
+                details: [
+                  { label: 'Origen', value: 'Apple Salud' },
+                  { label: 'Hora', value: '18:40' },
+                  { label: 'Pulso medio', value: '156 ppm' },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'hoy-23',
+            dateLabel: 'Hoy, 23 nov',
+            updatedLabel: 'Actualizado · 13:40',
+            intake: 1640,
+            kcalTarget: 2200,
+            basal: 1680,
+            macros: {
+              prote: { current: 128, target: 160 },
+              carbs: { current: 174, target: 255 },
+              fats: { current: 48, target: 60 },
+            },
+            water: { current: 1500, target: 2500 },
+            steps: {
+              count: 8420,
+              target: 10000,
+              distanceKm: 6.3,
+              kcal: 290,
+              activeMin: 68,
+            },
+            activities: [
+              {
+                id: 'hoy-gym',
+                type: 'gym',
+                title: 'Empuje · Pecho y tríceps',
+                subtitle: '55 min · 6 ejercicios · Volumen 8.420 kg',
+                durationMin: 55,
+                kcal: 290,
+                details: [
+                  { label: 'Origen', value: 'Módulo Gym' },
+                  { label: 'Hora', value: '08:30' },
+                  { label: 'Series', value: '18 completadas' },
+                ],
+              },
+              {
+                id: 'hoy-bike',
+                type: 'cycling',
+                title: 'Rodaje suave · Exterior',
+                subtitle: '30 min · 11,4 km · 138 ppm',
+                durationMin: 30,
+                kcal: 120,
+                details: [
+                  { label: 'Origen', value: 'Apple Salud' },
+                  { label: 'Hora', value: '12:45' },
+                  { label: 'Vel. media', value: '22,8 km/h' },
+                ],
+              },
+            ],
+          },
+        ];
+
+        // Datos de la vista Semana (L, M, X, J, V, S, D)
+        const weekDaysData = [
+          { short: 'L', full: 'Lunes · 17 nov', intake: 2040, basal: 1680, sport: 310, steps: 310 },
+          { short: 'M', full: 'Martes · 18 nov', intake: 1980, basal: 1680, sport: 280, steps: 295 },
+          { short: 'X', full: 'Miércoles · 19 nov', intake: 2110, basal: 1680, sport: 0, steps: 340 },
+          { short: 'J', full: 'Jueves · 20 nov', intake: 2000, basal: 1680, sport: 350, steps: 275 },
+          { short: 'V', full: 'Viernes · 21 nov', intake: 2390, basal: 1680, sport: 820, steps: 270 },
+          { short: 'S', full: 'Sábado · 22 nov', intake: 2140, basal: 1680, sport: 330, steps: 360 },
+          { short: 'D', full: 'Domingo · 23 nov', intake: 1640, basal: 1680, sport: 410, steps: 290 },
+        ];
+
+        // Estado interactivo
+        let currentDayIndex = 2; // Inicia en "Hoy, 23 nov"
+        let currentMode = 'day'; // 'day' | 'week'
+        let expandedActivityId = null;
+        let selectedWeekDayIdx = 6; // Domingo (23 nov)
+        let appleHealthEnabled = true;
+        let healthConnectEnabled = false;
+        const permissions = { steps: true, distance: true, activeEnergy: true };
+        let lastSyncText = 'Sincronizado hace 4 min';
+        let toastTimer = null;
+
+        // ===================================================================
+        // 2. FORMATO NUMÉRICO EN ESPAÑOL DE ESPAÑA
+        // ===================================================================
+        function formatInt(value) {
+          return Math.round(value).toLocaleString('es-ES');
+        }
+
+        function formatDec(value) {
+          return value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        }
+
+        function showToast(message) {
+          const toast = document.getElementById('toast-banner');
+          const text = document.getElementById('toast-text');
+          if (!toast || !text) return;
+          clearTimeout(toastTimer);
+          text.textContent = message;
+          toast.classList.remove('opacity-0', 'translate-y-3', 'scale-95');
+          toast.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+          toastTimer = setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-3', 'scale-95');
+            toast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+          }, 2200);
+        }
+
+        // ===================================================================
+        // 3. ICONOGRAFÍA SVG POR DEPORTE
+        // ===================================================================
+        function getSportVisual(type) {
+          if (type === 'gym') {
+            return {
+              boxClass: 'bg-iron-hero text-iron-lime',
+              icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg>`,
+            };
+          }
+          if (type === 'cycling') {
+            return {
+              boxClass: 'bg-iron-softOlive text-iron-text',
+              icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>`,
+            };
+          }
+          return {
+            boxClass: 'bg-iron-softLavender text-iron-text',
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="1.8"/><path d="M13 8.5 9.5 11l2.5 2.5-1.5 5"/><path d="m13 8.5 3.5 2.5 2.5-1"/><path d="M9.5 11 6.5 10"/><path d="m12 13.5 3.5 2.5 1 3.5"/></svg>`,
+          };
+        }
+
+        // ===================================================================
+        // 4. RENDERIZADO DE LA VISTA "DÍA"
+        // ===================================================================
+        function renderDayView() {
+          const day = daysData[currentDayIndex];
+          const sportKcal = day.activities.reduce((acc, item) => acc + item.kcal, 0);
+          const sportMin = day.activities.reduce((acc, item) => acc + item.durationMin, 0);
+          const totalBurn = day.basal + sportKcal + day.steps.kcal;
+          const netBalance = day.intake - totalBurn;
+          const kcalGoalPct = Math.round((day.intake / day.kcalTarget) * 100);
+
+          // Selector de fecha
+          document.getElementById('current-date-label').textContent = day.dateLabel;
+          document.getElementById('day-sync-badge').textContent = day.updatedLabel;
+          document.getElementById('prev-day-btn').disabled = currentDayIndex === 0;
+          document.getElementById('next-day-btn').disabled = currentDayIndex === daysData.length - 1;
+
+          // Hero Card: Balance calórico (estrictamente numérico y visual)
+          const prefix = netBalance < 0 ? 'Déficit · ' : netBalance > 0 ? 'Superávit · +' : 'Equilibrio · ';
+          document.getElementById('hero-net-pill').textContent = `${prefix}${formatInt(netBalance)} kcal`;
+          document.getElementById('hero-intake-val').textContent = formatInt(day.intake);
+          document.getElementById('hero-burn-val').textContent = formatInt(totalBurn);
+
+          // Barras comparativas
+          const maxScale = Math.max(day.intake, totalBurn, 1);
+          const intakePct = Math.min(100, Math.round((day.intake / maxScale) * 100));
+          const burnPct = Math.min(100, Math.round((totalBurn / maxScale) * 100));
+
+          const basalShare = (day.basal / totalBurn) * burnPct;
+          const sportShare = (sportKcal / totalBurn) * burnPct;
+          const stepsShare = (day.steps.kcal / totalBurn) * burnPct;
+
+          document.getElementById('bar-intake-text').textContent = `${formatInt(day.intake)} kcal`;
+          document.getElementById('bar-intake-fill').style.width = `${intakePct}%`;
+
+          document.getElementById('bar-burn-text').textContent = `${formatInt(totalBurn)} kcal`;
+          document.getElementById('bar-burn-basal').style.width = `${basalShare.toFixed(1)}%`;
+          document.getElementById('bar-burn-sport').style.width = `${sportShare.toFixed(1)}%`;
+          document.getElementById('bar-burn-steps').style.width = `${stepsShare.toFixed(1)}%`;
+
+          // 3 sub-tarjetas inferiores
+          document.getElementById('sub-basal-val').textContent = formatInt(day.basal);
+          document.getElementById('sub-sport-val').textContent = formatInt(sportKcal);
+          document.getElementById('sub-steps-val').textContent = formatInt(day.steps.kcal);
+
+          // Sección: Macros + Hidratación
+          document.getElementById('macros-goal-pill').textContent = `${kcalGoalPct}% objetivo`;
+
+          const protePct = Math.min(100, Math.round((day.macros.prote.current / day.macros.prote.target) * 100));
+          const carbsPct = Math.min(100, Math.round((day.macros.carbs.current / day.macros.carbs.target) * 100));
+          const fatsPct = Math.min(100, Math.round((day.macros.fats.current / day.macros.fats.target) * 100));
+
+          document.getElementById('macro-prote-val').textContent = day.macros.prote.current;
+          document.getElementById('macro-prote-target').textContent = ` / ${day.macros.prote.target} g`;
+          document.getElementById('macro-prote-bar').style.width = `${protePct}%`;
+
+          document.getElementById('macro-carbs-val').textContent = day.macros.carbs.current;
+          document.getElementById('macro-carbs-target').textContent = ` / ${day.macros.carbs.target} g`;
+          document.getElementById('macro-carbs-bar').style.width = `${carbsPct}%`;
+
+          document.getElementById('macro-fats-val').textContent = day.macros.fats.current;
+          document.getElementById('macro-fats-target').textContent = ` / ${day.macros.fats.target} g`;
+          document.getElementById('macro-fats-bar').style.width = `${fatsPct}%`;
+
+          const waterPct = Math.min(100, Math.round((day.water.current / day.water.target) * 100));
+          document.getElementById('water-summary-text').textContent =
+            `${formatInt(day.water.current)} / ${formatInt(day.water.target)} ml`;
+          document.getElementById('water-bar-fill').style.width = `${waterPct}%`;
+
+          // Sección: Actividad física (solo lectura, con detalle desplegable al pulsar)
+          document.getElementById('sport-summary-label').textContent =
+            `${sportMin} min · ${formatInt(sportKcal)} kcal`;
+
+          const listEl = document.getElementById('activities-list');
+          listEl.innerHTML = '';
+
+          day.activities.forEach((act) => {
+            const visual = getSportVisual(act.type);
+            const isExpanded = expandedActivityId === act.id;
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.setAttribute('aria-expanded', String(isExpanded));
+            card.className = `w-full text-left bg-iron-card border rounded-[20px] p-3.5 shadow-card transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-lime ${
+              isExpanded ? 'border-iron-hero/25 bg-[#FCFDFB]' : 'border-iron-border hover:border-[#DCE1D6]'
+            }`;
+
+            const detailsMarkup = isExpanded
+              ? `<div class="mt-3 pt-2.5 border-t border-[#F1F3EE] grid grid-cols-3 gap-2">
+                  ${act.details
+                    .map(
+                      (d) => `
+                        <div class="bg-iron-canvas rounded-[11px] px-2.5 py-1.5">
+                          <span class="block text-[10px] font-medium text-iron-muted">${d.label}</span>
+                          <span class="block text-[11.5px] font-bold text-iron-text tabular-nums mt-0.5 truncate">${d.value}</span>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                 </div>`
+              : '';
+
+            card.innerHTML = `
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-[13px] ${visual.boxClass} flex items-center justify-center shrink-0">
+                  ${visual.icon}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-[14.5px] font-bold text-iron-text leading-snug truncate">${act.title}</h3>
+                  <p class="text-[12px] text-iron-muted mt-0.5 truncate">${act.subtitle}</p>
+                </div>
+                <div class="text-right shrink-0 pl-1">
+                  <span class="block text-[15px] font-extrabold text-iron-text tabular-nums leading-tight">${formatInt(act.kcal)}</span>
+                  <span class="block text-[10.5px] font-medium text-iron-muted">kcal</span>
+                </div>
+              </div>
+              ${detailsMarkup}
+            `;
+
+            card.addEventListener('click', () => {
+              expandedActivityId = isExpanded ? null : act.id;
+              renderDayView();
+            });
+
+            listEl.appendChild(card);
+          });
+
+          // Sección: Pasos
+          const stepsPct = Math.round((day.steps.count / day.steps.target) * 100);
+          document.getElementById('steps-count').textContent = formatInt(day.steps.count);
+          document.getElementById('steps-pct').textContent = `${stepsPct}%`;
+          document.getElementById('steps-distance').textContent = `${formatDec(day.steps.distanceKm)} km`;
+          document.getElementById('steps-kcal').textContent = `${formatInt(day.steps.kcal)} kcal`;
+          document.getElementById('steps-active-time').textContent = `${day.steps.activeMin} min`;
+
+          // Barra segmentada de 10 bloques (#D2F85E / #5D7A28 y #EFF2E6)
+          const segmentsEl = document.getElementById('steps-segments');
+          segmentsEl.innerHTML = '';
+          const fullSegments = Math.min(10, Math.floor((day.steps.count / day.steps.target) * 10));
+          const hasPartial = day.steps.count < day.steps.target && (day.steps.count % 1000) >= 350;
+
+          for (let i = 0; i < 10; i++) {
+            const block = document.createElement('div');
+            let bgClass = 'bg-iron-softOlive';
+            if (i < fullSegments) {
+              bgClass = i >= 6 ? 'bg-iron-lime ring-1 ring-inset ring-iron-olive/25' : 'bg-iron-olive';
+            } else if (i === fullSegments && hasPartial) {
+              bgClass = 'bg-iron-lime/55';
+            }
+            block.className = `h-[9px] rounded-full transition-all duration-300 ${bgClass}`;
+            segmentsEl.appendChild(block);
+          }
+
+          updateHealthIndicators();
+        }
+
+        // ===================================================================
+        // 5. RENDERIZADO DE LA VISTA "SEMANA"
+        // ===================================================================
+        function renderWeekView() {
+          const totalIntake = weekDaysData.reduce((acc, d) => acc + d.intake, 0);
+          const totalBurn = weekDaysData.reduce((acc, d) => acc + d.basal + d.sport + d.steps, 0);
+          const weeklyNet = totalIntake - totalBurn;
+          const avgIntake = totalIntake / weekDaysData.length;
+          const avgBurn = totalBurn / weekDaysData.length;
+
+          document.getElementById('week-net-pill').textContent =
+            `${weeklyNet > 0 ? '+' : ''}${formatInt(weeklyNet)} kcal sem.`;
+          document.getElementById('week-avg-intake').textContent = formatInt(avgIntake);
+          document.getElementById('week-avg-burn').textContent = formatInt(avgBurn);
+
+          const barsEl = document.getElementById('week-bars-container');
+          barsEl.innerHTML = '';
+          const maxScale = 2900;
+
+          weekDaysData.forEach((item, idx) => {
+            const isSelected = idx === selectedWeekDayIdx;
+            const intakeH = Math.max(12, Math.round((item.intake / maxScale) * 88));
+            const basalH = Math.round((item.basal / maxScale) * 88);
+            const sportH = Math.round((item.sport / maxScale) * 88);
+            const stepsH = Math.max(5, Math.round((item.steps / maxScale) * 88));
+
+            const col = document.createElement('button');
+            col.type = 'button';
+            col.className = `flex flex-col items-center justify-end h-full rounded-[12px] py-1.5 px-0.5 transition-colors cursor-pointer ${
+              isSelected ? 'bg-white/10' : 'hover:bg-white/5'
+            }`;
+
+            col.innerHTML = `
+              <div class="flex items-end gap-[3px] h-[90px]">
+                <div class="w-[8px] rounded-t-[4px] bg-iron-lime transition-all" style="height: ${intakeH}px"></div>
+                <div class="w-[8px] flex flex-col-reverse overflow-hidden rounded-t-[4px]" style="height: ${basalH + sportH + stepsH}px">
+                  <div class="w-full bg-iron-basal" style="height: ${basalH}px"></div>
+                  ${sportH > 0 ? `<div class="w-full bg-iron-carbs" style="height: ${sportH}px"></div>` : ''}
+                  <div class="w-full bg-iron-waterAccent" style="height: ${stepsH}px"></div>
+                </div>
+              </div>
+              <span class="mt-2 text-[11px] font-bold ${isSelected ? 'text-iron-lime' : 'text-iron-darkMuted'}">${item.short}</span>
+            `;
+
+            col.addEventListener('click', () => {
+              selectedWeekDayIdx = idx;
+              renderWeekView();
+            });
+
+            barsEl.appendChild(col);
+          });
+
+          const selected = weekDaysData[selectedWeekDayIdx];
+          const selectedBurn = selected.basal + selected.sport + selected.steps;
+          document.getElementById('week-selected-label').textContent = selected.full;
+          document.getElementById('week-selected-values').textContent =
+            `${formatInt(selected.intake)} vs ${formatInt(selectedBurn)} kcal`;
+        }
+
+        // ===================================================================
+        // 6. CAMBIO DE MODO (DÍA / SEMANA) Y BOTTOM SHEET DE SALUD
+        // ===================================================================
+        function setMode(mode) {
+          currentMode = mode;
+          const dayView = document.getElementById('day-view');
+          const weekView = document.getElementById('week-view');
+          const dateRow = document.getElementById('date-selector-row');
+          const tabDay = document.getElementById('tab-day');
+          const tabWeek = document.getElementById('tab-week');
+
+          if (mode === 'day') {
+            dayView.classList.remove('hidden');
+            dayView.classList.add('flex');
+            weekView.classList.add('hidden');
+            weekView.classList.remove('flex');
+            dateRow.classList.remove('hidden');
+            dateRow.classList.add('flex');
+
+            tabDay.className = 'px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer';
+            tabWeek.className = 'px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+            tabDay.setAttribute('aria-selected', 'true');
+            tabWeek.setAttribute('aria-selected', 'false');
+
+            renderDayView();
+          } else {
+            dayView.classList.add('hidden');
+            dayView.classList.remove('flex');
+            weekView.classList.remove('hidden');
+            weekView.classList.add('flex');
+            dateRow.classList.add('hidden');
+            dateRow.classList.remove('flex');
+
+            tabWeek.className = 'px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer';
+            tabDay.className = 'px-3.5 py-[6px] rounded-[10px] text-[12.5px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+            tabWeek.setAttribute('aria-selected', 'true');
+            tabDay.setAttribute('aria-selected', 'false');
+
+            renderWeekView();
+          }
+        }
+
+        function setSheetOpen(isOpen) {
+          const sheet = document.getElementById('health-sheet');
+          const panel = document.getElementById('health-sheet-panel');
+          if (!sheet || !panel) return;
+          if (isOpen) {
+            sheet.classList.remove('opacity-0', 'pointer-events-none');
+            sheet.classList.add('opacity-100', 'pointer-events-auto');
+            panel.classList.remove('translate-y-full');
+            panel.classList.add('translate-y-0');
+          } else {
+            sheet.classList.add('opacity-0', 'pointer-events-none');
+            sheet.classList.remove('opacity-100', 'pointer-events-auto');
+            panel.classList.add('translate-y-full');
+            panel.classList.remove('translate-y-0');
+          }
+        }
+
+        function updateSwitchStyle(btn, active, compact) {
+          btn.setAttribute('aria-checked', String(active));
+          const knob = btn.querySelector('span');
+          const sizeClass = compact ? 'w-10 h-5' : 'w-11 h-6';
+          const knobSize = compact ? 'w-4 h-4' : 'w-5 h-5';
+          if (active) {
+            btn.className = `${sizeClass} rounded-full bg-iron-hero p-0.5 transition-colors cursor-pointer flex items-center justify-end`;
+            knob.className = `${knobSize} rounded-full bg-iron-lime shadow-sm`;
+          } else {
+            btn.className = `${sizeClass} rounded-full bg-[#DCE1D6] p-0.5 transition-colors cursor-pointer flex items-center justify-start`;
+            knob.className = `${knobSize} rounded-full bg-white shadow-sm`;
+          }
+        }
+
+        function updateHealthIndicators() {
+          const active = appleHealthEnabled || healthConnectEnabled;
+          const pingEl = document.getElementById('health-dot-ping');
+          const solidEl = document.getElementById('health-dot-solid');
+          const subEl = document.getElementById('steps-sync-subtitle');
+          const sheetTimeEl = document.getElementById('health-sheet-timestamp');
+
+          if (active) {
+            pingEl.classList.remove('hidden');
+            solidEl.className = 'relative inline-flex rounded-full h-2 w-2 bg-[#4F9A3C]';
+            subEl.textContent = lastSyncText;
+            sheetTimeEl.textContent = lastSyncText;
+          } else {
+            pingEl.classList.add('hidden');
+            solidEl.className = 'relative inline-flex rounded-full h-2 w-2 bg-iron-muted';
+            subEl.textContent = 'Sincronización pausada';
+            sheetTimeEl.textContent = 'Sin fuentes activas';
+          }
+        }
+
+        // ===================================================================
+        // 7. EVENTOS
+        // ===================================================================
+        document.getElementById('prev-day-btn').addEventListener('click', () => {
+          if (currentDayIndex > 0) {
+            currentDayIndex--;
+            expandedActivityId = null;
+            renderDayView();
+          }
+        });
+
+        document.getElementById('next-day-btn').addEventListener('click', () => {
+          if (currentDayIndex < daysData.length - 1) {
+            currentDayIndex++;
+            expandedActivityId = null;
+            renderDayView();
+          }
+        });
+
+        document.getElementById('tab-day').addEventListener('click', () => setMode('day'));
+        document.getElementById('tab-week').addEventListener('click', () => setMode('week'));
+
+        document.getElementById('back-home-btn').addEventListener('click', () => {
+          showToast('Volviendo al inicio de IRON...');
+        });
+
+        document.getElementById('open-health-sheet-btn').addEventListener('click', () => setSheetOpen(true));
+        document.getElementById('week-health-btn').addEventListener('click', () => setSheetOpen(true));
+
+        document.querySelectorAll('[data-close-sheet="health-sheet"]').forEach((el) => {
+          el.addEventListener('click', () => setSheetOpen(false));
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') setSheetOpen(false);
+        });
+
+        // Toggles de plataformas Salud
+        const appleBtn = document.getElementById('toggle-apple-health');
+        const androidBtn = document.getElementById('toggle-health-connect');
+
+        appleBtn.addEventListener('click', () => {
+          appleHealthEnabled = !appleHealthEnabled;
+          updateSwitchStyle(appleBtn, appleHealthEnabled, false);
+          updateHealthIndicators();
+        });
+
+        androidBtn.addEventListener('click', () => {
+          healthConnectEnabled = !healthConnectEnabled;
+          updateSwitchStyle(androidBtn, healthConnectEnabled, false);
+          updateHealthIndicators();
+        });
+
+        // Toggles de permisos (Pasos, Distancia, Energía activa)
+        document.querySelectorAll('[data-perm-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-perm-toggle');
+            permissions[key] = !permissions[key];
+            updateSwitchStyle(btn, permissions[key], true);
+          });
+        });
+
+        // Sincronización inmediata
+        document.getElementById('sync-now-btn').addEventListener('click', () => {
+          if (!appleHealthEnabled && !healthConnectEnabled) {
+            appleHealthEnabled = true;
+            updateSwitchStyle(appleBtn, true, false);
+          }
+          lastSyncText = 'Sincronizado ahora mismo';
+          updateHealthIndicators();
+          setSheetOpen(false);
+          showToast('Datos de Salud actualizados');
+        });
+
+        // Render inicial
+        renderDayView();
+      } catch (error) {
+        console.error('Error al inicializar la pantalla Resumen de IRON:', error);
+      }
+    })();
+  </script>
+</body>
+</html>

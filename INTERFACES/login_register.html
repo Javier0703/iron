@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Iniciar sesión y Crear cuenta</title>
+
+  <!-- Tipografía Inter con fallback nativo iOS/Android -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Sistema de diseño oficial de IRON -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            iron: {
+              backdrop: '#ECEEE9',
+              canvas: '#F6F7F4',
+              card: '#FFFFFF',
+              border: '#E6E9E1',
+              hero: '#141B17',
+              heroSub: '#222B26',
+              lime: '#D2F85E',
+              limeHover: '#C6EE4C',
+              olive: '#5D7A28',
+              softOlive: '#EFF2E6',
+              text: '#141B17',
+              muted: '#737A75',
+              subtle: '#8E9590',
+              darkSub: '#A5ADA8',
+              error: '#D64545',
+              errorBg: '#FDF1F1',
+              amber: '#D98A2B',
+            },
+          },
+          boxShadow: {
+            phone: '0 28px 68px -20px rgba(20, 27, 23, 0.22), 0 0 0 1px rgba(20, 27, 23, 0.08)',
+            input: '0 1px 2px rgba(20, 27, 23, 0.03)',
+            sheet: '0 -12px 40px -8px rgba(20, 27, 23, 0.18)',
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(8px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            scanRing: {
+              '0%, 100%': { transform: 'scale(1)', opacity: '0.85' },
+              '50%': { transform: 'scale(1.08)', opacity: '0.35' },
+            },
+          },
+          animation: {
+            fadeUp: 'fadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            scanRing: 'scanRing 1.3s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="bg-iron-backdrop min-h-screen font-sans antialiased text-iron-text selection:bg-iron-lime selection:text-iron-hero py-6 px-3 sm:px-6 lg:px-10">
+
+  <!-- ======================================================================= -->
+  <!-- BARRA SUPERIOR DE PREVISUALIZACIÓN (CAMBIO DE VISTA + VALIDACIÓN)       -->
+  <!-- ======================================================================= -->
+  <div class="max-w-[840px] mx-auto mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <!-- Selector de modo de vista -->
+    <div
+      class="inline-flex items-center bg-white/85 backdrop-blur-sm border border-iron-border p-1 rounded-full shadow-sm"
+      role="tablist"
+      aria-label="Modo de visualización"
+    >
+      <button
+        id="mode-comparative-btn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer"
+      >
+        Vista comparativa (2 pantallas)
+      </button>
+      <button
+        id="mode-interactive-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer"
+      >
+        Vista interactiva (1 móvil)
+      </button>
+    </div>
+
+    <!-- Acción sutil para probar estados de error inline -->
+    <button
+      id="simulate-error-btn"
+      type="button"
+      class="inline-flex items-center gap-1.5 bg-white/85 hover:bg-white border border-iron-border hover:border-iron-error/40 text-iron-muted hover:text-iron-error px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span>Simular error de validación</span>
+    </button>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CONTENEDOR PRINCIPAL DE PANTALLAS MÓVILES                               -->
+  <!-- ======================================================================= -->
+  <div
+    id="screens-stage"
+    class="max-w-[840px] mx-auto flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-7"
+  >
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: INICIAR SESIÓN (390px)                                    -->
+    <!-- ===================================================================== -->
+    <section
+      id="screen-login"
+      aria-label="Pantalla Iniciar sesión"
+      class="relative w-full max-w-[390px] bg-iron-canvas rounded-[40px] shadow-phone border-[6px] border-[#1B221E]/90 overflow-hidden flex flex-col justify-between transition-all duration-300"
+    >
+      <div class="flex-1 flex flex-col">
+
+        <!-- 1. BARRA DE ESTADO iOS -->
+        <div class="flex items-center justify-between px-7 pt-[14px] pb-2 select-none" aria-hidden="true">
+          <span class="text-[15px] font-semibold tracking-[-0.02em] text-iron-text tabular-nums">9:41</span>
+          <div class="flex items-center gap-[6px] text-iron-text">
+            <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+              <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+              <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+              <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+              <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+            </svg>
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+              <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+              <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            </svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+              <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+              <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+              <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 2. HERO CARD OSCURA (#141B17) -->
+        <div class="px-4 pt-1">
+          <div class="bg-iron-hero border border-white/[0.06] rounded-[24px] p-[22px] text-white">
+            <!-- Fila superior: Logo vectorial IRON + Pill NUTRICIÓN + GYM -->
+            <div class="flex items-center justify-between gap-2">
+              <svg width="102" height="27" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+                <!-- I: Mancuerna pixelada/escalonada en #D2F85E -->
+                <path
+                  d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z"
+                  fill="#D2F85E"
+                />
+                <!-- R: Geométrica condensada, biselada e inclinada -->
+                <path
+                  d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z"
+                  fill="#FFFFFF"
+                />
+                <!-- O: Octogonal condensada e inclinada -->
+                <path
+                  d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z"
+                  fill="#FFFFFF"
+                />
+                <!-- N: Condensada e inclinada -->
+                <path
+                  d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+
+              <span class="inline-flex items-center bg-iron-heroSub text-iron-lime text-[10px] font-bold uppercase tracking-[0.09em] px-3 py-1.5 rounded-full whitespace-nowrap">
+                NUTRICIÓN + GYM
+              </span>
+            </div>
+
+            <!-- Titular principal (2 líneas) -->
+            <h2 class="mt-5 text-[26px] leading-[1.14] font-extrabold text-white tracking-[-0.03em]">
+              Vuelve a por<br />tu mejor versión.
+            </h2>
+
+            <!-- Subtítulo -->
+            <p class="mt-2.5 text-[12.5px] leading-[1.4] text-iron-darkSub">
+              Tu entrenamiento y tu nutrición, en un solo lugar.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. CABECERA + FORMULARIO DE INICIO DE SESIÓN -->
+        <div class="px-5 pt-6 flex-1 flex flex-col">
+          <div>
+            <h1 class="text-[24px] leading-[1.15] font-extrabold text-iron-text tracking-[-0.025em]">
+              Iniciar sesión
+            </h1>
+            <p class="mt-1 text-[13px] text-iron-muted">
+              Qué bien tenerte de vuelta.
+            </p>
+          </div>
+
+          <!-- Banner de éxito in-screen (oculto hasta validar login) -->
+          <div
+            id="login-success-banner"
+            class="hidden mt-4 bg-iron-hero text-white rounded-[16px] px-3.5 py-3 items-center gap-3 animate-fadeUp"
+            role="status"
+          >
+            <span class="w-7 h-7 rounded-full bg-iron-lime text-iron-hero flex items-center justify-center shrink-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <p id="login-success-title" class="text-[12.5px] font-bold leading-tight text-white">Sesión iniciada</p>
+              <p id="login-success-sub" class="text-[11px] text-iron-darkSub mt-0.5 truncate">Entrando a tu espacio IRON...</p>
+            </div>
+          </div>
+
+          <form id="login-form" class="mt-5 space-y-3.5" novalidate>
+            <!-- Campo: Correo electrónico -->
+            <div>
+              <label for="login-email" class="block text-[12.5px] font-semibold text-iron-text mb-1.5">
+                Correo electrónico
+              </label>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="tu@email.com"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-10 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+                <!-- Botón limpiar (×) visible solo si hay texto -->
+                <button
+                  id="login-email-clear"
+                  type="button"
+                  aria-label="Borrar correo"
+                  class="hidden absolute right-3 w-6 h-6 rounded-full bg-iron-softOlive hover:bg-[#E2E7D8] text-iron-muted hover:text-iron-text items-center justify-center transition-colors cursor-pointer"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p id="login-email-error" class="hidden mt-1.5 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Introduce un correo electrónico válido.</span>
+              </p>
+            </div>
+
+            <!-- Campo: Contraseña -->
+            <div>
+              <label for="login-password" class="block text-[12.5px] font-semibold text-iron-text mb-1.5">
+                Contraseña
+              </label>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Introduce tu contraseña"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-11 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="login-password"
+                  aria-label="Mostrar u ocultar contraseña"
+                  class="absolute right-2.5 w-8 h-8 rounded-[10px] text-iron-muted hover:text-iron-text hover:bg-iron-canvas flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-closed hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+              <p id="login-password-error" class="hidden mt-1.5 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Introduce tu contraseña para continuar.</span>
+              </p>
+            </div>
+
+            <!-- Fila de utilidades: Recordarme + ¿Olvidaste tu contraseña? -->
+            <div class="flex items-center justify-between pt-0.5">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                <input id="login-remember" type="checkbox" class="peer sr-only" checked />
+                <span class="w-[18px] h-[18px] rounded-[5px] border border-[#CFD5C9] bg-white peer-checked:bg-iron-hero peer-checked:border-iron-hero flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-iron-lime">
+                  <svg class="w-3 h-3 text-iron-lime opacity-0 scale-75 transition-all peer-checked:opacity-100" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span class="text-[12.5px] font-medium text-iron-muted group-hover:text-iron-text transition-colors">
+                  Recordarme
+                </span>
+              </label>
+
+              <button
+                id="open-forgot-btn"
+                type="button"
+                class="text-[12px] font-bold text-iron-text hover:text-iron-olive transition-colors py-1 cursor-pointer"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            <!-- Botón CTA principal -->
+            <button
+              id="login-submit-btn"
+              type="submit"
+              class="w-full h-[50px] bg-iron-lime hover:bg-iron-limeHover active:scale-[0.985] text-iron-hero font-bold text-[15px] rounded-[15px] px-5 flex items-center justify-between transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-hero/30"
+            >
+              <span class="w-5" aria-hidden="true"></span>
+              <span id="login-submit-label">Iniciar sesión</span>
+              <span id="login-submit-icon" class="w-5 flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </span>
+            </button>
+          </form>
+
+          <!-- DETALLE UX NUEVO: Acceso rápido Social + Face ID -->
+          <div class="mt-4">
+            <div class="flex items-center gap-3">
+              <div class="h-px flex-1 bg-iron-border"></div>
+              <span class="text-[11px] font-medium text-iron-subtle">o continúa con</span>
+              <div class="h-px flex-1 bg-iron-border"></div>
+            </div>
+
+            <div class="mt-3 grid grid-cols-3 gap-2">
+              <!-- Apple -->
+              <button
+                type="button"
+                data-social-auth="login:Apple"
+                class="h-[46px] bg-iron-card hover:bg-[#FAFBF8] active:scale-[0.97] border border-iron-border rounded-[14px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-iron-text transition-all shadow-input cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+                </svg>
+                <span>Apple</span>
+              </button>
+
+              <!-- Google -->
+              <button
+                type="button"
+                data-social-auth="login:Google"
+                class="h-[46px] bg-iron-card hover:bg-[#FAFBF8] active:scale-[0.97] border border-iron-border rounded-[14px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-iron-text transition-all shadow-input cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                </svg>
+                <span>Google</span>
+              </button>
+
+              <!-- Face ID -->
+              <button
+                id="open-faceid-btn"
+                type="button"
+                class="h-[46px] bg-iron-softOlive hover:bg-[#E5EAD8] active:scale-[0.97] border border-[#DCE3CE] rounded-[14px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-iron-text transition-all cursor-pointer"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                  <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+                  <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+                  <path d="M9 9.5v1.5" />
+                  <path d="M15 9.5v1.5" />
+                  <path d="M12 9.5v3.5h-1" />
+                  <path d="M9.2 15.6c.8.8 1.8 1.2 2.8 1.2s2-.4 2.8-1.2" />
+                </svg>
+                <span>Face ID</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. BLOQUE MOTIVACIONAL (FIEL AL ORIGINAL) -->
+          <div class="mt-6">
+            <h3 class="text-[16px] font-bold text-iron-text tracking-[-0.015em]">
+              Cada día cuenta.
+            </h3>
+            <p class="mt-1 text-[12.5px] leading-[1.45] text-iron-muted">
+              Retoma tus hábitos, sigue tu evolución y acércate un poco más a tus objetivos.
+            </p>
+          </div>
+
+          <!-- 5. BADGE DE CONFIANZA -->
+          <div class="mt-auto pt-6 pb-4 flex items-center gap-2 text-iron-muted">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141B17" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span class="text-[12px] font-medium">Tu progreso, siempre contigo.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. DIVISOR + PIE DE PANTALLA + HOME INDICATOR -->
+      <footer class="px-5 pt-3.5 pb-2.5 border-t border-iron-border text-center">
+        <p class="text-[12.5px] text-iron-muted">
+          ¿No tienes cuenta?
+          <button
+            type="button"
+            data-switch-screen="register"
+            class="font-bold text-iron-text underline underline-offset-2 hover:text-iron-olive transition-colors ml-1 cursor-pointer"
+          >
+            Crear cuenta
+          </button>
+        </p>
+        <p class="mt-2.5 text-[11px] font-medium text-iron-subtle">
+          Entrena. Aliméntate. Evoluciona.
+        </p>
+        <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-3.5" aria-hidden="true"></div>
+      </footer>
+
+      <!-- TOAST IN-SCREEN PARA LOGIN -->
+      <div
+        id="login-toast"
+        role="status"
+        aria-live="polite"
+        class="opacity-0 translate-y-3 pointer-events-none transition-all duration-200 absolute bottom-9 left-1/2 -translate-x-1/2 z-30 bg-iron-hero text-iron-lime text-[12px] font-semibold px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap border border-white/10"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-iron-lime shrink-0"></span>
+        <span id="login-toast-msg">Conectando...</span>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- BOTTOM SHEET: RECUPERAR CONTRASEÑA (DENTRO DE PANTALLA LOGIN)       -->
+      <!-- =================================================================== -->
+      <div
+        id="forgot-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="forgot-sheet-title"
+        class="opacity-0 pointer-events-none transition-opacity duration-200 absolute inset-0 z-40 bg-iron-hero/45 backdrop-blur-[2px] flex flex-col justify-end"
+      >
+        <div data-close-modal="forgot-sheet" class="flex-1"></div>
+        <div
+          id="forgot-sheet-panel"
+          class="translate-y-full transition-transform duration-300 ease-out bg-iron-canvas rounded-t-[28px] px-5 pt-3 pb-5 shadow-sheet border-t border-white/70"
+        >
+          <div class="w-10 h-1 bg-[#CFD5C9] rounded-full mx-auto mb-4"></div>
+
+          <!-- Estado formulario -->
+          <div id="forgot-form-state">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 id="forgot-sheet-title" class="text-[19px] font-extrabold text-iron-text tracking-[-0.02em]">
+                  Recuperar contraseña
+                </h3>
+                <p class="text-[12.5px] text-iron-muted mt-1 leading-relaxed">
+                  Te enviaremos un enlace seguro para restablecer tu acceso en segundos.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-close-modal="forgot-sheet"
+                aria-label="Cerrar"
+                class="w-8 h-8 rounded-full bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0 hover:bg-[#E2E7D8] cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <form id="forgot-form" class="mt-4 space-y-3.5" novalidate>
+              <div>
+                <label for="forgot-email" class="block text-[12px] font-semibold text-iron-text mb-1.5">
+                  Correo electrónico
+                </label>
+                <div class="relative flex items-center">
+                  <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="4" width="20" height="16" rx="3" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                  </span>
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    placeholder="tu@email.com"
+                    class="w-full h-[46px] bg-white border border-iron-border rounded-[14px] pl-10 pr-4 text-[14px] text-iron-text placeholder:text-iron-subtle outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                  />
+                </div>
+                <p id="forgot-email-error" class="hidden mt-1.5 text-[11.5px] font-medium text-iron-error">
+                  Introduce un correo válido para enviar el enlace.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full h-[48px] bg-iron-lime hover:bg-iron-limeHover active:scale-[0.985] text-iron-hero font-bold text-[14px] rounded-[14px] transition-all cursor-pointer"
+              >
+                Enviar enlace de recuperación
+              </button>
+            </form>
+          </div>
+
+          <!-- Estado enviado -->
+          <div id="forgot-sent-state" class="hidden text-center py-2 animate-fadeUp">
+            <div class="w-12 h-12 rounded-full bg-iron-hero text-iron-lime flex items-center justify-center mx-auto">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <h3 class="mt-3.5 text-[18px] font-extrabold text-iron-text tracking-[-0.02em]">
+              Enlace enviado
+            </h3>
+            <p class="mt-1.5 text-[12.5px] text-iron-muted leading-relaxed">
+              Hemos enviado las instrucciones a <strong id="forgot-sent-email" class="text-iron-text font-semibold">tu@email.com</strong>. Revisa tu bandeja de entrada.
+            </p>
+            <button
+              type="button"
+              data-close-modal="forgot-sheet"
+              class="mt-5 w-full h-[46px] bg-iron-hero hover:bg-iron-heroSub text-iron-lime font-bold text-[13.5px] rounded-[14px] transition-all cursor-pointer"
+            >
+              Volver a iniciar sesión
+            </button>
+          </div>
+
+          <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-5" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- BOTTOM SHEET: SIMULACIÓN FACE ID (DENTRO DE PANTALLA LOGIN)         -->
+      <!-- =================================================================== -->
+      <div
+        id="faceid-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="faceid-title"
+        class="opacity-0 pointer-events-none transition-opacity duration-200 absolute inset-0 z-40 bg-iron-hero/50 backdrop-blur-[2px] flex flex-col justify-end"
+      >
+        <div data-close-modal="faceid-sheet" class="flex-1"></div>
+        <div
+          id="faceid-sheet-panel"
+          class="translate-y-full transition-transform duration-300 ease-out bg-iron-hero text-white rounded-t-[28px] px-6 pt-3 pb-5 shadow-sheet border-t border-white/10 text-center"
+        >
+          <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-5"></div>
+
+          <div class="relative w-[76px] h-[76px] mx-auto flex items-center justify-center">
+            <div id="faceid-pulse" class="absolute inset-0 rounded-[22px] border-2 border-iron-lime/60 animate-scanRing"></div>
+            <div id="faceid-box" class="w-16 h-16 rounded-[18px] bg-iron-heroSub text-iron-lime flex items-center justify-center transition-all duration-300">
+              <!-- Icono Face ID escaneando -->
+              <svg id="faceid-icon-scan" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+                <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+                <path d="M9 9.5v1.5" />
+                <path d="M15 9.5v1.5" />
+                <path d="M12 9.5v3.5h-1" />
+                <path d="M9.2 15.6c.8.8 1.8 1.2 2.8 1.2s2-.4 2.8-1.2" />
+              </svg>
+              <!-- Check verificado -->
+              <svg id="faceid-icon-ok" class="hidden" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+          </div>
+
+          <h3 id="faceid-title" class="mt-4 text-[17px] font-bold text-white">Face ID</h3>
+          <p id="faceid-status" class="mt-1 text-[12.5px] text-iron-darkSub">Verificando identidad...</p>
+
+          <button
+            type="button"
+            data-close-modal="faceid-sheet"
+            class="mt-5 w-full h-[44px] bg-iron-heroSub hover:bg-white/10 text-white/90 text-[13px] font-semibold rounded-[13px] transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <div class="w-[134px] h-[5px] bg-white/30 rounded-full mx-auto mt-4" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: CREAR CUENTA (390px)                                      -->
+    <!-- ===================================================================== -->
+    <section
+      id="screen-register"
+      aria-label="Pantalla Crear cuenta"
+      class="relative w-full max-w-[390px] bg-iron-canvas rounded-[40px] shadow-phone border-[6px] border-[#1B221E]/90 overflow-hidden flex flex-col justify-between transition-all duration-300"
+    >
+      <div class="flex-1 flex flex-col">
+
+        <!-- 1. BARRA DE ESTADO iOS -->
+        <div class="flex items-center justify-between px-7 pt-[14px] pb-2 select-none" aria-hidden="true">
+          <span class="text-[15px] font-semibold tracking-[-0.02em] text-iron-text tabular-nums">9:41</span>
+          <div class="flex items-center gap-[6px] text-iron-text">
+            <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+              <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+              <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+              <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+              <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+            </svg>
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+              <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+              <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            </svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+              <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+              <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+              <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 2. HERO CARD OSCURA (#141B17) -->
+        <div class="px-4 pt-1">
+          <div class="bg-iron-hero border border-white/[0.06] rounded-[24px] p-[22px] text-white">
+            <!-- Fila superior: Logo vectorial IRON + Pill NUTRICIÓN + GYM -->
+            <div class="flex items-center justify-between gap-2">
+              <svg width="102" height="27" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+                <path
+                  d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z"
+                  fill="#D2F85E"
+                />
+                <path
+                  d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z"
+                  fill="#FFFFFF"
+                />
+                <path
+                  d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z"
+                  fill="#FFFFFF"
+                />
+                <path
+                  d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+
+              <span class="inline-flex items-center bg-iron-heroSub text-iron-lime text-[10px] font-bold uppercase tracking-[0.09em] px-3 py-1.5 rounded-full whitespace-nowrap">
+                NUTRICIÓN + GYM
+              </span>
+            </div>
+
+            <!-- Titular principal (2 líneas) -->
+            <h2 class="mt-5 text-[26px] leading-[1.14] font-extrabold text-white tracking-[-0.03em]">
+              Tu mejor versión<br />empieza hoy.
+            </h2>
+
+            <!-- Subtítulo -->
+            <p class="mt-2.5 text-[12.5px] leading-[1.4] text-iron-darkSub">
+              Crea tu cuenta. El primer paso ya es progreso.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. CABECERA + FORMULARIO DE REGISTRO -->
+        <div class="px-5 pt-6 flex-1 flex flex-col">
+          <div>
+            <h1 class="text-[24px] leading-[1.15] font-extrabold text-iron-text tracking-[-0.025em]">
+              Crear cuenta
+            </h1>
+            <p class="mt-1 text-[13px] text-iron-muted">
+              Empieza a construir tus nuevos hábitos.
+            </p>
+          </div>
+
+          <form id="register-form" class="mt-4 space-y-3" novalidate>
+            <!-- Campo: Nombre -->
+            <div>
+              <label for="reg-name" class="block text-[12.5px] font-semibold text-iron-text mb-1.5">
+                Nombre
+              </label>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Tu nombre"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-4 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+              </div>
+              <p id="reg-name-error" class="hidden mt-1 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Escribe tu nombre para personalizar tu perfil.</span>
+              </p>
+            </div>
+
+            <!-- Campo: Correo electrónico con indicador de formato en vivo -->
+            <div>
+              <label for="reg-email" class="block text-[12.5px] font-semibold text-iron-text mb-1.5">
+                Correo electrónico
+              </label>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="tu@email.com"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-10 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+                <!-- Indicador en tiempo real cuando el email es válido -->
+                <span
+                  id="reg-email-valid-badge"
+                  class="hidden absolute right-3 w-5 h-5 rounded-full bg-iron-softOlive text-iron-olive items-center justify-center"
+                  title="Correo válido"
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+              </div>
+              <p id="reg-email-error" class="hidden mt-1 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Introduce un correo electrónico válido.</span>
+              </p>
+            </div>
+
+            <!-- Campo: Contraseña + Medidor de seguridad en tiempo real -->
+            <div>
+              <label for="reg-password" class="block text-[12.5px] font-semibold text-iron-text mb-1.5">
+                Contraseña
+              </label>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-11 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="reg-password"
+                  aria-label="Mostrar u ocultar contraseña"
+                  class="absolute right-2.5 w-8 h-8 rounded-[10px] text-iron-muted hover:text-iron-text hover:bg-iron-canvas flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-closed hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- DETALLE UX NUEVO: Medidor de fortaleza + 3 micro-chips -->
+              <div class="mt-2">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="grid grid-cols-4 gap-1.5 flex-1">
+                    <div id="strength-seg-1" class="h-[4px] rounded-full bg-iron-border transition-colors duration-300"></div>
+                    <div id="strength-seg-2" class="h-[4px] rounded-full bg-iron-border transition-colors duration-300"></div>
+                    <div id="strength-seg-3" class="h-[4px] rounded-full bg-iron-border transition-colors duration-300"></div>
+                    <div id="strength-seg-4" class="h-[4px] rounded-full bg-iron-border transition-colors duration-300"></div>
+                  </div>
+                  <span id="strength-label" class="text-[10.5px] font-semibold text-iron-subtle whitespace-nowrap">
+                    Seguridad: —
+                  </span>
+                </div>
+
+                <!-- 3 micro-chips de requisitos -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    id="chip-len"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-[3px] rounded-full bg-white border border-iron-border text-iron-muted transition-all"
+                  >
+                    <svg class="hidden w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                    8+ caracteres
+                  </span>
+                  <span
+                    id="chip-upper"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-[3px] rounded-full bg-white border border-iron-border text-iron-muted transition-all"
+                  >
+                    <svg class="hidden w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                    1 mayúscula
+                  </span>
+                  <span
+                    id="chip-num"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-[3px] rounded-full bg-white border border-iron-border text-iron-muted transition-all"
+                  >
+                    <svg class="hidden w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                    1 número
+                  </span>
+                </div>
+              </div>
+
+              <p id="reg-password-error" class="hidden mt-1.5 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Usa al menos 8 caracteres, una mayúscula y un número.</span>
+              </p>
+            </div>
+
+            <!-- Campo: Confirmar contraseña + Badge de coincidencia en vivo -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="reg-confirm" class="block text-[12.5px] font-semibold text-iron-text">
+                  Confirmar contraseña
+                </label>
+                <span
+                  id="confirm-match-badge"
+                  class="hidden text-[10.5px] font-semibold px-2 py-[2px] rounded-full transition-all"
+                ></span>
+              </div>
+              <div class="relative flex items-center">
+                <span class="pointer-events-none absolute left-3.5 text-iron-subtle flex items-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-confirm"
+                  name="confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repite tu contraseña"
+                  class="w-full h-[46px] bg-iron-card border border-iron-border rounded-[14px] pl-10 pr-11 text-[14px] text-iron-text placeholder:text-iron-subtle shadow-input transition-all outline-none focus:border-iron-hero focus:ring-[3px] focus:ring-iron-lime/45"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="reg-confirm"
+                  aria-label="Mostrar u ocultar confirmación"
+                  class="absolute right-2.5 w-8 h-8 rounded-[10px] text-iron-muted hover:text-iron-text hover:bg-iron-canvas flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-closed hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+              <p id="reg-confirm-error" class="hidden mt-1 text-[11.5px] font-medium text-iron-error flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Las contraseñas no coinciden.</span>
+              </p>
+            </div>
+
+            <!-- Checkbox legal con Bottom Sheet interactivo -->
+            <div class="pt-0.5">
+              <div class="flex items-start gap-2.5">
+                <label class="mt-0.5 cursor-pointer shrink-0">
+                  <input id="reg-terms" type="checkbox" class="peer sr-only" />
+                  <span
+                    id="reg-terms-box"
+                    class="w-[18px] h-[18px] rounded-[5px] border border-[#CFD5C9] bg-white peer-checked:bg-iron-hero peer-checked:border-iron-hero flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-iron-lime"
+                  >
+                    <svg class="w-3 h-3 text-iron-lime opacity-0 transition-opacity" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                </label>
+                <p class="text-[11.5px] leading-[1.45] text-iron-muted">
+                  Acepto los
+                  <button
+                    type="button"
+                    data-open-legal="terms"
+                    class="font-bold text-iron-text hover:text-iron-olive underline decoration-iron-border underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Términos y condiciones
+                  </button>
+                  y la
+                  <button
+                    type="button"
+                    data-open-legal="privacy"
+                    class="font-bold text-iron-text hover:text-iron-olive underline decoration-iron-border underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Política de privacidad
+                  </button>.
+                </p>
+              </div>
+              <p id="reg-terms-error" class="hidden mt-1.5 text-[11.5px] font-medium text-iron-error">
+                Debes aceptar los términos y la política de privacidad.
+              </p>
+            </div>
+
+            <!-- Botón CTA principal -->
+            <button
+              id="register-submit-btn"
+              type="submit"
+              class="w-full h-[50px] bg-iron-lime hover:bg-iron-limeHover active:scale-[0.985] text-iron-hero font-bold text-[15px] rounded-[15px] px-5 flex items-center justify-between transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-iron-hero/30"
+            >
+              <span class="w-5" aria-hidden="true"></span>
+              <span id="register-submit-label">Crear cuenta</span>
+              <span id="register-submit-icon" class="w-5 flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </span>
+            </button>
+          </form>
+
+          <!-- DETALLE UX NUEVO: Registro social (Apple / Google) -->
+          <div class="mt-4">
+            <div class="flex items-center gap-3">
+              <div class="h-px flex-1 bg-iron-border"></div>
+              <span class="text-[11px] font-medium text-iron-subtle">o regístrate con</span>
+              <div class="h-px flex-1 bg-iron-border"></div>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                data-social-auth="register:Apple"
+                class="h-[46px] bg-iron-card hover:bg-[#FAFBF8] active:scale-[0.97] border border-iron-border rounded-[14px] flex items-center justify-center gap-2 text-[13px] font-semibold text-iron-text transition-all shadow-input cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+                </svg>
+                <span>Apple</span>
+              </button>
+
+              <button
+                type="button"
+                data-social-auth="register:Google"
+                class="h-[46px] bg-iron-card hover:bg-[#FAFBF8] active:scale-[0.97] border border-iron-border rounded-[14px] flex items-center justify-center gap-2 text-[13px] font-semibold text-iron-text transition-all shadow-input cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                </svg>
+                <span>Google</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. BADGE DE CONFIANZA -->
+          <div class="mt-auto pt-5 pb-4 flex items-center gap-2 text-iron-muted">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141B17" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span class="text-[12px] font-medium">Tú decides cómo cuidar de ti.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. DIVISOR + PIE DE PANTALLA + HOME INDICATOR -->
+      <footer class="px-5 pt-3.5 pb-2.5 border-t border-iron-border text-center">
+        <p class="text-[12.5px] text-iron-muted">
+          ¿Ya tienes cuenta?
+          <button
+            type="button"
+            data-switch-screen="login"
+            class="font-bold text-iron-text underline underline-offset-2 hover:text-iron-olive transition-colors ml-1 cursor-pointer"
+          >
+            Inicia sesión
+          </button>
+        </p>
+        <p class="mt-2.5 text-[11px] font-medium text-iron-subtle">
+          Entrena. Aliméntate. Evoluciona.
+        </p>
+        <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-3.5" aria-hidden="true"></div>
+      </footer>
+
+      <!-- TOAST IN-SCREEN PARA REGISTRO -->
+      <div
+        id="register-toast"
+        role="status"
+        aria-live="polite"
+        class="opacity-0 translate-y-3 pointer-events-none transition-all duration-200 absolute bottom-9 left-1/2 -translate-x-1/2 z-30 bg-iron-hero text-iron-lime text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap border border-white/10"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-iron-lime shrink-0"></span>
+        <span id="register-toast-msg">Cuenta creada</span>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- BOTTOM SHEET: RESUMEN LEGAL (TÉRMINOS Y PRIVACIDAD)                 -->
+      <!-- =================================================================== -->
+      <div
+        id="legal-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="legal-sheet-title"
+        class="opacity-0 pointer-events-none transition-opacity duration-200 absolute inset-0 z-40 bg-iron-hero/45 backdrop-blur-[2px] flex flex-col justify-end"
+      >
+        <div data-close-modal="legal-sheet" class="flex-1"></div>
+        <div
+          id="legal-sheet-panel"
+          class="translate-y-full transition-transform duration-300 ease-out bg-iron-canvas rounded-t-[28px] px-5 pt-3 pb-5 shadow-sheet border-t border-white/70 max-h-[82%] flex flex-col"
+        >
+          <div class="w-10 h-1 bg-[#CFD5C9] rounded-full mx-auto mb-3.5 shrink-0"></div>
+
+          <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
+            <h3 id="legal-sheet-title" class="text-[18px] font-extrabold text-iron-text tracking-[-0.02em]">
+              Términos y condiciones
+            </h3>
+            <button
+              type="button"
+              data-close-modal="legal-sheet"
+              aria-label="Cerrar resumen legal"
+              class="w-8 h-8 rounded-full bg-iron-softOlive text-iron-text flex items-center justify-center shrink-0 hover:bg-[#E2E7D8] cursor-pointer"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Pestañas Términos / Privacidad -->
+          <div class="grid grid-cols-2 bg-iron-softOlive p-1 rounded-[12px] mb-3.5 shrink-0">
+            <button
+              id="legal-tab-terms"
+              type="button"
+              class="py-1.5 rounded-[9px] text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime cursor-pointer"
+            >
+              Términos
+            </button>
+            <button
+              id="legal-tab-privacy"
+              type="button"
+              class="py-1.5 rounded-[9px] text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer"
+            >
+              Privacidad
+            </button>
+          </div>
+
+          <!-- Contenido resumido legible -->
+          <div id="legal-content" class="bg-white border border-iron-border rounded-[16px] p-4 text-[12.5px] leading-[1.55] text-iron-muted space-y-2.5 overflow-y-auto">
+            <!-- Rellenado dinámicamente según la pestaña -->
+          </div>
+
+          <button
+            id="legal-accept-btn"
+            type="button"
+            class="mt-4 w-full h-[46px] bg-iron-lime hover:bg-iron-limeHover active:scale-[0.985] text-iron-hero font-bold text-[13.5px] rounded-[14px] transition-all shrink-0 cursor-pointer"
+          >
+            Entendido y aceptar
+          </button>
+
+          <div class="w-[134px] h-[5px] bg-iron-text rounded-full mx-auto mt-4 shrink-0" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA DE AUTENTICACIÓN, VALIDACIÓN Y BOTTOM SHEETS         -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronAuthShowcase() {
+      try {
+        // =====================================================================
+        // 1. UTILIDADES GENERALES
+        // =====================================================================
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const toastTimers = {};
+
+        function showToast(toastId, msgId, message) {
+          const toast = document.getElementById(toastId);
+          const msg = document.getElementById(msgId);
+          if (!toast || !msg) return;
+          clearTimeout(toastTimers[toastId]);
+          msg.textContent = message;
+          toast.classList.remove('opacity-0', 'translate-y-3');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          toastTimers[toastId] = setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-3');
+            toast.classList.remove('opacity-100', 'translate-y-0');
+          }, 2400);
+        }
+
+        function setInputError(inputId, errorId, hasError, customText) {
+          const input = document.getElementById(inputId);
+          const err = document.getElementById(errorId);
+          if (!input || !err) return;
+          if (customText) {
+            const span = err.querySelector('span');
+            if (span) span.textContent = customText;
+          }
+          if (hasError) {
+            input.classList.remove('border-iron-border', 'bg-iron-card');
+            input.classList.add('border-iron-error', 'bg-iron-errorBg');
+            err.classList.remove('hidden');
+          } else {
+            input.classList.remove('border-iron-error', 'bg-iron-errorBg');
+            input.classList.add('border-iron-border', 'bg-iron-card');
+            err.classList.add('hidden');
+          }
+        }
+
+        function syncCheckboxVisual(checkboxId) {
+          const input = document.getElementById(checkboxId);
+          if (!input) return;
+          const svg = input.nextElementSibling?.querySelector('svg');
+          if (!svg) return;
+          if (input.checked) {
+            svg.classList.remove('opacity-0', 'scale-75');
+            svg.classList.add('opacity-100', 'scale-100');
+          } else {
+            svg.classList.add('opacity-0', 'scale-75');
+            svg.classList.remove('opacity-100', 'scale-100');
+          }
+        }
+
+        function setModalOpen(modalId, isOpen) {
+          const modal = document.getElementById(modalId);
+          const panel = document.getElementById(`${modalId}-panel`);
+          if (!modal || !panel) return;
+          if (isOpen) {
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            panel.classList.remove('translate-y-full');
+            panel.classList.add('translate-y-0');
+          } else {
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            panel.classList.add('translate-y-full');
+            panel.classList.remove('translate-y-0');
+          }
+        }
+
+        // =====================================================================
+        // 2. CAMBIO DE MODO: VISTA COMPARATIVA (2) VS INTERACTIVA (1 MÓVIL)
+        // =====================================================================
+        let viewMode = 'comparative'; // 'comparative' | 'interactive'
+        let activeSingleScreen = 'login'; // 'login' | 'register'
+
+        const screenLogin = document.getElementById('screen-login');
+        const screenRegister = document.getElementById('screen-register');
+        const modeCompBtn = document.getElementById('mode-comparative-btn');
+        const modeInterBtn = document.getElementById('mode-interactive-btn');
+
+        function renderViewMode() {
+          if (viewMode === 'comparative') {
+            screenLogin.classList.remove('hidden', 'animate-fadeUp');
+            screenRegister.classList.remove('hidden', 'animate-fadeUp');
+
+            modeCompBtn.className = 'px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer';
+            modeInterBtn.className = 'px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+            modeCompBtn.setAttribute('aria-selected', 'true');
+            modeInterBtn.setAttribute('aria-selected', 'false');
+          } else {
+            if (activeSingleScreen === 'login') {
+              screenLogin.classList.remove('hidden');
+              screenLogin.classList.add('animate-fadeUp');
+              screenRegister.classList.add('hidden');
+            } else {
+              screenRegister.classList.remove('hidden');
+              screenRegister.classList.add('animate-fadeUp');
+              screenLogin.classList.add('hidden');
+            }
+
+            modeInterBtn.className = 'px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime shadow-sm cursor-pointer';
+            modeCompBtn.className = 'px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+            modeInterBtn.setAttribute('aria-selected', 'true');
+            modeCompBtn.setAttribute('aria-selected', 'false');
+          }
+        }
+
+        modeCompBtn.addEventListener('click', () => {
+          viewMode = 'comparative';
+          renderViewMode();
+        });
+
+        modeInterBtn.addEventListener('click', () => {
+          viewMode = 'interactive';
+          renderViewMode();
+        });
+
+        // Enlaces de pie de pantalla ("Crear cuenta" / "Inicia sesión")
+        document.querySelectorAll('[data-switch-screen]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-switch-screen');
+            if (viewMode === 'interactive') {
+              activeSingleScreen = target;
+              renderViewMode();
+            } else {
+              const targetEl = target === 'register' ? screenRegister : screenLogin;
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              const firstInput = targetEl.querySelector('input');
+              if (firstInput) firstInput.focus();
+            }
+          });
+        });
+
+        // =====================================================================
+        // 3. TOGGLES DE VISIBILIDAD DE CONTRASEÑA Y CHECKBOXES
+        // =====================================================================
+        document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.getAttribute('data-toggle-password'));
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.querySelector('.eye-open').classList.toggle('hidden', isHidden);
+            btn.querySelector('.eye-closed').classList.toggle('hidden', !isHidden);
+          });
+        });
+
+        ['login-remember', 'reg-terms'].forEach((id) => {
+          syncCheckboxVisual(id);
+          document.getElementById(id)?.addEventListener('change', () => {
+            syncCheckboxVisual(id);
+            if (id === 'reg-terms') {
+              document.getElementById('reg-terms-error')?.classList.add('hidden');
+              document.getElementById('reg-terms-box')?.classList.remove('border-iron-error');
+            }
+          });
+        });
+
+        // =====================================================================
+        // 4. LÓGICA DE PANTALLA 1: INICIAR SESIÓN
+        // =====================================================================
+        const loginEmail = document.getElementById('login-email');
+        const loginEmailClear = document.getElementById('login-email-clear');
+        const loginPassword = document.getElementById('login-password');
+        const loginForm = document.getElementById('login-form');
+        const loginSuccessBanner = document.getElementById('login-success-banner');
+        const loginSubmitBtn = document.getElementById('login-submit-btn');
+        const loginSubmitLabel = document.getElementById('login-submit-label');
+        const loginSubmitIcon = document.getElementById('login-submit-icon');
+
+        const arrowRightSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`;
+        const spinnerSvg = `<svg class="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/></svg>`;
+
+        function updateLoginClearBtn() {
+          const hasText = loginEmail.value.length > 0;
+          loginEmailClear.classList.toggle('hidden', !hasText);
+          loginEmailClear.classList.toggle('flex', hasText);
+        }
+
+        loginEmail.addEventListener('input', () => {
+          updateLoginClearBtn();
+          setInputError('login-email', 'login-email-error', false);
+          loginSuccessBanner.classList.add('hidden');
+          loginSuccessBanner.classList.remove('flex');
+        });
+
+        loginEmailClear.addEventListener('click', () => {
+          loginEmail.value = '';
+          updateLoginClearBtn();
+          setInputError('login-email', 'login-email-error', false);
+          loginEmail.focus();
+        });
+
+        loginPassword.addEventListener('input', () => {
+          setInputError('login-password', 'login-password-error', false);
+          loginSuccessBanner.classList.add('hidden');
+          loginSuccessBanner.classList.remove('flex');
+        });
+
+        function validateLoginForm() {
+          const emailOk = emailRegex.test(loginEmail.value.trim());
+          const passOk = loginPassword.value.trim().length >= 1;
+          setInputError('login-email', 'login-email-error', !emailOk);
+          setInputError('login-password', 'login-password-error', !passOk);
+          return emailOk && passOk;
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!validateLoginForm()) return;
+
+          loginSubmitBtn.disabled = true;
+          loginSubmitLabel.textContent = 'Entrando...';
+          loginSubmitIcon.innerHTML = spinnerSvg;
+
+          setTimeout(() => {
+            loginSubmitBtn.disabled = false;
+            loginSubmitLabel.textContent = 'Iniciar sesión';
+            loginSubmitIcon.innerHTML = arrowRightSvg;
+
+            document.getElementById('login-success-title').textContent = '¡Bienvenido de vuelta!';
+            document.getElementById('login-success-sub').textContent = `Sesión iniciada como ${loginEmail.value.trim()}`;
+            loginSuccessBanner.classList.remove('hidden');
+            loginSuccessBanner.classList.add('flex');
+          }, 700);
+        });
+
+        // =====================================================================
+        // 5. BOTTOM SHEET: RECUPERAR CONTRASEÑA
+        // =====================================================================
+        const forgotEmail = document.getElementById('forgot-email');
+        const forgotEmailError = document.getElementById('forgot-email-error');
+        const forgotFormState = document.getElementById('forgot-form-state');
+        const forgotSentState = document.getElementById('forgot-sent-state');
+
+        document.getElementById('open-forgot-btn').addEventListener('click', () => {
+          forgotFormState.classList.remove('hidden');
+          forgotSentState.classList.add('hidden');
+          forgotEmailError.classList.add('hidden');
+          forgotEmail.value = loginEmail.value.trim();
+          setModalOpen('forgot-sheet', true);
+          setTimeout(() => forgotEmail.focus(), 220);
+        });
+
+        forgotEmail.addEventListener('input', () => {
+          forgotEmailError.classList.add('hidden');
+        });
+
+        document.getElementById('forgot-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = forgotEmail.value.trim();
+          if (!emailRegex.test(val)) {
+            forgotEmailError.classList.remove('hidden');
+            return;
+          }
+          document.getElementById('forgot-sent-email').textContent = val;
+          forgotFormState.classList.add('hidden');
+          forgotSentState.classList.remove('hidden');
+        });
+
+        // =====================================================================
+        // 6. BOTTOM SHEET: SIMULACIÓN FACE ID
+        // =====================================================================
+        let faceIdTimers = [];
+
+        function clearFaceIdTimers() {
+          faceIdTimers.forEach((t) => clearTimeout(t));
+          faceIdTimers = [];
+        }
+
+        document.getElementById('open-faceid-btn').addEventListener('click', () => {
+          clearFaceIdTimers();
+          const pulse = document.getElementById('faceid-pulse');
+          const box = document.getElementById('faceid-box');
+          const scanIcon = document.getElementById('faceid-icon-scan');
+          const okIcon = document.getElementById('faceid-icon-ok');
+          const status = document.getElementById('faceid-status');
+
+          // Reset visual
+          pulse.classList.remove('hidden');
+          box.className = 'w-16 h-16 rounded-[18px] bg-iron-heroSub text-iron-lime flex items-center justify-center transition-all duration-300';
+          scanIcon.classList.remove('hidden');
+          okIcon.classList.add('hidden');
+          status.textContent = 'Verificando identidad...';
+
+          setModalOpen('faceid-sheet', true);
+
+          faceIdTimers.push(
+            setTimeout(() => {
+              pulse.classList.add('hidden');
+              box.className = 'w-16 h-16 rounded-[18px] bg-iron-lime text-iron-hero flex items-center justify-center transition-all duration-300 scale-105';
+              scanIcon.classList.add('hidden');
+              okIcon.classList.remove('hidden');
+              status.textContent = 'Identidad confirmada';
+            }, 1150)
+          );
+
+          faceIdTimers.push(
+            setTimeout(() => {
+              setModalOpen('faceid-sheet', false);
+              document.getElementById('login-success-title').textContent = 'Acceso con Face ID';
+              document.getElementById('login-success-sub').textContent = 'Entrando a tu espacio IRON...';
+              loginSuccessBanner.classList.remove('hidden');
+              loginSuccessBanner.classList.add('flex');
+            }, 1900)
+          );
+        });
+
+        // =====================================================================
+        // 7. LÓGICA DE PANTALLA 2: CREAR CUENTA + MEDIDOR DE CONTRASEÑA
+        // =====================================================================
+        const regName = document.getElementById('reg-name');
+        const regEmail = document.getElementById('reg-email');
+        const regEmailValidBadge = document.getElementById('reg-email-valid-badge');
+        const regPassword = document.getElementById('reg-password');
+        const regConfirm = document.getElementById('reg-confirm');
+        const confirmMatchBadge = document.getElementById('confirm-match-badge');
+        const regTerms = document.getElementById('reg-terms');
+        const regForm = document.getElementById('register-form');
+        const regSubmitBtn = document.getElementById('register-submit-btn');
+        const regSubmitLabel = document.getElementById('register-submit-label');
+        const regSubmitIcon = document.getElementById('register-submit-icon');
+
+        function setChipState(chipId, satisfied) {
+          const chip = document.getElementById(chipId);
+          if (!chip) return;
+          const svg = chip.querySelector('svg');
+          if (satisfied) {
+            chip.className = 'inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-[3px] rounded-full bg-iron-softOlive border border-[#DCE5C8] text-iron-olive transition-all';
+            svg?.classList.remove('hidden');
+          } else {
+            chip.className = 'inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-[3px] rounded-full bg-white border border-iron-border text-iron-muted transition-all';
+            svg?.classList.add('hidden');
+          }
+        }
+
+        function updatePasswordStrength() {
+          const val = regPassword.value;
+          const hasLen = val.length >= 8;
+          const hasUpper = /[A-ZÁÉÍÓÚÑ]/.test(val);
+          const hasNum = /[0-9]/.test(val);
+          const hasExtra = /[^A-Za-z0-9]/.test(val) || val.length >= 12;
+
+          setChipState('chip-len', hasLen);
+          setChipState('chip-upper', hasUpper);
+          setChipState('chip-num', hasNum);
+
+          let score = 0;
+          if (val.length > 0) {
+            if (hasLen) score++;
+            if (hasUpper) score++;
+            if (hasNum) score++;
+            if (hasLen && hasUpper && hasNum && hasExtra) score = 4;
+            else if (score === 0) score = 1;
+          }
+
+          const segColors = {
+            1: 'bg-iron-error',
+            2: 'bg-iron-amber',
+            3: 'bg-iron-olive',
+            4: 'bg-iron-lime ring-1 ring-inset ring-iron-olive/35',
+          };
+
+          const labels = {
+            0: { text: 'Seguridad: —', cls: 'text-iron-subtle' },
+            1: { text: 'Seguridad: Débil', cls: 'text-iron-error' },
+            2: { text: 'Seguridad: Media', cls: 'text-iron-amber' },
+            3: { text: 'Seguridad: Buena', cls: 'text-iron-olive' },
+            4: { text: 'Seguridad: Fuerte', cls: 'text-iron-olive' },
+          };
+
+          for (let i = 1; i <= 4; i++) {
+            const seg = document.getElementById(`strength-seg-${i}`);
+            if (!seg) continue;
+            seg.className = `h-[4px] rounded-full transition-all duration-300 ${
+              i <= score ? segColors[score] : 'bg-iron-border'
+            }`;
+          }
+
+          const labelEl = document.getElementById('strength-label');
+          labelEl.textContent = labels[score].text;
+          labelEl.className = `text-[10.5px] font-semibold whitespace-nowrap ${labels[score].cls}`;
+
+          updateConfirmMatch();
+        }
+
+        function updateConfirmMatch() {
+          const pass = regPassword.value;
+          const conf = regConfirm.value;
+          if (!conf.length) {
+            confirmMatchBadge.classList.add('hidden');
+            return;
+          }
+          confirmMatchBadge.classList.remove('hidden');
+          if (pass === conf && pass.length > 0) {
+            confirmMatchBadge.textContent = 'Coinciden';
+            confirmMatchBadge.className = 'text-[10.5px] font-semibold px-2 py-[2px] rounded-full bg-iron-softOlive text-iron-olive';
+            setInputError('reg-confirm', 'reg-confirm-error', false);
+          } else {
+            confirmMatchBadge.textContent = 'No coinciden';
+            confirmMatchBadge.className = 'text-[10.5px] font-semibold px-2 py-[2px] rounded-full bg-iron-errorBg text-iron-error';
+          }
+        }
+
+        regName.addEventListener('input', () => setInputError('reg-name', 'reg-name-error', false));
+
+        regEmail.addEventListener('input', () => {
+          const isValid = emailRegex.test(regEmail.value.trim());
+          regEmailValidBadge.classList.toggle('hidden', !isValid);
+          regEmailValidBadge.classList.toggle('flex', isValid);
+          if (isValid || !regEmail.value.length) {
+            setInputError('reg-email', 'reg-email-error', false);
+          }
+        });
+
+        regPassword.addEventListener('input', () => {
+          setInputError('reg-password', 'reg-password-error', false);
+          updatePasswordStrength();
+        });
+
+        regConfirm.addEventListener('input', () => {
+          setInputError('reg-confirm', 'reg-confirm-error', false);
+          updateConfirmMatch();
+        });
+
+        function validateRegisterForm() {
+          const nameOk = regName.value.trim().length >= 2;
+          const emailOk = emailRegex.test(regEmail.value.trim());
+          const p = regPassword.value;
+          const passOk = p.length >= 8 && /[A-ZÁÉÍÓÚÑ]/.test(p) && /[0-9]/.test(p);
+          const confirmOk = regConfirm.value.length > 0 && regConfirm.value === p;
+          const termsOk = regTerms.checked;
+
+          setInputError('reg-name', 'reg-name-error', !nameOk);
+          setInputError('reg-email', 'reg-email-error', !emailOk);
+          setInputError('reg-password', 'reg-password-error', !passOk);
+          setInputError('reg-confirm', 'reg-confirm-error', !confirmOk);
+
+          const termsErr = document.getElementById('reg-terms-error');
+          const termsBox = document.getElementById('reg-terms-box');
+          termsErr.classList.toggle('hidden', termsOk);
+          termsBox.classList.toggle('border-iron-error', !termsOk);
+
+          return nameOk && emailOk && passOk && confirmOk && termsOk;
+        }
+
+        regForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!validateRegisterForm()) return;
+
+          regSubmitBtn.disabled = true;
+          regSubmitLabel.textContent = 'Creando cuenta...';
+          regSubmitIcon.innerHTML = spinnerSvg;
+
+          setTimeout(() => {
+            regSubmitBtn.disabled = false;
+            regSubmitLabel.textContent = 'Crear cuenta';
+            regSubmitIcon.innerHTML = arrowRightSvg;
+
+            const firstName = regName.value.trim().split(' ')[0];
+            showToast('register-toast', 'register-toast-msg', `¡Bienvenido a IRON, ${firstName}!`);
+          }, 750);
+        });
+
+        // =====================================================================
+        // 8. BOTTOM SHEET: RESUMEN LEGAL (TÉRMINOS Y PRIVACIDAD)
+        // =====================================================================
+        const legalCopy = {
+          terms: {
+            title: 'Términos y condiciones',
+            paragraphs: [
+              'IRON te ofrece herramientas de seguimiento nutricional, planificación de entrenamiento y control de progreso personal.',
+              'La información registrada tiene fines informativos y de seguimiento deportivo; no sustituye el asesoramiento médico profesional.',
+              'Puedes exportar o eliminar tu cuenta y todos tus registros en cualquier momento desde Ajustes.',
+            ],
+          },
+          privacy: {
+            title: 'Política de privacidad',
+            paragraphs: [
+              'Tus datos de nutrición, entrenamientos y peso corporal se almacenan cifrados y nunca se comparten ni venden a terceros.',
+              'Las integraciones opcionales con Apple Salud o Health Connect requieren tu permiso explícito y pueden revocarse en un toque.',
+              'Solo recopilamos los datos mínimos necesarios para sincronizar tu cuenta entre tus dispositivos.',
+            ],
+          },
+        };
+
+        function setLegalTab(tab) {
+          const data = legalCopy[tab] || legalCopy.terms;
+          document.getElementById('legal-sheet-title').textContent = data.title;
+          document.getElementById('legal-content').innerHTML = data.paragraphs
+            .map((p) => `<p>${p}</p>`)
+            .join('');
+
+          const tBtn = document.getElementById('legal-tab-terms');
+          const pBtn = document.getElementById('legal-tab-privacy');
+          if (tab === 'terms') {
+            tBtn.className = 'py-1.5 rounded-[9px] text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime cursor-pointer';
+            pBtn.className = 'py-1.5 rounded-[9px] text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+          } else {
+            pBtn.className = 'py-1.5 rounded-[9px] text-[12px] font-semibold transition-all bg-iron-hero text-iron-lime cursor-pointer';
+            tBtn.className = 'py-1.5 rounded-[9px] text-[12px] font-semibold transition-all text-iron-muted hover:text-iron-text cursor-pointer';
+          }
+        }
+
+        document.querySelectorAll('[data-open-legal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            setLegalTab(btn.getAttribute('data-open-legal'));
+            setModalOpen('legal-sheet', true);
+          });
+        });
+
+        document.getElementById('legal-tab-terms').addEventListener('click', () => setLegalTab('terms'));
+        document.getElementById('legal-tab-privacy').addEventListener('click', () => setLegalTab('privacy'));
+
+        document.getElementById('legal-accept-btn').addEventListener('click', () => {
+          regTerms.checked = true;
+          syncCheckboxVisual('reg-terms');
+          document.getElementById('reg-terms-error')?.classList.add('hidden');
+          document.getElementById('reg-terms-box')?.classList.remove('border-iron-error');
+          setModalOpen('legal-sheet', false);
+        });
+
+        // =====================================================================
+        // 9. BOTONES SOCIALES + CIERRE DE MODALES + SIMULADOR DE ERRORES
+        // =====================================================================
+        document.querySelectorAll('[data-social-auth]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const [screen, provider] = btn.getAttribute('data-social-auth').split(':');
+            if (screen === 'login') {
+              showToast('login-toast', 'login-toast-msg', `Conectando con ${provider}...`);
+            } else {
+              showToast('register-toast', 'register-toast-msg', `Registrando con ${provider}...`);
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-close-modal');
+            if (id === 'faceid-sheet') clearFaceIdTimers();
+            setModalOpen(id, false);
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            clearFaceIdTimers();
+            setModalOpen('forgot-sheet', false);
+            setModalOpen('faceid-sheet', false);
+            setModalOpen('legal-sheet', false);
+          }
+        });
+
+        // Botón sutil de la barra superior para simular estados de error de validación
+        document.getElementById('simulate-error-btn').addEventListener('click', () => {
+          if (viewMode === 'comparative' || activeSingleScreen === 'login') {
+            loginEmail.value = 'correo-invalido';
+            loginPassword.value = '';
+            updateLoginClearBtn();
+            validateLoginForm();
+          }
+          if (viewMode === 'comparative' || activeSingleScreen === 'register') {
+            regName.value = '';
+            regEmail.value = 'usuario@mal';
+            regPassword.value = 'clave';
+            regConfirm.value = 'otra';
+            regTerms.checked = false;
+            syncCheckboxVisual('reg-terms');
+            updatePasswordStrength();
+            validateRegisterForm();
+          }
+        });
+
+        // Inicialización
+        renderViewMode();
+        updatePasswordStrength();
+      } catch (error) {
+        console.error('Error al inicializar Login/Register de IRON:', error);
+      }
+    })();
+  </script>
+</body>
+</html>

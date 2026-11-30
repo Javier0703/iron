@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Gym · Biblioteca</title>
+
+  <!-- Tipografía Inter con fallback nativo inmediato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS OFICIALES DEL SISTEMA DE DISEÑO IRON                        */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #EAECE7;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --border-card: #ECEEE9;
+      --shadow-card: 0 2px 10px rgba(20, 27, 23, 0.03);
+
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --pill-brand: #000000;
+
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+      --accent-muscle-sec: #6A8A30;
+
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E3E8D6;
+      --tint-lavender: #F2EFF9;
+
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+
+      --danger: #C93B3B;
+      --danger-bg: #FDF1F1;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    /* ===================================================================== */
+    /* 2. BASE Y ARTBOARD MÓVIL (390px, ALTURA AUTOMÁTICA)                   */
+    /* ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 14px 48px;
+    }
+
+    button,
+    input,
+    textarea {
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Marco móvil realista de 390px sin scroll vertical interno forzado */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 844px;
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 1.5px solid rgba(20, 27, 23, 0.14);
+      box-shadow:
+        0 26px 64px -20px rgba(20, 27, 23, 0.24),
+        0 4px 16px rgba(20, 27, 23, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      animation: viewFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA DE ESTADO iOS COMPARTIDA                                     */
+    /* ===================================================================== */
+    .status-bar {
+      height: 44px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 4. HEADER DE MÓDULO (← IRON CON MANCUERNA LIMA + GYM)                 */
+    /* ===================================================================== */
+    .module-header {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-back-pill {
+      height: 40px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--pill-brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .brand-back-pill:hover { background-color: #1A1A1A; }
+    .brand-back-pill:active { transform: scale(0.96); }
+
+    .module-context-pill {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px #E9ECE4;
+      user-select: none;
+    }
+
+    .back-pill-btn {
+      height: 40px;
+      padding: 0 15px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .back-pill-btn:hover { background-color: var(--tint-olive); }
+    .back-pill-btn:active { transform: scale(0.95); }
+
+    .top-action-pill {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .top-action-pill:hover { background-color: var(--tint-olive); }
+    .top-action-pill:active { transform: scale(0.95); }
+
+    .top-title-center {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 5. CABECERA DE PANTALLA Y HERO CARD OSCURA                            */
+    /* ===================================================================== */
+    .content-pad {
+      padding: 0 20px;
+    }
+
+    .screen-heading-row {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.14;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--text-primary);
+    }
+
+    .plan-status-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .plan-status-pill:hover { background-color: var(--tint-olive-hover); }
+    .plan-status-pill:active { transform: scale(0.95); }
+
+    .plan-status-pill.is-vip {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 6px 16px -6px rgba(20, 27, 23, 0.35);
+    }
+
+    /* Hero Card oscura (#141B17) */
+    .hero-card {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 18px;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hero-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.85px;
+      text-transform: uppercase;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-badge {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      color: var(--accent-lime);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .hero-badge.is-vip {
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+    }
+
+    .hero-metrics-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hero-metric-box {
+      background-color: var(--surface-hero-sub);
+      border-radius: 14px;
+      padding: 11px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 76px;
+    }
+
+    .hero-metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-metric-val {
+      margin-top: 6px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.35px;
+      color: #FFFFFF;
+      line-height: 1.1;
+    }
+
+    .hero-metric-val .val-muted {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-metric-val .val-lime {
+      color: var(--accent-lime);
+      font-size: 14px;
+      margin-left: 2px;
+    }
+
+    .mini-progress-track {
+      margin-top: 8px;
+      width: 100%;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      transition: width 0.25s ease;
+    }
+
+    /* ===================================================================== */
+    /* 6. CONTROL SEGMENTADO DE 3 PESTAÑAS                                   */
+    /* ===================================================================== */
+    .seg-tabs-wrap {
+      margin-top: 16px;
+    }
+
+    .seg-tabs-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background-color: var(--tint-olive);
+      padding: 4px;
+      border-radius: 15px;
+    }
+
+    .seg-tab-btn {
+      height: 38px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seg-tab-btn:hover { color: var(--text-primary); }
+
+    .seg-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px -4px rgba(20, 27, 23, 0.35);
+    }
+
+    /* ===================================================================== */
+    /* 7. BUSCADOR, FILTROS Y LISTAS DE CONTENIDO                            */
+    /* ===================================================================== */
+    .tab-panel {
+      margin-top: 16px;
+      padding-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 44px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 15px;
+      padding: 0 14px 0 38px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover { border-color: #CFD6C6; color: var(--text-primary); }
+
+    .filter-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .list-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .list-title {
+      margin: 0;
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .count-badge {
+      padding: 3.5px 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .count-badge.is-full,
+    .count-badge.is-vip {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .btn-new-compact {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-new-compact:hover { background-color: var(--accent-lime); }
+    .btn-new-compact:active { transform: scale(0.95); }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Tarjeta de ejercicio personal */
+    .exercise-card {
+      width: 100%;
+      text-align: left;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    }
+
+    .exercise-card:hover {
+      border-color: #D7DDD0;
+      box-shadow: 0 6px 18px rgba(20, 27, 23, 0.05);
+    }
+
+    .exercise-card:active { transform: scale(0.988); }
+
+    .ex-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ex-icon-dark {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ex-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ex-name {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chips-inline {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mini-chip {
+      padding: 2.5px 8px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .mini-chip.is-olive {
+      background-color: var(--tint-olive);
+      border-color: transparent;
+      color: var(--accent-olive);
+    }
+
+    .chevron-muted {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Banner oscuro IRON VIP */
+    .vip-banner {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-card);
+      padding: 15px 16px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 24px -14px rgba(20, 27, 23, 0.45);
+    }
+
+    .vip-banner-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .vip-banner-kicker {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.75px;
+      text-transform: uppercase;
+      color: var(--accent-lime);
+    }
+
+    .vip-banner-desc {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #E7ECE9;
+    }
+
+    .vip-banner-btn {
+      padding: 9px 13px;
+      border-radius: 12px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .vip-banner-btn:hover { background-color: var(--accent-lime-hover); }
+    .vip-banner-btn:active { transform: scale(0.95); }
+
+    /* Tarjeta de plan propio */
+    .plan-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .plan-card.is-active-plan {
+      border: 1.8px solid var(--surface-hero);
+      box-shadow: 0 8px 20px -12px rgba(20, 27, 23, 0.25);
+    }
+
+    .plan-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .plan-card-name {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.25px;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .plan-card-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .active-lime-badge {
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .week-circles-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .week-circle {
+      height: 30px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .week-circle.is-on {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-weight: 800;
+    }
+
+    .plan-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .plan-card-actions.is-single {
+      grid-template-columns: 1fr;
+    }
+
+    .btn-soft-olive {
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-soft-olive:hover { background-color: var(--tint-olive-hover); }
+    .btn-soft-olive:active { transform: scale(0.97); }
+
+    .btn-dark-lime {
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-dark-lime:hover { background-color: #202A24; }
+    .btn-dark-lime:active { transform: scale(0.97); }
+
+    /* Tarjeta de entreno guardado */
+    .workout-saved-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .workout-saved-card:hover { border-color: #D7DDD0; }
+    .workout-saved-card:active { transform: scale(0.99); }
+
+    .ws-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .tint-olive { background-color: var(--tint-olive); }
+    .tint-lavender { background-color: var(--tint-lavender); }
+
+    .btn-del-subtle {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-del-subtle:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .empty-box {
+      background-color: var(--surface-card);
+      border: 1px dashed #D3DACB;
+      border-radius: var(--radius-card);
+      padding: 22px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* ===================================================================== */
+    /* 8. BARRA DE NAVEGACIÓN INFERIOR (5 DESTINOS — BIBLIOTECA ACTIVA)      */
+    /* ===================================================================== */
+    .bottom-tabbar {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+      padding: 10px 6px 10px;
+    }
+
+    .tabbar-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .tab-pill {
+      width: 46px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:hover .tab-pill { background-color: var(--bg-canvas); }
+
+    .tab-btn.is-active .tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.is-quick-new .tab-pill {
+      width: 44px;
+      height: 30px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px rgba(20, 27, 23, 0.22);
+    }
+
+    .tab-btn.is-quick-new:hover .tab-pill { background-color: #202A24; }
+    .tab-btn:active .tab-pill { transform: scale(0.92); }
+
+    .tab-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active .tab-label,
+    .tab-btn.is-quick-new .tab-label {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 14px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 9. VISTA 2 — CREAR / EDITAR EJERCICIO PERSONAL                        */
+    /* ===================================================================== */
+    .form-stack {
+      padding: 4px 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .text-input,
+    .textarea-input {
+      width: 100%;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      border-radius: 13px;
+      padding: 0 13px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .text-input { height: 44px; }
+
+    .textarea-input {
+      padding: 11px 13px;
+      min-height: 86px;
+      resize: vertical;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .text-input:focus,
+    .textarea-input:focus {
+      background-color: #FFFFFF;
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .choice-chip {
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .choice-chip:hover { border-color: #CFD6C6; color: var(--text-primary); }
+
+    .choice-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .choice-chip.is-sec-active {
+      background-color: var(--tint-olive);
+      border-color: var(--accent-olive);
+      color: var(--accent-olive);
+      font-weight: 700;
+    }
+
+    .form-error {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .form-error.is-visible { display: block; }
+
+    .view-footer {
+      margin-top: auto;
+      padding: 18px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cta-lime-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-lime-btn:hover { background-color: var(--accent-lime-hover); }
+    .cta-lime-btn:active { transform: scale(0.98); }
+
+    .btn-danger-soft {
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-danger-soft:hover { opacity: 0.9; }
+    .btn-danger-soft:active { transform: scale(0.98); }
+
+    /* ===================================================================== */
+    /* 10. VISTA 3 — DETALLE DEL EJERCICIO CON MAPA MUSCULAR SVG             */
+    /* ===================================================================== */
+    .detail-hero-title {
+      margin: 12px 0 0;
+      font-size: 21px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: #FFFFFF;
+    }
+
+    .detail-muscle-chips {
+      margin-top: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .m-chip-primary {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .m-chip-sec {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      color: #DCE3DF;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .anatomy-box {
+      margin-top: 16px;
+      background-color: var(--surface-hero-sub);
+      border-radius: 18px;
+      padding: 14px 10px 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .anatomy-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .anatomy-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text-dark-muted);
+    }
+
+    .anatomy-legend {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .notes-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .notes-title {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .notes-body {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #464E49;
+    }
+
+    .usage-stats-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #F1F3EE;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .usage-stat-item {
+      background-color: var(--bg-canvas);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .usage-stat-lbl {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .usage-stat-val {
+      display: block;
+      margin-top: 3px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 11. VISTA 4 — DETALLE DE PLAN PROPIO                                  */
+    /* ===================================================================== */
+    .week-strip-dark {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .week-strip-chip {
+      height: 32px;
+      border-radius: 10px;
+      background-color: var(--surface-hero-sub);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .week-strip-chip.is-on {
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-weight: 800;
+    }
+
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .schedule-day-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .schedule-day-card.is-rest {
+      background-color: #F0F2EC;
+      border-style: dashed;
+      border-color: #DCE1D5;
+      box-shadow: none;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+    }
+
+    .schedule-day-pill {
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .schedule-day-card.is-rest .schedule-day-pill {
+      background-color: #E4E8DF;
+      color: var(--text-secondary);
+    }
+
+    .active-plan-note {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 12.5px;
+      font-weight: 700;
+      align-self: center;
+    }
+
+    /* ===================================================================== */
+    /* 12. MODALES (IRON VIP, NUEVO PLAN, NUEVO ENTRENO)                     */
+    /* ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: rgba(20, 27, 23, 0.54);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 356px;
+      background-color: var(--bg-canvas);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 22px 48px rgba(20, 27, 23, 0.34);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .modal-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close-btn:hover { background-color: var(--tint-olive-hover); }
+
+    /* Modal VIP estilizado */
+    .vip-hero-box {
+      background-color: var(--surface-hero);
+      border-radius: 20px;
+      padding: 16px;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+    }
+
+    .vip-perks-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .vip-perk-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #E7ECE9;
+    }
+
+    .vip-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .day-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .day-toggle-btn {
+      height: 38px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .day-toggle-btn.is-selected {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-weight: 800;
+    }
+
+    /* ===================================================================== */
+    /* 13. TOAST FLOTANTE FIJO (#141B17 + #D2F85E)                           */
+    /* ===================================================================== */
+    .toast-fixed {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      max-width: calc(min(390px, 100vw) - 28px);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(20, 27, 23, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast-fixed.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 10px 6px 28px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- ARTBOARD MÓVIL IRON (390px ANCHO, ALTURA AUTOMÁTICA)                    -->
+  <!-- ======================================================================= -->
+  <article class="phone-frame" aria-label="IRON Gym · Biblioteca">
+
+    <!-- 1. BARRA DE ESTADO iOS COMPARTIDA -->
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-time tabular">9:41</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+          <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+          <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+          <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+          <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+          <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+          <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: BIBLIOTECA (PRINCIPAL)                                       -->
+    <!-- ===================================================================== -->
+    <div id="view-library" class="screen-view">
+      <!-- Header de módulo (← IRON + Gym) -->
+      <header class="module-header">
+        <button type="button" id="btn-back-hub" class="brand-back-pill" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo oficial IRON en SVG vectorial -->
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <!-- R -->
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <!-- O -->
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <!-- N -->
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <!-- Cabecera de pantalla -->
+      <div class="screen-heading-row">
+        <h1 class="screen-title">Tu biblioteca</h1>
+        <button type="button" id="btn-vip-status" class="plan-status-pill" aria-haspopup="dialog">
+          <span id="vip-status-text">Plan Gratis</span>
+        </button>
+      </div>
+
+      <main class="content-pad">
+        <!-- Hero Card oscura -->
+        <section id="library-hero" class="hero-card" aria-label="Resumen de tu biblioteca"></section>
+
+        <!-- Control segmentado de 3 pestañas -->
+        <div class="seg-tabs-wrap">
+          <div class="seg-tabs-3" role="tablist" aria-label="Secciones de la biblioteca">
+            <button type="button" class="seg-tab-btn is-active" data-lib-tab="exercises" role="tab" aria-selected="true">Ejercicios</button>
+            <button type="button" class="seg-tab-btn" data-lib-tab="plans" role="tab" aria-selected="false">Planes</button>
+            <button type="button" class="seg-tab-btn" data-lib-tab="workouts" role="tab" aria-selected="false">Entrenos</button>
+          </div>
+        </div>
+
+        <!-- PESTAÑA 1: EJERCICIOS -->
+        <section id="panel-exercises" class="tab-panel" role="tabpanel">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input type="text" id="ex-search-input" class="search-input" placeholder="Buscar por nombre, músculo o equipo..." autocomplete="off" />
+          </div>
+
+          <div id="ex-muscle-filters" class="filter-row" role="tablist" aria-label="Filtrar por músculo"></div>
+
+          <div class="list-header">
+            <div class="list-title-group">
+              <h2 class="list-title">Mis ejercicios</h2>
+              <span id="ex-count-badge" class="count-badge tabular">4 / 6 gratis</span>
+            </div>
+            <button type="button" id="btn-new-exercise" class="btn-new-compact">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+              <span>Nuevo</span>
+            </button>
+          </div>
+
+          <div id="ex-list" class="cards-stack"></div>
+          <div id="ex-vip-slot"></div>
+        </section>
+
+        <!-- PESTAÑA 2: PLANES -->
+        <section id="panel-plans" class="tab-panel is-hidden" role="tabpanel">
+          <div class="list-header">
+            <div class="list-title-group">
+              <h2 class="list-title">Mis planes</h2>
+              <span id="plans-count-badge" class="count-badge tabular">2 planes</span>
+            </div>
+            <button type="button" id="btn-new-plan" class="btn-new-compact">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+              <span>Nuevo</span>
+            </button>
+          </div>
+
+          <div id="plans-list" class="cards-stack"></div>
+        </section>
+
+        <!-- PESTAÑA 3: ENTRENOS -->
+        <section id="panel-workouts" class="tab-panel is-hidden" role="tabpanel">
+          <div class="list-header">
+            <div class="list-title-group">
+              <h2 class="list-title">Entrenos guardados</h2>
+              <span id="workouts-count-badge" class="count-badge tabular">3 / 4 gratis</span>
+            </div>
+            <button type="button" id="btn-new-workout" class="btn-new-compact">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+              <span>Nuevo</span>
+            </button>
+          </div>
+
+          <div id="workouts-list" class="cards-stack"></div>
+          <div id="workouts-vip-slot"></div>
+        </section>
+      </main>
+
+      <!-- Barra inferior de 5 destinos (Biblioteca ACTIVA) -->
+      <nav class="bottom-tabbar" aria-label="Navegación principal del módulo Gym">
+        <div class="tabbar-grid-5">
+          <button type="button" class="tab-btn" data-gym-tab="Plan">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M8 3v4" /><path d="M16 3v4" />
+                <path d="M3 10h18" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </span>
+            <span class="tab-label">Plan</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Explorar">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <span class="tab-label">Explorar</span>
+          </button>
+
+          <button type="button" class="tab-btn is-quick-new" data-gym-tab="Libre">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="tab-label">Libre</span>
+          </button>
+
+          <button type="button" class="tab-btn is-active" data-gym-tab="Biblioteca" aria-current="page">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                <path d="M9 7h6" /><path d="M9 11h4" />
+              </svg>
+            </span>
+            <span class="tab-label">Biblioteca</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Perfil">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: CREAR / EDITAR EJERCICIO PERSONAL (PANTALLA COMPLETA)        -->
+    <!-- ===================================================================== -->
+    <div id="view-exercise-form" class="screen-view is-hidden" aria-label="Crear o editar ejercicio">
+      <header class="module-header">
+        <button type="button" id="btn-exform-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+
+        <span id="exform-title" class="top-title-center">Nuevo ejercicio</span>
+        <div style="width: 40px;" aria-hidden="true"></div>
+      </header>
+
+      <main class="form-stack">
+        <section class="form-card">
+          <div>
+            <label for="ef-name" class="field-label">Nombre del ejercicio *</label>
+            <input type="text" id="ef-name" class="text-input" placeholder="Ej. Press inclinado con mancuernas" maxlength="50" />
+          </div>
+
+          <div>
+            <span class="field-label">Equipamiento</span>
+            <div id="ef-equipment-chips" class="chips-wrap" role="radiogroup"></div>
+          </div>
+
+          <div>
+            <span class="field-label">Músculo principal *</span>
+            <div id="ef-primary-chips" class="chips-wrap" role="radiogroup"></div>
+          </div>
+
+          <div>
+            <span class="field-label">Músculos secundarios (opcional)</span>
+            <div id="ef-secondary-chips" class="chips-wrap"></div>
+          </div>
+
+          <div>
+            <span class="field-label">Tipo de registro</span>
+            <div id="ef-tracking-chips" class="chips-wrap" role="radiogroup"></div>
+          </div>
+
+          <div>
+            <label for="ef-notes" class="field-label">Notas técnicas / claves personales</label>
+            <textarea id="ef-notes" class="textarea-input" placeholder="Ej. Banco a 30°, controlar bajada 2s..." maxlength="180"></textarea>
+          </div>
+        </section>
+
+        <div id="ef-error" class="form-error" role="alert"></div>
+      </main>
+
+      <footer class="view-footer">
+        <button type="button" id="btn-exform-save" class="cta-lime-btn">Guardar ejercicio</button>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: DETALLE DEL EJERCICIO CON MAPA MUSCULAR SVG                  -->
+    <!-- ===================================================================== -->
+    <div id="view-exercise-detail" class="screen-view is-hidden" aria-label="Detalle del ejercicio">
+      <header class="module-header">
+        <button type="button" id="btn-exdet-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Biblioteca</span>
+        </button>
+
+        <button type="button" id="btn-exdet-edit" class="top-action-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          <span>Editar</span>
+        </button>
+      </header>
+
+      <main class="content-pad" style="display:flex; flex-direction:column; gap:14px;">
+        <section id="exdet-hero" class="hero-card"></section>
+        <section id="exdet-notes" class="notes-card"></section>
+      </main>
+
+      <footer class="view-footer">
+        <button type="button" id="btn-exdet-delete" class="btn-danger-soft">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          </svg>
+          <span>Eliminar ejercicio</span>
+        </button>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 4: DETALLE DE PLAN PROPIO (PANTALLA COMPLETA)                   -->
+    <!-- ===================================================================== -->
+    <div id="view-plan-detail" class="screen-view is-hidden" aria-label="Detalle del plan propio">
+      <header class="module-header">
+        <button type="button" id="btn-plandet-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Planes</span>
+        </button>
+
+        <span id="plandet-top-badge" class="active-lime-badge is-hidden">ACTIVO</span>
+      </header>
+
+      <main class="content-pad">
+        <section id="plandet-hero" class="hero-card"></section>
+        <div id="plandet-schedule" class="schedule-list"></div>
+      </main>
+
+      <footer id="plandet-footer" class="view-footer"></footer>
+    </div>
+
+  </article>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: IRON VIP (ACTIVAR / DESACTIVAR DEMO VIP)                       -->
+  <!-- ======================================================================= -->
+  <div id="modal-vip" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-vip-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-vip-title" class="modal-title">IRON VIP</h3>
+          <span class="modal-sub">Desbloquea toda tu biblioteca personal</span>
+        </div>
+        <button type="button" id="btn-close-vip" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="vip-hero-box">
+        <span class="hero-badge is-vip">ACCESO ILIMITADO</span>
+        <ul class="vip-perks-list">
+          <li class="vip-perk-item">
+            <span class="vip-check" aria-hidden="true">✓</span>
+            <span>Ejercicios personales ilimitados (vs 6 gratis)</span>
+          </li>
+          <li class="vip-perk-item">
+            <span class="vip-check" aria-hidden="true">✓</span>
+            <span>Entrenos guardados ilimitados (vs 4 gratis)</span>
+          </li>
+          <li class="vip-perk-item">
+            <span class="vip-check" aria-hidden="true">✓</span>
+            <span>Planes propios ilimitados</span>
+          </li>
+        </ul>
+      </div>
+
+      <button type="button" id="btn-toggle-vip-demo" class="cta-lime-btn">Activar modo Demo VIP</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: CREAR PLAN PROPIO RÁPIDO                                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-new-plan" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-plan-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-plan-title" class="modal-title">Nuevo plan propio</h3>
+          <span class="modal-sub">Define tu estructura semanal</span>
+        </div>
+        <button type="button" id="btn-close-new-plan" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-card" style="box-shadow:none;">
+        <div>
+          <label for="np-name" class="field-label">Nombre del plan *</label>
+          <input type="text" id="np-name" class="text-input" placeholder="Ej. Empuje / Tirón 4 días" maxlength="44" />
+        </div>
+
+        <div>
+          <span class="field-label">Enfoque</span>
+          <div id="np-focus-chips" class="chips-wrap"></div>
+        </div>
+
+        <div>
+          <span class="field-label">Días de entrenamiento (L–D)</span>
+          <div id="np-days-grid" class="day-toggle-grid"></div>
+        </div>
+      </div>
+
+      <div id="np-error" class="form-error" style="margin-top:10px;"></div>
+
+      <button type="button" id="btn-save-new-plan" class="cta-lime-btn" style="margin-top:14px;">Guardar plan</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: CREAR ENTRENO GUARDADO RÁPIDO                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-new-workout" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-workout-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-workout-title" class="modal-title">Nuevo entreno</h3>
+          <span id="nw-limit-sub" class="modal-sub tabular">Hueco 4 de 4 gratis</span>
+        </div>
+        <button type="button" id="btn-close-new-workout" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-card" style="box-shadow:none;">
+        <div>
+          <label for="nw-name" class="field-label">Nombre del entreno *</label>
+          <input type="text" id="nw-name" class="text-input" placeholder="Ej. Torso express 35m" maxlength="44" />
+        </div>
+
+        <div>
+          <span class="field-label">Enfoque principal</span>
+          <div id="nw-focus-chips" class="chips-wrap"></div>
+        </div>
+      </div>
+
+      <div id="nw-error" class="form-error" style="margin-top:10px;"></div>
+
+      <button type="button" id="btn-save-new-workout" class="cta-lime-btn" style="margin-top:14px;">Guardar entreno</button>
+    </div>
+  </div>
+
+  <!-- Toast flotante -->
+  <div id="toast-el" class="toast-fixed" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-msg">Actualizado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA EN JAVASCRIPT PURO                                   -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronGymLibrary() {
+      try {
+        const FREE_EX_LIMIT = 6;
+        const FREE_WORKOUT_LIMIT = 4;
+
+        const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+        const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+        const MUSCLE_FILTERS = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
+        const PRIMARY_MUSCLES = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
+        const SECONDARY_MUSCLES = ['Pecho', 'Espalda', 'Cuádriceps', 'Glúteo', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
+        const EQUIPMENTS = ['Mancuernas', 'Barra', 'Máquina', 'Polea', 'Peso corporal', 'Kettlebell'];
+        const TRACKING_TYPES = ['Peso y reps', 'Solo reps', 'Tiempo'];
+        const PLAN_FOCUSES = ['Hipertrofia', 'Fuerza / Hipertrofia', 'Fuerza', 'General'];
+        const WORKOUT_FOCUSES = ['Brazos y core', 'Cuerpo completo', 'Tren superior', 'Tren inferior'];
+
+        // =====================================================================
+        // 1. ESTADO INICIAL DE LA BIBLIOTECA
+        // =====================================================================
+        const state = {
+          activeView: 'library', // 'library' | 'exercise-form' | 'exercise-detail' | 'plan-detail'
+          activeTab: 'exercises', // 'exercises' | 'plans' | 'workouts'
+          isVip: false,
+          exSearch: '',
+          exMuscleFilter: 'Todos',
+          selectedExerciseId: null,
+          selectedPlanId: null,
+          nextId: 50,
+
+          // 4 ejercicios personales precargados
+          exercises: [
+            {
+              id: 'ex-1',
+              name: 'Press inclinado en Multipower',
+              primary: 'Pecho',
+              secondaries: ['Tríceps', 'Hombro'],
+              equipment: 'Máquina',
+              tracking: 'Peso y reps',
+              notes: 'Banco a 30°, controlar excéntrica 2s.',
+              bestMark: '80 kg × 10',
+              usedCount: 14,
+            },
+            {
+              id: 'ex-2',
+              name: 'Remo unilateral en polea baja',
+              primary: 'Espalda',
+              secondaries: ['Bíceps'],
+              equipment: 'Polea',
+              tracking: 'Peso y reps',
+              notes: 'Llevar el codo hacia la cadera sin rotar tronco.',
+              bestMark: '35 kg × 12',
+              usedCount: 11,
+            },
+            {
+              id: 'ex-3',
+              name: 'Sentadilla búlgara con mancuerna',
+              primary: 'Pierna',
+              secondaries: ['Glúteo', 'Core'],
+              equipment: 'Mancuernas',
+              tracking: 'Peso y reps',
+              notes: 'Inclinar ligeramente el torso para más glúteo.',
+              bestMark: '24 kg × 10',
+              usedCount: 9,
+            },
+            {
+              id: 'ex-4',
+              name: 'Elevación de piernas colgado',
+              primary: 'Core',
+              secondaries: [],
+              equipment: 'Peso corporal',
+              tracking: 'Solo reps',
+              notes: 'Subir pelvis al final del recorrido sin balanceo.',
+              bestMark: '15 reps',
+              usedCount: 16,
+            },
+          ],
+
+          // 2 planes propios precargados
+          plans: [
+            {
+              id: 'pl-1',
+              name: 'Hipertrofia PPL + Torso',
+              focus: 'Hipertrofia',
+              active: true,
+              schedule: {
+                0: { title: 'Tren superior · Empuje', muscles: 'Pecho · Hombro · Tríceps' },
+                1: { title: 'Tren inferior · Pierna', muscles: 'Cuádriceps · Femoral · Glúteo' },
+                3: { title: 'Tren superior · Tirón', muscles: 'Espalda · Bíceps · Core' },
+                4: { title: 'Torso completo', muscles: 'Pecho · Espalda · Hombros' },
+                5: { title: 'Tren inferior · Fuerza', muscles: 'Sentadilla · Glúteo · Gemelo' },
+              },
+            },
+            {
+              id: 'pl-2',
+              name: 'Torso / Pierna 4 días',
+              focus: 'Fuerza / Hipertrofia',
+              active: false,
+              schedule: {
+                0: { title: 'Torso A · Fuerza', muscles: 'Pecho · Espalda · Hombro' },
+                1: { title: 'Pierna A · Cuádriceps', muscles: 'Sentadilla · Prensa · Gemelo' },
+                3: { title: 'Torso B · Hipertrofia', muscles: 'Hombro · Espalda · Brazos' },
+                4: { title: 'Pierna B · Cadena posterior', muscles: 'Peso muerto · Glúteo · Femoral' },
+              },
+            },
+          ],
+
+          // 3 entrenos guardados precargados
+          workouts: [
+            { id: 'wk-1', name: 'Express Brazos y Core', focus: 'Brazos y core', exercises: 4, duration: 30, tint: 'tint-olive' },
+            { id: 'wk-2', name: 'Full Body Hotel', focus: 'Cuerpo completo', exercises: 5, duration: 40, tint: 'tint-lavender' },
+            { id: 'wk-3', name: 'Pierna sin máquinas', focus: 'Tren inferior', exercises: 5, duration: 45, tint: 'tint-olive' },
+          ],
+
+          // Borrador de formulario de ejercicio (Vista 2)
+          exForm: {
+            mode: 'create', // 'create' | 'edit'
+            editingId: null,
+            name: '',
+            equipment: 'Mancuernas',
+            primary: 'Pecho',
+            secondaries: [],
+            tracking: 'Peso y reps',
+            notes: '',
+          },
+
+          // Borradores de modales rápidos
+          newPlanDraft: { name: '', focus: 'Hipertrofia', days: [0, 1, 3, 4] },
+          newWorkoutDraft: { name: '', focus: 'Cuerpo completo' },
+        };
+
+        let toastTimer = null;
+
+        // =====================================================================
+        // 2. UTILIDADES
+        // =====================================================================
+        function showToast(message) {
+          const el = document.getElementById('toast-el');
+          const msg = document.getElementById('toast-msg');
+          if (!el || !msg) return;
+          clearTimeout(toastTimer);
+          msg.textContent = message;
+          el.classList.add('is-visible');
+          toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2300);
+        }
+
+        function switchView(viewName) {
+          state.activeView = viewName;
+          document.getElementById('view-library').classList.toggle('is-hidden', viewName !== 'library');
+          document.getElementById('view-exercise-form').classList.toggle('is-hidden', viewName !== 'exercise-form');
+          document.getElementById('view-exercise-detail').classList.toggle('is-hidden', viewName !== 'exercise-detail');
+          document.getElementById('view-plan-detail').classList.toggle('is-hidden', viewName !== 'plan-detail');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setModalOpen(id, open) {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('is-open', open);
+        }
+
+        function getEquipmentIconSvg(equipment) {
+          if (equipment === 'Barra') {
+            return `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M5 7v10"/><path d="M19 7v10"/><path d="M7.5 9v6"/><path d="M16.5 9v6"/></svg>`;
+          }
+          if (equipment === 'Máquina') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M12 12v5"/></svg>`;
+          }
+          if (equipment === 'Polea') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V16"/><path d="M8 19l4-3 4 3"/><path d="M5 5h4.5"/><path d="M14.5 5H19"/></svg>`;
+          }
+          if (equipment === 'Peso corporal') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M5 10h14"/><path d="M12 10v6"/><path d="M9 21l3-5 3 5"/></svg>`;
+          }
+          if (equipment === 'Kettlebell') {
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9V6.5a3 3 0 0 1 6 0V9"/><path d="M7 9h10l1.5 9a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3L7 9Z"/></svg>`;
+          }
+          return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg>`;
+        }
+
+        // =====================================================================
+        // 3. RENDERIZADO DE VISTA 1 (HERO + 3 PESTAÑAS)
+        // =====================================================================
+        function renderHeaderAndHero() {
+          const statusBtn = document.getElementById('btn-vip-status');
+          const statusText = document.getElementById('vip-status-text');
+          statusBtn.classList.toggle('is-vip', state.isVip);
+          statusText.textContent = state.isVip ? 'VIP activo' : 'Plan Gratis';
+
+          const exCount = state.exercises.length;
+          const plCount = state.plans.length;
+          const wkCount = state.workouts.length;
+          const exPct = state.isVip ? 100 : Math.min(100, Math.round((exCount / FREE_EX_LIMIT) * 100));
+
+          document.getElementById('library-hero').innerHTML = `
+            <div class="hero-top">
+              <span class="hero-kicker">MATERIAL PERSONAL</span>
+              <span class="hero-badge${state.isVip ? ' is-vip' : ''}">${state.isVip ? 'IRON VIP' : 'GRATIS'}</span>
+            </div>
+
+            <div class="hero-metrics-grid tabular">
+              <div class="hero-metric-box">
+                <span class="hero-metric-label">Ejercicios</span>
+                <div class="hero-metric-val">
+                  ${state.isVip ? `${exCount}<span class="val-lime">∞</span>` : `${exCount}<span class="val-muted"> / ${FREE_EX_LIMIT}</span>`}
+                </div>
+                <div class="mini-progress-track">
+                  <div class="mini-progress-fill" style="width:${exPct}%;"></div>
+                </div>
+              </div>
+
+              <div class="hero-metric-box">
+                <span class="hero-metric-label">Planes</span>
+                <div class="hero-metric-val">${plCount}</div>
+                <span style="font-size:10px; color:var(--text-dark-muted); margin-top:4px;">Propios</span>
+              </div>
+
+              <div class="hero-metric-box">
+                <span class="hero-metric-label">Entrenos</span>
+                <div class="hero-metric-val">
+                  ${state.isVip ? `${wkCount}<span class="val-lime">∞</span>` : `${wkCount}<span class="val-muted"> / ${FREE_WORKOUT_LIMIT}</span>`}
+                </div>
+                <span style="font-size:10px; color:var(--text-dark-muted); margin-top:4px;">Guardados</span>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderExercisesTab() {
+          // Filtros musculares
+          const filtersEl = document.getElementById('ex-muscle-filters');
+          filtersEl.innerHTML = '';
+          MUSCLE_FILTERS.forEach((m) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `filter-chip${state.exMuscleFilter === m ? ' is-active' : ''}`;
+            btn.textContent = m;
+            btn.addEventListener('click', () => {
+              state.exMuscleFilter = m;
+              renderExercisesTab();
+            });
+            filtersEl.appendChild(btn);
+          });
+
+          // Contador
+          const total = state.exercises.length;
+          const isFull = !state.isVip && total >= FREE_EX_LIMIT;
+          const badge = document.getElementById('ex-count-badge');
+          badge.className = 'count-badge tabular';
+          if (state.isVip) {
+            badge.classList.add('is-vip');
+            badge.textContent = `${total} · VIP`;
+          } else {
+            if (isFull) badge.classList.add('is-full');
+            badge.textContent = `${total} / ${FREE_EX_LIMIT} gratis`;
+          }
+
+          // Filtrado
+          const q = state.exSearch.trim().toLowerCase();
+          const filtered = state.exercises.filter((ex) => {
+            const matchesMuscle = state.exMuscleFilter === 'Todos' || ex.primary === state.exMuscleFilter;
+            const hay = `${ex.name} ${ex.primary} ${ex.equipment} ${ex.secondaries.join(' ')}`.toLowerCase();
+            return matchesMuscle && hay.includes(q);
+          });
+
+          const listEl = document.getElementById('ex-list');
+          listEl.innerHTML = '';
+
+          if (!filtered.length) {
+            listEl.innerHTML = `<div class="empty-box">No hay ejercicios personales que coincidan con tu búsqueda.</div>`;
+          } else {
+            filtered.forEach((ex) => {
+              const card = document.createElement('button');
+              card.type = 'button';
+              card.className = 'exercise-card';
+              card.innerHTML = `
+                <div class="ex-left">
+                  <span class="ex-icon-dark" aria-hidden="true">${getEquipmentIconSvg(ex.equipment)}</span>
+                  <div class="ex-info">
+                    <h3 class="ex-name">${ex.name}</h3>
+                    <div class="chips-inline">
+                      <span class="mini-chip is-olive">${ex.primary}</span>
+                      <span class="mini-chip">${ex.equipment}</span>
+                    </div>
+                  </div>
+                </div>
+                <svg class="chevron-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              `;
+              card.addEventListener('click', () => openExerciseDetail(ex.id));
+              listEl.appendChild(card);
+            });
+          }
+
+          // Banner IRON VIP si se alcanza el límite de 6
+          const vipSlot = document.getElementById('ex-vip-slot');
+          vipSlot.innerHTML = '';
+          if (isFull) {
+            const banner = document.createElement('div');
+            banner.className = 'vip-banner';
+            banner.innerHTML = `
+              <div class="vip-banner-text">
+                <span class="vip-banner-kicker">Límite gratuito (6 / 6)</span>
+                <p class="vip-banner-desc">Has llegado al límite de 6 ejercicios personales · Hazte VIP para crear ejercicios ilimitados</p>
+              </div>
+              <button type="button" class="vip-banner-btn">Activar VIP</button>
+            `;
+            banner.querySelector('.vip-banner-btn').addEventListener('click', openVipModal);
+            vipSlot.appendChild(banner);
+          }
+        }
+
+        function renderPlansTab() {
+          const total = state.plans.length;
+          document.getElementById('plans-count-badge').textContent = `${total} ${total === 1 ? 'plan' : 'planes'}`;
+
+          const listEl = document.getElementById('plans-list');
+          listEl.innerHTML = '';
+
+          state.plans.forEach((plan) => {
+            const daysCount = Object.keys(plan.schedule).length;
+            const card = document.createElement('div');
+            card.className = `plan-card${plan.active ? ' is-active-plan' : ''}`;
+
+            card.innerHTML = `
+              <div class="plan-card-top">
+                <div style="min-width:0; flex:1;">
+                  <h3 class="plan-card-name">${plan.name}</h3>
+                  <p class="plan-card-sub tabular">${daysCount} días/sem · ${plan.focus}</p>
+                </div>
+                ${plan.active ? '<span class="active-lime-badge">ACTIVO</span>' : ''}
+              </div>
+
+              <div class="week-circles-row" aria-label="Días de entrenamiento">
+                ${DAY_LETTERS.map((l, idx) => `<span class="week-circle${plan.schedule[idx] ? ' is-on' : ''}">${l}</span>`).join('')}
+              </div>
+
+              <div class="plan-card-actions${plan.active ? ' is-single' : ''}">
+                <button type="button" class="btn-soft-olive" data-view-plan="${plan.id}">Ver plan</button>
+                ${!plan.active ? `<button type="button" class="btn-dark-lime" data-act-plan="${plan.id}">Activar</button>` : ''}
+              </div>
+            `;
+
+            card.querySelector('[data-view-plan]').addEventListener('click', () => openPlanDetail(plan.id));
+            const actBtn = card.querySelector('[data-act-plan]');
+            if (actBtn) {
+              actBtn.addEventListener('click', () => {
+                activatePlan(plan.id);
+              });
+            }
+
+            listEl.appendChild(card);
+          });
+        }
+
+        function renderWorkoutsTab() {
+          const total = state.workouts.length;
+          const isFull = !state.isVip && total >= FREE_WORKOUT_LIMIT;
+          const badge = document.getElementById('workouts-count-badge');
+          badge.className = 'count-badge tabular';
+
+          if (state.isVip) {
+            badge.classList.add('is-vip');
+            badge.textContent = `${total} · VIP`;
+          } else {
+            if (isFull) badge.classList.add('is-full');
+            badge.textContent = `${total} / ${FREE_WORKOUT_LIMIT} gratis`;
+          }
+
+          const listEl = document.getElementById('workouts-list');
+          listEl.innerHTML = '';
+
+          if (!total) {
+            listEl.innerHTML = `<div class="empty-box">No tienes entrenos sueltos guardados todavía.</div>`;
+          } else {
+            state.workouts.forEach((w) => {
+              const card = document.createElement('div');
+              card.className = 'workout-saved-card';
+              card.setAttribute('role', 'button');
+              card.setAttribute('tabindex', '0');
+
+              card.innerHTML = `
+                <div class="ex-left">
+                  <span class="ws-icon-box ${w.tint}" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                  </span>
+                  <div class="ex-info">
+                    <h3 class="ex-name">${w.name}</h3>
+                    <p class="plan-card-sub tabular">${w.focus} · ${w.exercises} ejercicios · ~${w.duration} min</p>
+                  </div>
+                </div>
+                <button type="button" class="btn-del-subtle" data-del-wk="${w.id}" aria-label="Eliminar ${w.name}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  </svg>
+                </button>
+              `;
+
+              card.querySelector('[data-del-wk]').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = state.workouts.findIndex((item) => item.id === w.id);
+                if (idx !== -1) {
+                  state.workouts.splice(idx, 1);
+                  renderLibrary();
+                  showToast(`Entreno eliminado: ${w.name}`);
+                }
+              });
+
+              card.addEventListener('click', () => {
+                showToast(`Abriendo "${w.name}" (${w.exercises} ejercicios · ~${w.duration} min)`);
+              });
+
+              listEl.appendChild(card);
+            });
+          }
+
+          const vipSlot = document.getElementById('workouts-vip-slot');
+          vipSlot.innerHTML = '';
+          if (isFull) {
+            const banner = document.createElement('div');
+            banner.className = 'vip-banner';
+            banner.innerHTML = `
+              <div class="vip-banner-text">
+                <span class="vip-banner-kicker">Límite gratuito (4 / 4)</span>
+                <p class="vip-banner-desc">Has llegado al límite de 4 entrenos guardados · Hazte VIP para guardar ilimitados</p>
+              </div>
+              <button type="button" class="vip-banner-btn">Activar VIP</button>
+            `;
+            banner.querySelector('.vip-banner-btn').addEventListener('click', openVipModal);
+            vipSlot.appendChild(banner);
+          }
+        }
+
+        function renderLibrary() {
+          renderHeaderAndHero();
+          renderExercisesTab();
+          renderPlansTab();
+          renderWorkoutsTab();
+        }
+
+        // =====================================================================
+        // 4. VISTA 2: CREAR / EDITAR EJERCICIO PERSONAL
+        // =====================================================================
+        function openExerciseForm(mode, exToEdit) {
+          if (mode === 'create' && !state.isVip && state.exercises.length >= FREE_EX_LIMIT) {
+            openVipModal();
+            return;
+          }
+
+          document.getElementById('ef-error').classList.remove('is-visible');
+
+          if (mode === 'edit' && exToEdit) {
+            state.exForm = {
+              mode: 'edit',
+              editingId: exToEdit.id,
+              name: exToEdit.name,
+              equipment: exToEdit.equipment,
+              primary: exToEdit.primary,
+              secondaries: [...exToEdit.secondaries],
+              tracking: exToEdit.tracking,
+              notes: exToEdit.notes || '',
+            };
+            document.getElementById('exform-title').textContent = 'Editar ejercicio';
+            document.getElementById('btn-exform-save').textContent = 'Guardar cambios';
+          } else {
+            state.exForm = {
+              mode: 'create',
+              editingId: null,
+              name: '',
+              equipment: 'Mancuernas',
+              primary: 'Pecho',
+              secondaries: [],
+              tracking: 'Peso y reps',
+              notes: '',
+            };
+            document.getElementById('exform-title').textContent = 'Nuevo ejercicio';
+            document.getElementById('btn-exform-save').textContent = 'Guardar ejercicio';
+          }
+
+          document.getElementById('ef-name').value = state.exForm.name;
+          document.getElementById('ef-notes').value = state.exForm.notes;
+          renderExerciseFormChips();
+          switchView('exercise-form');
+        }
+
+        function renderExerciseFormChips() {
+          // Equipamiento
+          const eqWrap = document.getElementById('ef-equipment-chips');
+          eqWrap.innerHTML = '';
+          EQUIPMENTS.forEach((eq) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `choice-chip${state.exForm.equipment === eq ? ' is-active' : ''}`;
+            btn.textContent = eq;
+            btn.addEventListener('click', () => {
+              state.exForm.equipment = eq;
+              renderExerciseFormChips();
+            });
+            eqWrap.appendChild(btn);
+          });
+
+          // Músculo principal
+          const primWrap = document.getElementById('ef-primary-chips');
+          primWrap.innerHTML = '';
+          PRIMARY_MUSCLES.forEach((m) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `choice-chip${state.exForm.primary === m ? ' is-active' : ''}`;
+            btn.textContent = m;
+            btn.addEventListener('click', () => {
+              state.exForm.primary = m;
+              state.exForm.secondaries = state.exForm.secondaries.filter((s) => s !== m);
+              renderExerciseFormChips();
+            });
+            primWrap.appendChild(btn);
+          });
+
+          // Músculos secundarios (multi-selección)
+          const secWrap = document.getElementById('ef-secondary-chips');
+          secWrap.innerHTML = '';
+          SECONDARY_MUSCLES.forEach((m) => {
+            const isSel = state.exForm.secondaries.includes(m);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `choice-chip${isSel ? ' is-sec-active' : ''}`;
+            btn.textContent = m;
+            btn.addEventListener('click', () => {
+              if (isSel) {
+                state.exForm.secondaries = state.exForm.secondaries.filter((s) => s !== m);
+              } else {
+                state.exForm.secondaries.push(m);
+              }
+              renderExerciseFormChips();
+            });
+            secWrap.appendChild(btn);
+          });
+
+          // Tipo de registro
+          const trkWrap = document.getElementById('ef-tracking-chips');
+          trkWrap.innerHTML = '';
+          TRACKING_TYPES.forEach((t) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `choice-chip${state.exForm.tracking === t ? ' is-active' : ''}`;
+            btn.textContent = t;
+            btn.addEventListener('click', () => {
+              state.exForm.tracking = t;
+              renderExerciseFormChips();
+            });
+            trkWrap.appendChild(btn);
+          });
+        }
+
+        function saveExerciseForm() {
+          const name = document.getElementById('ef-name').value.trim();
+          const notes = document.getElementById('ef-notes').value.trim();
+          const errEl = document.getElementById('ef-error');
+
+          if (!name) {
+            errEl.textContent = 'Escribe un nombre para el ejercicio.';
+            errEl.classList.add('is-visible');
+            return;
+          }
+          errEl.classList.remove('is-visible');
+
+          if (state.exForm.mode === 'edit') {
+            const target = state.exercises.find((e) => e.id === state.exForm.editingId);
+            if (target) {
+              target.name = name;
+              target.equipment = state.exForm.equipment;
+              target.primary = state.exForm.primary;
+              target.secondaries = [...state.exForm.secondaries];
+              target.tracking = state.exForm.tracking;
+              target.notes = notes;
+            }
+            renderLibrary();
+            openExerciseDetail(state.exForm.editingId);
+            showToast('Ejercicio actualizado');
+            return;
+          }
+
+          const created = {
+            id: `ex-${state.nextId++}`,
+            name,
+            primary: state.exForm.primary,
+            secondaries: [...state.exForm.secondaries],
+            equipment: state.exForm.equipment,
+            tracking: state.exForm.tracking,
+            notes: notes || 'Sin notas técnicas todavía.',
+            bestMark: '—',
+            usedCount: 0,
+          };
+
+          state.exercises.unshift(created);
+          renderLibrary();
+          switchView('library');
+          showToast(`Ejercicio guardado: ${name}`);
+        }
+
+        // =====================================================================
+        // 5. VISTA 3: DETALLE DEL EJERCICIO CON MAPA MUSCULAR SVG
+        // =====================================================================
+        function getMuscleFill(groupKeys, primary, secondaries) {
+          const primNorm = primary.toLowerCase();
+          const secNorm = secondaries.map((s) => s.toLowerCase());
+          const matchPrim = groupKeys.some((k) => primNorm.includes(k));
+          if (matchPrim) return '#D2F85E';
+          const matchSec = groupKeys.some((k) => secNorm.some((s) => s.includes(k)));
+          if (matchSec) return '#6A8A30';
+          return '#2E3A33';
+        }
+
+        function buildAnatomySvg(primary, secondaries) {
+          const cChest = getMuscleFill(['pecho'], primary, secondaries);
+          const cShoulders = getMuscleFill(['hombro'], primary, secondaries);
+          const cBiceps = getMuscleFill(['brazo', 'bíceps'], primary, secondaries);
+          const cTriceps = getMuscleFill(['brazo', 'tríceps'], primary, secondaries);
+          const cCore = getMuscleFill(['core'], primary, secondaries);
+          const cBack = getMuscleFill(['espalda'], primary, secondaries);
+          const cQuads = getMuscleFill(['pierna', 'cuádriceps'], primary, secondaries);
+          const cGlutes = getMuscleFill(['pierna', 'glúteo'], primary, secondaries);
+
+          const frontSvg = `
+            <svg width="92" height="148" viewBox="0 0 100 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vista frontal">
+              <circle cx="50" cy="16" r="10" fill="#2E3A33" />
+              <rect x="44" y="27" width="12" height="7" rx="3" fill="#2E3A33" />
+              <!-- Hombros -->
+              <ellipse cx="29" cy="41" rx="8" ry="7" fill="${cShoulders}" />
+              <ellipse cx="71" cy="41" rx="8" ry="7" fill="${cShoulders}" />
+              <!-- Pecho -->
+              <rect x="35" y="36" width="14" height="16" rx="4" fill="${cChest}" />
+              <rect x="51" y="36" width="14" height="16" rx="4" fill="${cChest}" />
+              <!-- Brazos / Bíceps -->
+              <rect x="20" y="49" width="9" height="24" rx="4.5" fill="${cBiceps}" />
+              <rect x="71" y="49" width="9" height="24" rx="4.5" fill="${cBiceps}" />
+              <rect x="19" y="75" width="8" height="20" rx="4" fill="#2E3A33" />
+              <rect x="73" y="75" width="8" height="20" rx="4" fill="#2E3A33" />
+              <!-- Core -->
+              <rect x="38" y="55" width="24" height="28" rx="6" fill="${cCore}" />
+              <!-- Cuádriceps / Pierna -->
+              <rect x="34" y="86" width="14" height="36" rx="6" fill="${cQuads}" />
+              <rect x="52" y="86" width="14" height="36" rx="6" fill="${cQuads}" />
+              <rect x="36" y="125" width="10" height="28" rx="5" fill="#2E3A33" />
+              <rect x="54" y="125" width="10" height="28" rx="5" fill="#2E3A33" />
+            </svg>
+          `;
+
+          const backSvg = `
+            <svg width="92" height="148" viewBox="0 0 100 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vista trasera">
+              <circle cx="50" cy="16" r="10" fill="#2E3A33" />
+              <rect x="44" y="27" width="12" height="7" rx="3" fill="#2E3A33" />
+              <!-- Hombros post -->
+              <ellipse cx="29" cy="41" rx="8" ry="7" fill="${cShoulders}" />
+              <ellipse cx="71" cy="41" rx="8" ry="7" fill="${cShoulders}" />
+              <!-- Espalda -->
+              <path d="M34 36 H66 L61 74 H39 L34 36 Z" rx="5" fill="${cBack}" />
+              <!-- Tríceps -->
+              <rect x="20" y="49" width="9" height="24" rx="4.5" fill="${cTriceps}" />
+              <rect x="71" y="49" width="9" height="24" rx="4.5" fill="${cTriceps}" />
+              <rect x="19" y="75" width="8" height="20" rx="4" fill="#2E3A33" />
+              <rect x="73" y="75" width="8" height="20" rx="4" fill="#2E3A33" />
+              <!-- Glúteos -->
+              <rect x="35" y="77" width="14" height="18" rx="6" fill="${cGlutes}" />
+              <rect x="51" y="77" width="14" height="18" rx="6" fill="${cGlutes}" />
+              <!-- Isquios / Pierna -->
+              <rect x="35" y="97" width="13" height="26" rx="6" fill="${cQuads}" />
+              <rect x="52" y="97" width="13" height="26" rx="6" fill="${cQuads}" />
+              <rect x="36" y="126" width="10" height="27" rx="5" fill="#2E3A33" />
+              <rect x="54" y="126" width="10" height="27" rx="5" fill="#2E3A33" />
+            </svg>
+          `;
+
+          return `
+            <div class="anatomy-box">
+              <div class="anatomy-side">
+                ${frontSvg}
+                <span class="anatomy-label">Frontal</span>
+              </div>
+              <div class="anatomy-side">
+                ${backSvg}
+                <span class="anatomy-label">Trasera</span>
+              </div>
+            </div>
+            <div class="anatomy-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#D2F85E;"></span>Principal</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#6A8A30;"></span>Secundario</span>
+            </div>
+          `;
+        }
+
+        function openExerciseDetail(exId) {
+          const ex = state.exercises.find((e) => e.id === exId);
+          if (!ex) return;
+          state.selectedExerciseId = ex.id;
+
+          document.getElementById('exdet-hero').innerHTML = `
+            <div class="hero-top">
+              <span class="hero-badge">${ex.equipment}</span>
+              <span class="hero-kicker">${ex.tracking}</span>
+            </div>
+            <h2 class="detail-hero-title">${ex.name}</h2>
+            <div class="detail-muscle-chips">
+              <span class="m-chip-primary">${ex.primary}</span>
+              ${ex.secondaries.map((s) => `<span class="m-chip-sec">${s}</span>`).join('')}
+            </div>
+            ${buildAnatomySvg(ex.primary, ex.secondaries)}
+          `;
+
+          document.getElementById('exdet-notes').innerHTML = `
+            <h3 class="notes-title">Notas técnicas</h3>
+            <p class="notes-body">${ex.notes || 'Sin notas técnicas guardadas.'}</p>
+            <div class="usage-stats-row tabular">
+              <div class="usage-stat-item">
+                <span class="usage-stat-lbl">Mejor marca</span>
+                <span class="usage-stat-val">${ex.bestMark}</span>
+              </div>
+              <div class="usage-stat-item">
+                <span class="usage-stat-lbl">Sesiones registrado</span>
+                <span class="usage-stat-val">${ex.usedCount} veces</span>
+              </div>
+            </div>
+          `;
+
+          switchView('exercise-detail');
+        }
+
+        // =====================================================================
+        // 6. VISTA 4: DETALLE DE PLAN PROPIO
+        // =====================================================================
+        function activatePlan(planId) {
+          state.plans.forEach((p) => { p.active = (p.id === planId); });
+          const activated = state.plans.find((p) => p.id === planId);
+          renderLibrary();
+          if (state.activeView === 'plan-detail') openPlanDetail(planId);
+          if (activated) showToast(`Plan activado: ${activated.name}`);
+        }
+
+        function openPlanDetail(planId) {
+          const plan = state.plans.find((p) => p.id === planId);
+          if (!plan) return;
+          state.selectedPlanId = plan.id;
+
+          const daysCount = Object.keys(plan.schedule).length;
+          document.getElementById('plandet-top-badge').classList.toggle('is-hidden', !plan.active);
+
+          document.getElementById('plandet-hero').innerHTML = `
+            <div class="hero-top">
+              <span class="hero-kicker">${plan.focus}</span>
+              <span class="hero-badge tabular">${daysCount} días/sem</span>
+            </div>
+            <h2 class="detail-hero-title">${plan.name}</h2>
+            <div class="week-strip-dark">
+              ${DAY_LETTERS.map((l, idx) => `<span class="week-strip-chip${plan.schedule[idx] ? ' is-on' : ''}">${l}</span>`).join('')}
+            </div>
+          `;
+
+          const schedEl = document.getElementById('plandet-schedule');
+          schedEl.innerHTML = DAY_NAMES.map((dayName, idx) => {
+            const s = plan.schedule[idx];
+            if (!s) {
+              return `
+                <div class="schedule-day-card is-rest">
+                  <span class="schedule-day-pill">${dayName}</span>
+                  <span style="font-size:12.5px; font-weight:600; color:var(--text-secondary);">Descanso activo</span>
+                </div>
+              `;
+            }
+            return `
+              <div class="schedule-day-card">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <span class="schedule-day-pill">${dayName}</span>
+                </div>
+                <h3 style="margin:2px 0 0; font-size:15px; font-weight:700; color:var(--text-primary);">${s.title}</h3>
+                <p style="margin:0; font-size:12px; color:var(--text-secondary);">${s.muscles}</p>
+              </div>
+            `;
+          }).join('');
+
+          const footer = document.getElementById('plandet-footer');
+          if (plan.active) {
+            footer.innerHTML = `
+              <span class="active-plan-note">✓ Plan activo actualmente</span>
+              <button type="button" id="btn-dup-plan" class="btn-soft-olive" style="height:46px; border-radius:14px;">Duplicar plan</button>
+              <div class="home-indicator" aria-hidden="true"></div>
+            `;
+            footer.querySelector('#btn-dup-plan').addEventListener('click', () => duplicatePlan(plan));
+          } else {
+            footer.innerHTML = `
+              <button type="button" id="btn-act-this-plan" class="cta-lime-btn">Activar este plan</button>
+              <button type="button" id="btn-del-this-plan" class="btn-danger-soft">Eliminar plan</button>
+              <div class="home-indicator" aria-hidden="true"></div>
+            `;
+            footer.querySelector('#btn-act-this-plan').addEventListener('click', () => activatePlan(plan.id));
+            footer.querySelector('#btn-del-this-plan').addEventListener('click', () => {
+              state.plans = state.plans.filter((p) => p.id !== plan.id);
+              renderLibrary();
+              switchView('library');
+              showToast(`Plan eliminado: ${plan.name}`);
+            });
+          }
+
+          switchView('plan-detail');
+        }
+
+        function duplicatePlan(plan) {
+          const copy = {
+            ...plan,
+            id: `pl-${state.nextId++}`,
+            name: `${plan.name} (Copia)`,
+            active: false,
+            schedule: JSON.parse(JSON.stringify(plan.schedule)),
+          };
+          state.plans.push(copy);
+          renderLibrary();
+          switchView('library');
+          showToast('Plan duplicado en Mis planes');
+        }
+
+        // =====================================================================
+        // 7. MODALES: VIP, NUEVO PLAN, NUEVO ENTRENO
+        // =====================================================================
+        function openVipModal() {
+          const btn = document.getElementById('btn-toggle-vip-demo');
+          btn.textContent = state.isVip ? 'Volver a plan Gratis' : 'Activar modo Demo VIP';
+          setModalOpen('modal-vip', true);
+        }
+
+        function renderNewPlanModal() {
+          const fWrap = document.getElementById('np-focus-chips');
+          fWrap.innerHTML = '';
+          PLAN_FOCUSES.forEach((f) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `choice-chip${state.newPlanDraft.focus === f ? ' is-active' : ''}`;
+            b.textContent = f;
+            b.addEventListener('click', () => {
+              state.newPlanDraft.focus = f;
+              renderNewPlanModal();
+            });
+            fWrap.appendChild(b);
+          });
+
+          const dWrap = document.getElementById('np-days-grid');
+          dWrap.innerHTML = '';
+          DAY_LETTERS.forEach((l, idx) => {
+            const on = state.newPlanDraft.days.includes(idx);
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `day-toggle-btn${on ? ' is-selected' : ''}`;
+            b.textContent = l;
+            b.addEventListener('click', () => {
+              if (on) {
+                state.newPlanDraft.days = state.newPlanDraft.days.filter((d) => d !== idx);
+              } else {
+                state.newPlanDraft.days.push(idx);
+              }
+              renderNewPlanModal();
+            });
+            dWrap.appendChild(b);
+          });
+        }
+
+        function renderNewWorkoutModal() {
+          document.getElementById('nw-limit-sub').textContent = state.isVip
+            ? 'IRON VIP · Entrenos ilimitados'
+            : `Hueco ${state.workouts.length + 1} de ${FREE_WORKOUT_LIMIT} gratis`;
+
+          const fWrap = document.getElementById('nw-focus-chips');
+          fWrap.innerHTML = '';
+          WORKOUT_FOCUSES.forEach((f) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `choice-chip${state.newWorkoutDraft.focus === f ? ' is-active' : ''}`;
+            b.textContent = f;
+            b.addEventListener('click', () => {
+              state.newWorkoutDraft.focus = f;
+              renderNewWorkoutModal();
+            });
+            fWrap.appendChild(b);
+          });
+        }
+
+        // =====================================================================
+        // 8. EVENTOS GLOBALES
+        // =====================================================================
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          showToast('Volviendo al inicio de IRON...');
+        });
+
+        document.getElementById('btn-vip-status').addEventListener('click', openVipModal);
+        document.getElementById('btn-close-vip').addEventListener('click', () => setModalOpen('modal-vip', false));
+        document.getElementById('modal-vip').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen('modal-vip', false);
+        });
+
+        document.getElementById('btn-toggle-vip-demo').addEventListener('click', () => {
+          state.isVip = !state.isVip;
+          setModalOpen('modal-vip', false);
+          renderLibrary();
+          showToast(state.isVip ? 'Modo Demo IRON VIP activado · Límites desbloqueados' : 'Has vuelto al Plan Gratis');
+        });
+
+        // Pestañas segmentadas (Ejercicios | Planes | Entrenos)
+        document.querySelectorAll('[data-lib-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.getAttribute('data-lib-tab');
+            document.querySelectorAll('[data-lib-tab]').forEach((b) => {
+              const active = b.getAttribute('data-lib-tab') === state.activeTab;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('panel-exercises').classList.toggle('is-hidden', state.activeTab !== 'exercises');
+            document.getElementById('panel-plans').classList.toggle('is-hidden', state.activeTab !== 'plans');
+            document.getElementById('panel-workouts').classList.toggle('is-hidden', state.activeTab !== 'workouts');
+          });
+        });
+
+        // Buscador de ejercicios
+        document.getElementById('ex-search-input').addEventListener('input', (e) => {
+          state.exSearch = e.target.value;
+          renderExercisesTab();
+        });
+
+        // Botones + Nuevo
+        document.getElementById('btn-new-exercise').addEventListener('click', () => openExerciseForm('create', null));
+
+        document.getElementById('btn-new-plan').addEventListener('click', () => {
+          state.newPlanDraft = { name: '', focus: 'Hipertrofia', days: [0, 1, 3, 4] };
+          document.getElementById('np-name').value = '';
+          document.getElementById('np-error').classList.remove('is-visible');
+          renderNewPlanModal();
+          setModalOpen('modal-new-plan', true);
+        });
+
+        document.getElementById('btn-new-workout').addEventListener('click', () => {
+          if (!state.isVip && state.workouts.length >= FREE_WORKOUT_LIMIT) {
+            openVipModal();
+            return;
+          }
+          state.newWorkoutDraft = { name: '', focus: 'Cuerpo completo' };
+          document.getElementById('nw-name').value = '';
+          document.getElementById('nw-error').classList.remove('is-visible');
+          renderNewWorkoutModal();
+          setModalOpen('modal-new-workout', true);
+        });
+
+        // Guardar Nuevo Plan
+        document.getElementById('btn-close-new-plan').addEventListener('click', () => setModalOpen('modal-new-plan', false));
+        document.getElementById('modal-new-plan').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen('modal-new-plan', false);
+        });
+        document.getElementById('btn-save-new-plan').addEventListener('click', () => {
+          const name = document.getElementById('np-name').value.trim();
+          const err = document.getElementById('np-error');
+          if (!name || !state.newPlanDraft.days.length) {
+            err.textContent = !name ? 'Escribe un nombre para el plan.' : 'Selecciona al menos 1 día.';
+            err.classList.add('is-visible');
+            return;
+          }
+          err.classList.remove('is-visible');
+
+          const sched = {};
+          state.newPlanDraft.days.sort((a, b) => a - b).forEach((dIdx, i) => {
+            sched[dIdx] = { title: `Sesión ${i + 1} · ${state.newPlanDraft.focus}`, muscles: 'Personalizado' };
+          });
+
+          state.plans.push({
+            id: `pl-${state.nextId++}`,
+            name,
+            focus: state.newPlanDraft.focus,
+            active: false,
+            schedule: sched,
+          });
+          setModalOpen('modal-new-plan', false);
+          renderLibrary();
+          showToast(`Plan guardado: ${name}`);
+        });
+
+        // Guardar Nuevo Entreno
+        document.getElementById('btn-close-new-workout').addEventListener('click', () => setModalOpen('modal-new-workout', false));
+        document.getElementById('modal-new-workout').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen('modal-new-workout', false);
+        });
+        document.getElementById('btn-save-new-workout').addEventListener('click', () => {
+          const name = document.getElementById('nw-name').value.trim();
+          const err = document.getElementById('nw-error');
+          if (!name) {
+            err.textContent = 'Escribe un nombre para el entreno.';
+            err.classList.add('is-visible');
+            return;
+          }
+          err.classList.remove('is-visible');
+
+          state.workouts.push({
+            id: `wk-${state.nextId++}`,
+            name,
+            focus: state.newWorkoutDraft.focus,
+            exercises: 5,
+            duration: 40,
+            tint: state.workouts.length % 2 === 0 ? 'tint-olive' : 'tint-lavender',
+          });
+          setModalOpen('modal-new-workout', false);
+          renderLibrary();
+          showToast(`Entreno guardado: ${name}`);
+        });
+
+        // Navegación Vista 2 (Form Ejercicio)
+        document.getElementById('btn-exform-back').addEventListener('click', () => {
+          switchView(state.exForm.mode === 'edit' ? 'exercise-detail' : 'library');
+        });
+        document.getElementById('btn-exform-save').addEventListener('click', saveExerciseForm);
+
+        // Navegación Vista 3 (Detalle Ejercicio)
+        document.getElementById('btn-exdet-back').addEventListener('click', () => switchView('library'));
+        document.getElementById('btn-exdet-edit').addEventListener('click', () => {
+          const ex = state.exercises.find((e) => e.id === state.selectedExerciseId);
+          if (ex) openExerciseForm('edit', ex);
+        });
+        document.getElementById('btn-exdet-delete').addEventListener('click', () => {
+          const ex = state.exercises.find((e) => e.id === state.selectedExerciseId);
+          state.exercises = state.exercises.filter((e) => e.id !== state.selectedExerciseId);
+          renderLibrary();
+          switchView('library');
+          if (ex) showToast(`Ejercicio eliminado: ${ex.name}`);
+        });
+
+        // Navegación Vista 4 (Detalle Plan)
+        document.getElementById('btn-plandet-back').addEventListener('click', () => switchView('library'));
+
+        // Barra inferior de 5 destinos
+        document.querySelectorAll('[data-gym-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-gym-tab');
+            if (tab === 'Biblioteca') {
+              showToast('Ya estás en tu Biblioteca');
+            } else {
+              showToast(`Abriendo ${tab}...`);
+            }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            setModalOpen('modal-vip', false);
+            setModalOpen('modal-new-plan', false);
+            setModalOpen('modal-new-workout', false);
+            if (state.activeView !== 'library') switchView('library');
+          }
+        });
+
+        // Render inicial
+        renderLibrary();
+      } catch (err) {
+        console.error('Error al inicializar Biblioteca de IRON:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

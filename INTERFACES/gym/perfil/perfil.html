@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Gym · Perfil</title>
+
+  <!-- Tipografía Inter con fallback nativo inmediato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS OFICIALES DEL SISTEMA DE DISEÑO IRON                        */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #EAECE7;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --border-card: #ECEEE9;
+      --shadow-card: 0 2px 10px rgba(20, 27, 23, 0.03);
+
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --pill-brand: #000000;
+
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E3E8D6;
+      --tint-lavender: #F2EFF9;
+
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+
+      --danger: #C93B3B;
+      --danger-bg: #FDF1F1;
+
+      /* Niveles de intensidad del mapa de constancia (estilo GitHub IRON) */
+      --hm-0: #222B26;
+      --hm-1: #3B5122;
+      --hm-2: #678F2A;
+      --hm-3: #9FD63E;
+      --hm-4: #D2F85E;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    /* ===================================================================== */
+    /* 2. BASE Y ARTBOARD MÓVIL (390px, ALTURA AUTOMÁTICA)                   */
+    /* ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 14px 48px;
+    }
+
+    button,
+    input,
+    textarea {
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Marco móvil realista de 390px sin scroll vertical interno forzado */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 844px;
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 1.5px solid rgba(20, 27, 23, 0.14);
+      box-shadow:
+        0 26px 64px -20px rgba(20, 27, 23, 0.24),
+        0 4px 16px rgba(20, 27, 23, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      animation: viewFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA DE ESTADO iOS COMPARTIDA                                     */
+    /* ===================================================================== */
+    .status-bar {
+      height: 44px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 4. HEADER DE MÓDULO (← IRON CON MANCUERNA LIMA + GYM)                 */
+    /* ===================================================================== */
+    .module-header {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-back-pill {
+      height: 40px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--pill-brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .brand-back-pill:hover { background-color: #1A1A1A; }
+    .brand-back-pill:active { transform: scale(0.96); }
+
+    .module-context-pill {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px #E9ECE4;
+      user-select: none;
+    }
+
+    .back-pill-btn {
+      height: 40px;
+      padding: 0 15px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .back-pill-btn:hover { background-color: var(--tint-olive); }
+    .back-pill-btn:active { transform: scale(0.95); }
+
+    /* ===================================================================== */
+    /* 5. CABECERA DE PERFIL SOCIAL (ESTILO INSTAGRAM EN ESTÉTICA IRON)      */
+    /* ===================================================================== */
+    .profile-header {
+      padding: 2px 20px 18px;
+    }
+
+    .profile-id-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .handle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: var(--text-primary);
+      padding: 3px 6px 3px 0;
+      border-radius: 10px;
+      transition: opacity 0.15s ease;
+    }
+
+    .handle-btn:hover { opacity: 0.78; }
+
+    .handle-copy-icon {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .profile-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit-compact {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 12px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-edit-compact:hover { background-color: var(--tint-olive); }
+    .btn-edit-compact:active { transform: scale(0.95); }
+
+    .btn-icon-compact {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-icon-compact:hover { background-color: var(--tint-olive); }
+    .btn-icon-compact:active { transform: scale(0.94); }
+
+    /* Fila central: Avatar 78px + 3 contadores */
+    .profile-main-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .avatar-trigger {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      padding: 3px;
+      background: var(--accent-lime);
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px -6px rgba(20, 27, 23, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    .avatar-trigger:hover { transform: scale(1.03); }
+    .avatar-trigger:active { transform: scale(0.96); }
+
+    .avatar-circle {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--surface-hero);
+      border: 2.5px solid var(--bg-canvas);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-lime);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-cam-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 2.5px solid var(--bg-canvas);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(20, 27, 23, 0.25);
+    }
+
+    .profile-counters {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .counter-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 12px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .counter-btn:hover { background-color: var(--tint-olive); }
+    .counter-btn:active { transform: scale(0.95); }
+
+    .counter-num {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .counter-label {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Nombre, bio y píldora de plan activo */
+    .profile-bio-block {
+      margin-top: 14px;
+    }
+
+    .profile-fullname {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.25px;
+      color: var(--text-primary);
+    }
+
+    .profile-bio-text {
+      margin: 4px 0 0;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: #464E49;
+    }
+
+    .active-plan-pill {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .plan-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-olive);
+      flex-shrink: 0;
+    }
+
+    /* ===================================================================== */
+    /* 6. SELECTOR DE LAS 2 ZONAS (MANCUERNA / ESTADÍSTICAS)                 */
+    /* ===================================================================== */
+    .profile-tabs-wrap {
+      padding: 0 16px 14px;
+    }
+
+    .profile-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      padding: 5px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .profile-tab-btn {
+      height: 44px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .profile-tab-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-canvas);
+    }
+
+    .profile-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 6px 14px -6px rgba(20, 27, 23, 0.35);
+    }
+
+    /* ===================================================================== */
+    /* 7. ZONA 1 — CUADRÍCULA DE ENTRENOS (3 POR FILA)                       */
+    /* ===================================================================== */
+    .workouts-grid-wrap {
+      padding: 0 16px 24px;
+    }
+
+    .workouts-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .grid-workout-tile {
+      aspect-ratio: 1 / 1.08;
+      border-radius: 16px;
+      padding: 10px 9px 9px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .grid-workout-tile.is-normal {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+      color: var(--text-primary);
+    }
+
+    .grid-workout-tile.is-normal:hover {
+      border-color: #D5DCD0;
+      box-shadow: 0 6px 16px rgba(20, 27, 23, 0.06);
+    }
+
+    .grid-workout-tile.is-pr {
+      background-color: var(--surface-hero);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 22px -12px rgba(20, 27, 23, 0.48);
+      color: #FFFFFF;
+    }
+
+    .grid-workout-tile:active { transform: scale(0.96); }
+
+    .tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .tile-date {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .grid-workout-tile.is-pr .tile-date {
+      color: var(--text-dark-muted);
+    }
+
+    .tile-pr-badge {
+      padding: 2px 5.5px;
+      border-radius: 6px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .tile-center {
+      margin: auto 0;
+      padding: 4px 0;
+    }
+
+    .tile-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-muscles {
+      margin: 3px 0 0;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grid-workout-tile.is-pr .tile-muscles {
+      color: #B4BDB8;
+    }
+
+    .tile-footer {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent-olive);
+      white-space: nowrap;
+    }
+
+    .grid-workout-tile.is-pr .tile-footer {
+      color: var(--accent-lime);
+    }
+
+    /* ===================================================================== */
+    /* 8. ZONA 2 — ESTADÍSTICAS (MAPA DE ACTIVIDAD ESTILO GITHUB)            */
+    /* ===================================================================== */
+    .stats-wrap {
+      padding: 0 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .heatmap-hero-card {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 18px 16px 16px;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .heatmap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .heatmap-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #FFFFFF;
+    }
+
+    .range-pills {
+      display: inline-flex;
+      background-color: var(--surface-hero-sub);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .range-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dark-muted);
+      transition: all 0.15s ease;
+    }
+
+    .range-btn:hover { color: #FFFFFF; }
+
+    .range-btn.is-active {
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+    }
+
+    /* Contenedor de la matriz GitHub */
+    .heatmap-layout {
+      display: flex;
+      gap: 7px;
+      align-items: flex-end;
+    }
+
+    .heatmap-day-labels {
+      display: grid;
+      grid-template-rows: repeat(7, 13px);
+      gap: 3px;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .heatmap-day-lbl {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      line-height: 13px;
+      text-align: right;
+      width: 11px;
+      user-select: none;
+    }
+
+    .heatmap-scroll {
+      flex: 1;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .heatmap-scroll::-webkit-scrollbar { display: none; }
+
+    .heatmap-months-row {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 13px;
+      gap: 3px;
+      height: 16px;
+      margin-bottom: 4px;
+      align-items: end;
+    }
+
+    .heatmap-month-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 13px);
+      grid-auto-columns: 13px;
+      gap: 3px;
+    }
+
+    .hm-cell {
+      width: 13px;
+      height: 13px;
+      border-radius: 3.5px;
+      background-color: var(--hm-0);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      cursor: pointer;
+    }
+
+    .hm-cell.lvl-1 { background-color: var(--hm-1); }
+    .hm-cell.lvl-2 { background-color: var(--hm-2); }
+    .hm-cell.lvl-3 { background-color: var(--hm-3); }
+    .hm-cell.lvl-4 { background-color: var(--hm-4); }
+
+    .hm-cell.is-future {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .hm-cell:hover {
+      transform: scale(1.16);
+      z-index: 2;
+    }
+
+    .hm-cell.is-selected {
+      box-shadow: 0 0 0 1.8px #FFFFFF, 0 0 0 3.2px rgba(210, 248, 94, 0.55);
+      transform: scale(1.16);
+      z-index: 3;
+    }
+
+    /* Leyenda estilo GitHub */
+    .heatmap-legend-row {
+      margin-top: 13px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .heatmap-total-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #D9E0DC;
+    }
+
+    .heatmap-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+    }
+
+    .legend-sq {
+      width: 10px;
+      height: 10px;
+      border-radius: 2.5px;
+    }
+
+    /* Tarjeta de inspección del día seleccionado */
+    .inspector-card {
+      margin-top: 12px;
+      background-color: var(--surface-hero-sub);
+      border-radius: 16px;
+      padding: 12px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .inspector-date {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      text-transform: capitalize;
+    }
+
+    .inspector-title {
+      display: block;
+      margin-top: 3px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspector-meta {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--accent-lime);
+    }
+
+    .inspector-meta.is-rest {
+      color: var(--text-dark-muted);
+    }
+
+    .inspector-open-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 10px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .inspector-open-btn:hover { background-color: var(--accent-lime-hover); }
+    .inspector-open-btn:active { transform: scale(0.95); }
+
+    /* 3 tarjetas compactas de resumen */
+    .summary-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 10px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+
+    .kpi-val {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .kpi-unit {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-olive);
+      margin-left: 2px;
+    }
+
+    .kpi-label {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Bloque minimalista: Sesiones por mes */
+    .monthly-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .monthly-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .monthly-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.25px;
+      color: var(--text-primary);
+    }
+
+    .monthly-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .monthly-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      height: 108px;
+    }
+
+    .month-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+
+    .month-bar-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .month-bar-col.is-current .month-bar-num {
+      color: var(--text-primary);
+    }
+
+    .month-bar-track {
+      width: 24px;
+      height: 68px;
+      border-radius: 8px;
+      background-color: var(--tint-olive);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .month-bar-fill {
+      width: 100%;
+      border-radius: 8px;
+      background-color: #9AB85A;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .month-bar-col.is-current .month-bar-fill {
+      background-color: var(--surface-hero);
+      box-shadow: inset 0 4px 0 var(--accent-lime);
+    }
+
+    .month-bar-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .month-bar-col.is-current .month-bar-lbl {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* ===================================================================== */
+    /* 9. BARRA DE NAVEGACIÓN INFERIOR (5 DESTINOS GYM — PERFIL ACTIVA)      */
+    /* ===================================================================== */
+    .bottom-tabbar {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+      padding: 10px 6px 10px;
+    }
+
+    .tabbar-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .tab-pill {
+      width: 46px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:hover .tab-pill { background-color: var(--bg-canvas); }
+
+    .tab-btn.is-active .tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.is-quick-new .tab-pill {
+      width: 44px;
+      height: 30px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px rgba(20, 27, 23, 0.22);
+    }
+
+    .tab-btn.is-quick-new:hover .tab-pill { background-color: #202A24; }
+    .tab-btn:active .tab-pill { transform: scale(0.92); }
+
+    .tab-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active .tab-label,
+    .tab-btn.is-quick-new .tab-label {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 14px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 10. SUBVISTA A PANTALLA COMPLETA: DETALLE DEL ENTRENO REALIZADO       */
+    /* ===================================================================== */
+    .subview-pad {
+      padding: 4px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .workout-detail-hero {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 20px 18px;
+      color: #FFFFFF;
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .wd-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wd-date-pill {
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .wd-pr-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .wd-title {
+      margin: 13px 0 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: #FFFFFF;
+    }
+
+    .wd-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-dark-muted);
+    }
+
+    .wd-stats-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wd-stat-box {
+      background-color: var(--surface-hero-sub);
+      border-radius: 14px;
+      padding: 10px 9px;
+    }
+
+    .wd-stat-lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      text-transform: uppercase;
+    }
+
+    .wd-stat-val {
+      display: block;
+      margin-top: 4px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .exercise-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .exercise-log-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ex-log-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ex-log-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ex-log-name {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .ex-log-meta {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .ex-log-best {
+      padding: 5px 9px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ===================================================================== */
+    /* 11. SUBVISTA A PANTALLA COMPLETA: SEGUIDORES / SIGUIENDO              */
+    /* ===================================================================== */
+    .social-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .social-tab-btn {
+      height: 36px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .social-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .athlete-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .athlete-row {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 12px 13px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .athlete-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .athlete-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .athlete-avatar.is-olive {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+    }
+
+    .athlete-avatar.is-lav {
+      background-color: var(--tint-lavender);
+      color: #5C469C;
+    }
+
+    .athlete-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .athlete-name {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .athlete-handle {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .follow-btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 11px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .follow-btn:active { transform: scale(0.95); }
+
+    .follow-btn.is-following {
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 12. MODALES FIJOS CENTRADOS (CAMBIAR FOTO Y EDITAR PERFIL)            */
+    /* ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: rgba(20, 27, 23, 0.52);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 356px;
+      background-color: var(--bg-canvas);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 22px 48px rgba(20, 27, 23, 0.32);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .modal-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close-btn:hover { background-color: var(--tint-olive-hover); }
+
+    /* Modal cambiar foto */
+    .upload-photo-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .upload-photo-btn:hover { background-color: var(--accent-lime-hover); }
+    .upload-photo-btn:active { transform: scale(0.98); }
+
+    .presets-label {
+      margin: 16px 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .avatar-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset-avatar-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform 0.14s ease, border-color 0.15s ease;
+    }
+
+    .preset-avatar-btn:hover { transform: scale(1.06); }
+    .preset-avatar-btn.is-selected {
+      border-color: var(--accent-lime);
+      box-shadow: 0 0 0 2px var(--surface-hero);
+    }
+
+    /* Formulario modal editar perfil */
+    .form-box {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .field-input,
+    .field-textarea {
+      width: 100%;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field-input { height: 42px; }
+
+    .field-textarea {
+      padding: 10px 12px;
+      min-height: 76px;
+      resize: none;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .field-input:focus,
+    .field-textarea:focus {
+      background-color: #FFFFFF;
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .handle-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .handle-at-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-olive);
+      pointer-events: none;
+    }
+
+    .handle-input-wrap .field-input {
+      padding-left: 28px;
+    }
+
+    .form-error {
+      margin: 10px 0 0;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .form-error.is-visible { display: block; }
+
+    .cta-lime-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 14.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-lime-btn:hover { background-color: var(--accent-lime-hover); }
+    .cta-lime-btn:active { transform: scale(0.98); }
+
+    .btn-reset-subtle {
+      margin-top: 12px;
+      width: 100%;
+      height: 40px;
+      border-radius: 12px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .btn-reset-subtle:hover { color: var(--text-primary); background-color: var(--tint-olive); }
+
+    /* ===================================================================== */
+    /* 13. TOAST FLOTANTE FIJO (#141B17 + #D2F85E)                           */
+    /* ===================================================================== */
+    .toast-fixed {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      max-width: calc(min(390px, 100vw) - 28px);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(20, 27, 23, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast-fixed.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 10px 6px 28px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- ARTBOARD MÓVIL IRON (390px ANCHO, ALTURA AUTOMÁTICA)                    -->
+  <!-- ======================================================================= -->
+  <article class="phone-frame" aria-label="IRON Gym · Perfil social">
+
+    <!-- 1. BARRA DE ESTADO iOS COMPARTIDA -->
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-time tabular">9:41</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+          <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+          <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+          <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+          <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+          <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+          <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: PERFIL PRINCIPAL                                          -->
+    <!-- ===================================================================== -->
+    <div id="screen-profile" class="screen-view">
+      <!-- 2. HEADER DE MÓDULO (← IRON CON MANCUERNA LIMA + GYM) -->
+      <header class="module-header">
+        <button type="button" id="btn-back-hub" class="brand-back-pill" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo oficial IRON en SVG vectorial -->
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <!-- R -->
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <!-- O -->
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <!-- N -->
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <!-- 3. CABECERA DE PERFIL ESTILO INSTAGRAM -->
+      <section class="profile-header" aria-label="Información del perfil">
+        <div class="profile-id-row">
+          <button type="button" id="btn-copy-handle" class="handle-btn" title="Copiar usuario">
+            <span id="profile-handle">@javier456</span>
+            <svg class="handle-copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+          </button>
+
+          <div class="profile-top-actions">
+            <button type="button" id="btn-open-edit" class="btn-edit-compact">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              <span>Editar</span>
+            </button>
+            <button type="button" id="btn-share-profile" class="btn-icon-compact" aria-label="Compartir perfil">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+                <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Avatar + Contadores -->
+        <div class="profile-main-row">
+          <button type="button" id="btn-change-avatar" class="avatar-trigger" aria-label="Cambiar foto de perfil">
+            <span id="profile-avatar-circle" class="avatar-circle">JC</span>
+            <span class="avatar-cam-badge" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
+          </button>
+
+          <div class="profile-counters tabular">
+            <button type="button" id="btn-count-workouts" class="counter-btn">
+              <span id="count-workouts-num" class="counter-num">48</span>
+              <span class="counter-label">Entrenos</span>
+            </button>
+            <button type="button" id="btn-count-followers" class="counter-btn">
+              <span id="count-followers-num" class="counter-num">124</span>
+              <span class="counter-label">Seguidores</span>
+            </button>
+            <button type="button" id="btn-count-following" class="counter-btn">
+              <span id="count-following-num" class="counter-num">86</span>
+              <span class="counter-label">Siguiendo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nombre, bio y plan activo -->
+        <div class="profile-bio-block">
+          <h1 id="profile-fullname" class="profile-fullname">Javier Calvo</h1>
+          <p id="profile-bio" class="profile-bio-text">Fuerza e hipertrofia · 5 días/sem · En busca de nuevos PRs</p>
+          <span class="active-plan-pill">
+            <span class="plan-dot" aria-hidden="true"></span>
+            <span>Plan: Hipertrofia PPL + Torso</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- 4. SELECTOR DE LAS 2 ZONAS (MANCUERNA / ESTADÍSTICAS) -->
+      <div class="profile-tabs-wrap">
+        <div class="profile-tabs" role="tablist" aria-label="Secciones del perfil">
+          <button type="button" id="tab-btn-workouts" class="profile-tab-btn is-active" role="tab" aria-selected="true" aria-controls="zone-workouts">
+            <!-- Icono Mancuerna -->
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6.5 6.5v11" />
+              <path d="M17.5 6.5v11" />
+              <path d="M3.5 9v6" />
+              <path d="M20.5 9v6" />
+              <path d="M6.5 12h11" />
+            </svg>
+            <span>Entrenos</span>
+          </button>
+
+          <button type="button" id="tab-btn-stats" class="profile-tab-btn" role="tab" aria-selected="false" aria-controls="zone-stats">
+            <!-- Icono Estadísticas -->
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="M7 15v2" />
+              <path d="M11 11v6" />
+              <path d="M15 13v4" />
+              <path d="M19 7v10" />
+            </svg>
+            <span>Estadísticas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ZONA 1: CUADRÍCULA DE ENTRENOS REALIZADOS (3 POR FILA) -->
+      <section id="zone-workouts" class="workouts-grid-wrap" role="tabpanel" aria-labelledby="tab-btn-workouts">
+        <div id="workouts-grid" class="workouts-grid-3"></div>
+      </section>
+
+      <!-- ZONA 2: ESTADÍSTICAS (MAPA DE ACTIVIDAD ESTILO GITHUB) -->
+      <section id="zone-stats" class="stats-wrap is-hidden" role="tabpanel" aria-labelledby="tab-btn-stats">
+        <!-- Hero Card oscura con Heatmap GitHub -->
+        <div class="heatmap-hero-card">
+          <div class="heatmap-head">
+            <h2 class="heatmap-title">Constancia de entreno</h2>
+            <div class="range-pills" role="group" aria-label="Rango temporal">
+              <button type="button" class="range-btn" data-hm-range="3M">3M</button>
+              <button type="button" class="range-btn is-active" data-hm-range="6M">6M</button>
+              <button type="button" class="range-btn" data-hm-range="1Y">Año</button>
+            </div>
+          </div>
+
+          <div class="heatmap-layout">
+            <div class="heatmap-day-labels" aria-hidden="true">
+              <span class="heatmap-day-lbl">L</span>
+              <span class="heatmap-day-lbl"></span>
+              <span class="heatmap-day-lbl">X</span>
+              <span class="heatmap-day-lbl"></span>
+              <span class="heatmap-day-lbl">V</span>
+              <span class="heatmap-day-lbl"></span>
+              <span class="heatmap-day-lbl"></span>
+            </div>
+
+            <div id="heatmap-scroll" class="heatmap-scroll">
+              <div id="heatmap-months" class="heatmap-months-row"></div>
+              <div id="heatmap-grid" class="heatmap-grid"></div>
+            </div>
+          </div>
+
+          <div class="heatmap-legend-row">
+            <span id="heatmap-total-text" class="heatmap-total-text tabular">48 entrenos en 6 meses</span>
+            <div class="heatmap-legend" aria-label="Escala de intensidad">
+              <span>Menos</span>
+              <span class="legend-sq" style="background: var(--hm-0);"></span>
+              <span class="legend-sq" style="background: var(--hm-1);"></span>
+              <span class="legend-sq" style="background: var(--hm-2);"></span>
+              <span class="legend-sq" style="background: var(--hm-3);"></span>
+              <span class="legend-sq" style="background: var(--hm-4);"></span>
+              <span>Más</span>
+            </div>
+          </div>
+
+          <!-- Tarjeta de inspección del día seleccionado -->
+          <div id="heatmap-inspector" class="inspector-card"></div>
+        </div>
+
+        <!-- 3 tarjetas compactas de resumen -->
+        <div class="summary-kpi-grid tabular">
+          <div class="kpi-card">
+            <span class="kpi-val">4<span class="kpi-unit">días</span></span>
+            <span class="kpi-label">Racha actual</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val">12<span class="kpi-unit">días</span></span>
+            <span class="kpi-label">Mejor racha</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val">18<span class="kpi-unit">días</span></span>
+            <span class="kpi-label">Este mes</span>
+          </div>
+        </div>
+
+        <!-- Bloque minimalista: Sesiones por mes -->
+        <div class="monthly-card">
+          <div class="monthly-head">
+            <h3 class="monthly-title">Sesiones por mes</h3>
+            <span class="monthly-sub">Últimos 6 meses</span>
+          </div>
+          <div id="monthly-bars" class="monthly-bars-grid tabular"></div>
+        </div>
+      </section>
+
+      <!-- 5. BARRA DE NAVEGACIÓN INFERIOR (5 DESTINOS GYM — PERFIL ACTIVA) -->
+      <nav class="bottom-tabbar" aria-label="Navegación principal del módulo Gym">
+        <div class="tabbar-grid-5">
+          <button type="button" class="tab-btn" data-gym-tab="Plan">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M8 3v4" /><path d="M16 3v4" />
+                <path d="M3 10h18" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </span>
+            <span class="tab-label">Plan</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Explorar">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <span class="tab-label">Explorar</span>
+          </button>
+
+          <button type="button" class="tab-btn is-quick-new" data-gym-tab="Libre">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="tab-label">Libre</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Biblioteca">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                <path d="M9 7h6" /><path d="M9 11h4" />
+              </svg>
+            </span>
+            <span class="tab-label">Biblioteca</span>
+          </button>
+
+          <button type="button" class="tab-btn is-active" data-gym-tab="Perfil" aria-current="page">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: DETALLE DEL ENTRENO REALIZADO (PANTALLA COMPLETA)         -->
+    <!-- ===================================================================== -->
+    <div id="screen-workout-detail" class="screen-view is-hidden" aria-label="Detalle del entreno realizado">
+      <header class="module-header">
+        <button type="button" id="btn-wd-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <main class="subview-pad">
+        <section id="wd-hero" class="workout-detail-hero"></section>
+
+        <div>
+          <h3 style="margin: 0 0 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.25px;">Ejercicios realizados</h3>
+          <div id="wd-exercises-list" class="exercise-log-list"></div>
+        </div>
+
+        <div style="margin-top: auto; padding-top: 8px;">
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 3: SEGUIDORES / SIGUIENDO (PANTALLA COMPLETA)                -->
+    <!-- ===================================================================== -->
+    <div id="screen-social" class="screen-view is-hidden" aria-label="Seguidores y siguiendo">
+      <header class="module-header">
+        <button type="button" id="btn-social-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Perfil</span>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <main class="subview-pad">
+        <div class="social-tabs" role="tablist">
+          <button type="button" id="social-tab-followers" class="social-tab-btn is-active" role="tab">Seguidores (124)</button>
+          <button type="button" id="social-tab-following" class="social-tab-btn" role="tab">Siguiendo (86)</button>
+        </div>
+
+        <div id="social-athlete-list" class="athlete-list"></div>
+
+        <div style="margin-top: auto; padding-top: 8px;">
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </main>
+    </div>
+
+  </article>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: CAMBIAR FOTO DE PERFIL (SUBIDA REAL + 5 PRESETS IRON)          -->
+  <!-- ======================================================================= -->
+  <div id="modal-avatar" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-avatar-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-avatar-title" class="modal-title">Foto de perfil</h3>
+          <span class="modal-sub">Sube una imagen o elige un estilo IRON</span>
+        </div>
+        <button type="button" id="btn-close-avatar" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Input oculto para subir foto real desde dispositivo -->
+      <input type="file" id="avatar-file-input" accept="image/*" class="is-hidden" />
+      <label for="avatar-file-input" class="upload-photo-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>Subir foto del dispositivo</span>
+      </label>
+
+      <p class="presets-label">Avatares rápidos IRON</p>
+      <div id="avatar-presets-grid" class="avatar-presets-grid"></div>
+
+      <button type="button" id="btn-reset-avatar" class="btn-reset-subtle">Restablecer avatar inicial</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: EDITAR PERFIL (NOMBRE, @USER, BIO)                             -->
+  <!-- ======================================================================= -->
+  <div id="modal-edit-profile" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-edit-title" class="modal-title">Editar perfil</h3>
+          <span class="modal-sub">Actualiza tu identidad pública en Gym</span>
+        </div>
+        <button type="button" id="btn-close-edit" class="modal-close-btn" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-box">
+        <div>
+          <label for="edit-fullname" class="field-label">Nombre completo</label>
+          <input type="text" id="edit-fullname" class="field-input" maxlength="36" placeholder="Javier Calvo" />
+        </div>
+
+        <div>
+          <label for="edit-handle" class="field-label">Usuario (solo a-z, 0-9, _ y .)</label>
+          <div class="handle-input-wrap">
+            <span class="handle-at-prefix">@</span>
+            <input type="text" id="edit-handle" class="field-input" maxlength="24" placeholder="javier456" autocomplete="off" autocapitalize="none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-bio" class="field-label">Bio deportiva</label>
+          <textarea id="edit-bio" class="field-textarea" maxlength="110" placeholder="Cuéntanos tu objetivo o rutina..."></textarea>
+        </div>
+      </div>
+
+      <p id="edit-profile-error" class="form-error"></p>
+
+      <button type="button" id="btn-save-profile" class="cta-lime-btn" style="margin-top: 14px;">
+        <span>Guardar cambios</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast flotante -->
+  <div id="toast-el" class="toast-fixed" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-msg">Actualizado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA EN JAVASCRIPT PURO                                   -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronGymProfile() {
+      try {
+        const MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        const DAYS_FULL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+        // Fecha de referencia: lunes 30 de noviembre de 2026
+        const TODAY = new Date(2026, 10, 30);
+
+        // =====================================================================
+        // 1. AVATARES PREDEFINIDOS IRON
+        // =====================================================================
+        const AVATAR_PRESETS = [
+          { id: 'initials-dark', bg: '#141B17', fg: '#D2F85E', type: 'initials' },
+          { id: 'initials-lime', bg: '#D2F85E', fg: '#141B17', type: 'initials' },
+          { id: 'dumbbell',      bg: '#141B17', fg: '#D2F85E', type: 'dumbbell' },
+          { id: 'athlete',       bg: '#EFF2E6', fg: '#5D7A28', type: 'athlete' },
+          { id: 'bolt',          bg: '#F2EFF9', fg: '#5C469C', type: 'bolt' },
+        ];
+
+        // =====================================================================
+        // 2. 12 ENTRENAMIENTOS REALIZADOS (CUADRÍCULA 3×4)
+        // =====================================================================
+        const WORKOUTS_LOG = [
+          {
+            id: 'w-1', dateISO: '2026-11-28', shortDate: '28 nov', fullDate: 'Sábado, 28 nov 2026',
+            title: 'Empuje', fullTitle: 'Tren superior · Empuje', muscles: 'Pecho · Tríc.',
+            duration: 55, sets: 18, volume: 11420, isPR: true, intensity: 4,
+            exercises: [
+              { name: 'Press banca plano', sets: 4, best: '85 kg × 8', detail: '4 series · PR' },
+              { name: 'Press inclinado mancuernas', sets: 4, best: '30 kg × 10', detail: '4 series' },
+              { name: 'Elevaciones laterales', sets: 4, best: '14 kg × 14', detail: '4 series' },
+              { name: 'Fondos en paralelas', sets: 3, best: '+15 kg × 10', detail: '3 series' },
+              { name: 'Extensión tríceps polea', sets: 3, best: '27,5 kg × 12', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-2', dateISO: '2026-11-27', shortDate: '27 nov', fullDate: 'Viernes, 27 nov 2026',
+            title: 'Pierna', fullTitle: 'Tren inferior · Pierna', muscles: 'Cuád. · Glút.',
+            duration: 62, sets: 17, volume: 14850, isPR: false, intensity: 3,
+            exercises: [
+              { name: 'Sentadilla trasera', sets: 4, best: '110 kg × 6', detail: '4 series' },
+              { name: 'Prensa inclinada', sets: 4, best: '180 kg × 10', detail: '4 series' },
+              { name: 'Peso muerto rumano', sets: 3, best: '95 kg × 8', detail: '3 series' },
+              { name: 'Curl femoral sentado', sets: 3, best: '55 kg × 12', detail: '3 series' },
+              { name: 'Gemelo de pie', sets: 3, best: '70 kg × 15', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-3', dateISO: '2026-11-25', shortDate: '25 nov', fullDate: 'Miércoles, 25 nov 2026',
+            title: 'Tirón', fullTitle: 'Tren superior · Tirón', muscles: 'Espalda · Bíc.',
+            duration: 50, sets: 16, volume: 9640, isPR: false, intensity: 3,
+            exercises: [
+              { name: 'Dominadas lastradas', sets: 4, best: '+10 kg × 8', detail: '4 series' },
+              { name: 'Remo con barra', sets: 4, best: '75 kg × 8', detail: '4 series' },
+              { name: 'Jalón al pecho neutro', sets: 3, best: '65 kg × 10', detail: '3 series' },
+              { name: 'Facepull en polea', sets: 2, best: '25 kg × 15', detail: '2 series' },
+              { name: 'Curl bíceps barra Z', sets: 3, best: '32,5 kg × 10', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-4', dateISO: '2026-11-23', shortDate: '23 nov', fullDate: 'Lunes, 23 nov 2026',
+            title: 'Torso', fullTitle: 'Torso completo', muscles: 'Pecho · Esp.',
+            duration: 58, sets: 19, volume: 12100, isPR: true, intensity: 4,
+            exercises: [
+              { name: 'Press militar de pie', sets: 4, best: '57,5 kg × 6', detail: '4 series · PR' },
+              { name: 'Remo en máquina Hammer', sets: 4, best: '80 kg × 10', detail: '4 series' },
+              { name: 'Aperturas inclinadas', sets: 4, best: '18 kg × 12', detail: '4 series' },
+              { name: 'Jalón unilateral', sets: 4, best: '35 kg × 12', detail: '4 series' },
+              { name: 'Plancha con lastre', sets: 3, best: '20 kg × 60s', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-5', dateISO: '2026-11-21', shortDate: '21 nov', fullDate: 'Sábado, 21 nov 2026',
+            title: 'Fuerza', fullTitle: 'Tren inferior · Fuerza', muscles: 'Sent. · Fem.',
+            duration: 54, sets: 15, volume: 13200, isPR: false, intensity: 3,
+            exercises: [
+              { name: 'Sentadilla pausa', sets: 4, best: '100 kg × 5', detail: '4 series' },
+              { name: 'Hip thrust con barra', sets: 4, best: '130 kg × 8', detail: '4 series' },
+              { name: 'Zancadas búlgaras', sets: 3, best: '22 kg × 10', detail: '3 series' },
+              { name: 'Extensión cuádriceps', sets: 4, best: '65 kg × 12', detail: '4 series' },
+            ],
+          },
+          {
+            id: 'w-6', dateISO: '2026-11-19', shortDate: '19 nov', fullDate: 'Jueves, 19 nov 2026',
+            title: 'Brazos', fullTitle: 'Express Brazos y Core', muscles: 'Bíc. · Tríc.',
+            duration: 38, sets: 14, volume: 6150, isPR: false, intensity: 2,
+            exercises: [
+              { name: 'Curl inclinado mancuernas', sets: 4, best: '14 kg × 12', detail: '4 series' },
+              { name: 'Press francés barra Z', sets: 4, best: '30 kg × 10', detail: '4 series' },
+              { name: 'Curl martillo', sets: 3, best: '16 kg × 12', detail: '3 series' },
+              { name: 'Crunch en polea alta', sets: 3, best: '35 kg × 15', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-7', dateISO: '2026-11-17', shortDate: '17 nov', fullDate: 'Martes, 17 nov 2026',
+            title: 'Empuje', fullTitle: 'Tren superior · Empuje', muscles: 'Pecho · Homb.',
+            duration: 52, sets: 17, volume: 10890, isPR: false, intensity: 3,
+            exercises: [
+              { name: 'Press banca plano', sets: 4, best: '82,5 kg × 8', detail: '4 series' },
+              { name: 'Press hombro máquina', sets: 4, best: '55 kg × 10', detail: '4 series' },
+              { name: 'Cruce de poleas', sets: 3, best: '15 kg × 14', detail: '3 series' },
+              { name: 'Extensión sobre cabeza', sets: 3, best: '25 kg × 12', detail: '3 series' },
+              { name: 'Elevaciones laterales', sets: 3, best: '12 kg × 15', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-8', dateISO: '2026-11-14', shortDate: '14 nov', fullDate: 'Sábado, 14 nov 2026',
+            title: 'Pierna', fullTitle: 'Tren inferior · Pierna', muscles: 'Cuád. · Fem.',
+            duration: 60, sets: 16, volume: 15400, isPR: true, intensity: 4,
+            exercises: [
+              { name: 'Peso muerto convencional', sets: 4, best: '140 kg × 5', detail: '4 series · PR' },
+              { name: 'Prensa 45°', sets: 4, best: '185 kg × 10', detail: '4 series' },
+              { name: 'Curl femoral tumbado', sets: 4, best: '50 kg × 12', detail: '4 series' },
+              { name: 'Gemelo sentado', sets: 4, best: '50 kg × 15', detail: '4 series' },
+            ],
+          },
+          {
+            id: 'w-9', dateISO: '2026-11-12', shortDate: '12 nov', fullDate: 'Jueves, 12 nov 2026',
+            title: 'Full Body', fullTitle: 'Full Body Express', muscles: 'Cuerpo comp.',
+            duration: 42, sets: 13, volume: 7980, isPR: false, intensity: 2,
+            exercises: [
+              { name: 'Sentadilla goblet', sets: 3, best: '32 kg × 12', detail: '3 series' },
+              { name: 'Press banca mancuernas', sets: 4, best: '28 kg × 10', detail: '4 series' },
+              { name: 'Remo en polea baja', sets: 3, best: '60 kg × 12', detail: '3 series' },
+              { name: 'Elevaciones laterales', sets: 3, best: '12 kg × 15', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-10', dateISO: '2026-11-09', shortDate: '9 nov', fullDate: 'Lunes, 9 nov 2026',
+            title: 'Tirón', fullTitle: 'Tren superior · Tirón', muscles: 'Espalda · Bíc.',
+            duration: 48, sets: 16, volume: 9200, isPR: false, intensity: 2,
+            exercises: [
+              { name: 'Dominadas pronas', sets: 4, best: 'PC × 10', detail: '4 series' },
+              { name: 'Remo Gironda', sets: 4, best: '65 kg × 10', detail: '4 series' },
+              { name: 'Pull-over en polea', sets: 4, best: '25 kg × 14', detail: '4 series' },
+              { name: 'Curl concentrado', sets: 4, best: '14 kg × 12', detail: '4 series' },
+            ],
+          },
+          {
+            id: 'w-11', dateISO: '2026-11-05', shortDate: '5 nov', fullDate: 'Jueves, 5 nov 2026',
+            title: 'Torso', fullTitle: 'Torso completo', muscles: 'Pecho · Homb.',
+            duration: 56, sets: 18, volume: 11340, isPR: false, intensity: 3,
+            exercises: [
+              { name: 'Press banca inclinado', sets: 4, best: '70 kg × 8', detail: '4 series' },
+              { name: 'Remo con mancuerna', sets: 4, best: '32 kg × 10', detail: '4 series' },
+              { name: 'Press Arnold', sets: 4, best: '18 kg × 10', detail: '4 series' },
+              { name: 'Jalón agarre cerrado', sets: 3, best: '62,5 kg × 12', detail: '3 series' },
+              { name: 'Rueda abdominal', sets: 3, best: '3 × 15', detail: '3 series' },
+            ],
+          },
+          {
+            id: 'w-12', dateISO: '2026-10-30', shortDate: '30 oct', fullDate: 'Viernes, 30 oct 2026',
+            title: 'Empuje', fullTitle: 'Tren superior · Empuje', muscles: 'Pecho · Tríc.',
+            duration: 51, sets: 16, volume: 10250, isPR: false, intensity: 2,
+            exercises: [
+              { name: 'Press banca plano', sets: 4, best: '80 kg × 8', detail: '4 series' },
+              { name: 'Press inclinado máquina', sets: 4, best: '65 kg × 10', detail: '4 series' },
+              { name: 'Pájaros en máquina', sets: 4, best: '45 kg × 14', detail: '4 series' },
+              { name: 'Tríceps cuerda', sets: 4, best: '25 kg × 12', detail: '4 series' },
+            ],
+          },
+        ];
+
+        // =====================================================================
+        // 3. ATLETAS PARA SEGUIDORES / SIGUIENDO
+        // =====================================================================
+        const SOCIAL_ATHLETES = {
+          followers: [
+            { id: 'a1', name: 'Elena Morales', handle: '@elena456', initials: 'EM', style: '', following: true },
+            { id: 'a2', name: 'Marcos Ruiz', handle: '@marcos_lift', initials: 'MR', style: 'is-olive', following: true },
+            { id: 'a3', name: 'Lucía Fernández', handle: '@luciafit', initials: 'LF', style: 'is-lav', following: false },
+            { id: 'a4', name: 'Diego Navarro', handle: '@diegonav', initials: 'DN', style: '', following: true },
+            { id: 'a5', name: 'Sara Gómez', handle: '@sarag_gym', initials: 'SG', style: 'is-olive', following: false },
+          ],
+          following: [
+            { id: 'a1', name: 'Elena Morales', handle: '@elena456', initials: 'EM', style: '', following: true },
+            { id: 'a2', name: 'Marcos Ruiz', handle: '@marcos_lift', initials: 'MR', style: 'is-olive', following: true },
+            { id: 'a4', name: 'Diego Navarro', handle: '@diegonav', initials: 'DN', style: '', following: true },
+            { id: 'a6', name: 'Pablo Torres', handle: '@pablotorres', initials: 'PT', style: 'is-lav', following: true },
+            { id: 'a7', name: 'Andrea Vidal', handle: '@andreavidal', initials: 'AV', style: 'is-olive', following: true },
+          ],
+        };
+
+        // =====================================================================
+        // 4. ESTADO CENTRAL DE LA APLICACIÓN
+        // =====================================================================
+        const state = {
+          activeScreen: 'profile', // 'profile' | 'workout-detail' | 'social'
+          activeProfileTab: 'workouts', // 'workouts' | 'stats'
+          socialTab: 'followers',
+          heatmapRange: '6M', // '3M' | '6M' | '1Y'
+          selectedDateISO: '2026-11-28',
+          profile: {
+            fullName: 'Javier Calvo',
+            handle: 'javier456',
+            bio: 'Fuerza e hipertrofia · 5 días/sem · En busca de nuevos PRs',
+            avatarMode: 'preset', // 'preset' | 'image'
+            avatarPresetId: 'initials-dark',
+            avatarImageData: null,
+            followersCount: 124,
+            followingCount: 86,
+          },
+        };
+
+        let toastTimer = null;
+
+        // =====================================================================
+        // 5. UTILIDADES
+        // =====================================================================
+        function showToast(message) {
+          const el = document.getElementById('toast-el');
+          const msg = document.getElementById('toast-msg');
+          if (!el || !msg) return;
+          clearTimeout(toastTimer);
+          msg.textContent = message;
+          el.classList.add('is-visible');
+          toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2300);
+        }
+
+        function copyTextFallback(text) {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand('copy');
+          } catch (e) {
+            // Fallback silencioso
+          }
+          document.body.removeChild(temp);
+        }
+
+        function getInitials(name) {
+          const parts = name.trim().split(/\s+/).filter(Boolean);
+          if (!parts.length) return 'IR';
+          if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+
+        function toISODate(date) {
+          const y = date.getFullYear();
+          const m = String(date.getMonth() + 1).padStart(2, '0');
+          const d = String(date.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+
+        function formatFullDateES(date) {
+          const dayName = DAYS_FULL[date.getDay()];
+          return `${dayName}, ${date.getDate()} ${MONTHS_SHORT[date.getMonth()].toLowerCase()} ${date.getFullYear()}`;
+        }
+
+        function switchScreen(screenName) {
+          state.activeScreen = screenName;
+          document.getElementById('screen-profile').classList.toggle('is-hidden', screenName !== 'profile');
+          document.getElementById('screen-workout-detail').classList.toggle('is-hidden', screenName !== 'workout-detail');
+          document.getElementById('screen-social').classList.toggle('is-hidden', screenName !== 'social');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setModalOpen(id, open) {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('is-open', open);
+        }
+
+        // =====================================================================
+        // 6. GENERADOR DE HISTORIAL DETERMINISTA PARA EL MAPA ESTILO GITHUB
+        // =====================================================================
+        const activityMap = {};
+
+        // Primero volcamos los 12 entrenamientos reales con enlace directo al detalle
+        WORKOUTS_LOG.forEach((w) => {
+          activityMap[w.dateISO] = {
+            level: w.intensity,
+            workoutId: w.id,
+            title: w.fullTitle,
+            duration: w.duration,
+            volume: w.volume,
+            isPR: w.isPR,
+          };
+        });
+
+        // Rellenamos el último año con un patrón realista de entrenamiento (~4-5 días/sem)
+        (function seedYearlyActivity() {
+          const titles = [
+            'Tren superior · Empuje',
+            'Tren inferior · Pierna',
+            'Tren superior · Tirón',
+            'Torso completo',
+            'Tren inferior · Fuerza',
+            'Express Brazos y Core',
+          ];
+
+          for (let offset = 1; offset <= 370; offset++) {
+            const d = new Date(TODAY);
+            d.setDate(TODAY.getDate() - offset);
+            const iso = toISODate(d);
+            if (activityMap[iso]) continue;
+
+            const dow = d.getDay(); // 0=Dom, 1=Lun...
+            const seed = (d.getDate() * 17 + (d.getMonth() + 1) * 31 + offset * 7) % 100;
+
+            // Días habituales: L, M, J, V, S
+            const usualDay = dow === 1 || dow === 2 || dow === 4 || dow === 5 || dow === 6;
+            const trained = usualDay ? seed < 74 : seed < 18;
+
+            if (trained) {
+              const level = seed < 14 ? 4 : seed < 38 ? 3 : seed < 64 ? 2 : 1;
+              const title = titles[(d.getDate() + d.getMonth()) % titles.length];
+              const duration = 35 + level * 7;
+              const volume = 6500 + level * 2100 + (seed * 18);
+              activityMap[iso] = {
+                level,
+                workoutId: null,
+                title,
+                duration,
+                volume,
+                isPR: level === 4,
+              };
+            }
+          }
+        })();
+
+        // =====================================================================
+        // 7. RENDERIZADO DE CABECERA Y AVATAR
+        // =====================================================================
+        function getPresetInnerHtml(preset, initials) {
+          if (preset.type === 'dumbbell') {
+            return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg>`;
+          }
+          if (preset.type === 'athlete') {
+            return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>`;
+          }
+          if (preset.type === 'bolt') {
+            return `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+          }
+          return initials;
+        }
+
+        function renderProfileHeader() {
+          const p = state.profile;
+          document.getElementById('profile-handle').textContent = `@${p.handle}`;
+          document.getElementById('profile-fullname').textContent = p.fullName;
+          document.getElementById('profile-bio').textContent = p.bio;
+          document.getElementById('count-followers-num').textContent = String(p.followersCount);
+          document.getElementById('count-following-num').textContent = String(p.followingCount);
+
+          const circle = document.getElementById('profile-avatar-circle');
+          if (p.avatarMode === 'image' && p.avatarImageData) {
+            circle.style.backgroundColor = '#141B17';
+            circle.innerHTML = `<img src="${p.avatarImageData}" alt="Foto de perfil de ${p.fullName}" />`;
+          } else {
+            const preset = AVATAR_PRESETS.find((x) => x.id === p.avatarPresetId) || AVATAR_PRESETS[0];
+            circle.style.backgroundColor = preset.bg;
+            circle.style.color = preset.fg;
+            circle.innerHTML = getPresetInnerHtml(preset, getInitials(p.fullName));
+          }
+        }
+
+        function renderAvatarPresetsModal() {
+          const grid = document.getElementById('avatar-presets-grid');
+          const initials = getInitials(state.profile.fullName);
+          grid.innerHTML = '';
+
+          AVATAR_PRESETS.forEach((preset) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isSel = state.profile.avatarMode === 'preset' && state.profile.avatarPresetId === preset.id;
+            btn.className = `preset-avatar-btn${isSel ? ' is-selected' : ''}`;
+            btn.style.backgroundColor = preset.bg;
+            btn.style.color = preset.fg;
+            btn.innerHTML = getPresetInnerHtml(preset, initials);
+
+            btn.addEventListener('click', () => {
+              state.profile.avatarMode = 'preset';
+              state.profile.avatarPresetId = preset.id;
+              renderProfileHeader();
+              setModalOpen('modal-avatar', false);
+              showToast('Foto de perfil actualizada');
+            });
+
+            grid.appendChild(btn);
+          });
+        }
+
+        // =====================================================================
+        // 8. ZONA 1 — CUADRÍCULA DE ENTRENOS (3 POR FILA)
+        // =====================================================================
+        function renderWorkoutsGrid() {
+          const grid = document.getElementById('workouts-grid');
+          grid.innerHTML = '';
+
+          WORKOUTS_LOG.forEach((w) => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = `grid-workout-tile ${w.isPR ? 'is-pr' : 'is-normal'}`;
+
+            tile.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-date tabular">${w.shortDate}</span>
+                ${w.isPR ? '<span class="tile-pr-badge">PR</span>' : ''}
+              </div>
+              <div class="tile-center">
+                <h3 class="tile-title">${w.title}</h3>
+                <p class="tile-muscles">${w.muscles}</p>
+              </div>
+              <div class="tile-footer tabular">${w.duration}m · ${w.sets}s</div>
+            `;
+
+            tile.addEventListener('click', () => openWorkoutDetail(w.id));
+            grid.appendChild(tile);
+          });
+        }
+
+        function openWorkoutDetail(workoutId) {
+          const w = WORKOUTS_LOG.find((x) => x.id === workoutId);
+          if (!w) return;
+
+          document.getElementById('wd-hero').innerHTML = `
+            <div class="wd-hero-top">
+              <span class="wd-date-pill">${w.fullDate}</span>
+              ${w.isPR ? '<span class="wd-pr-pill">NUEVO PR</span>' : ''}
+            </div>
+            <h2 class="wd-title">${w.fullTitle}</h2>
+            <p class="wd-sub">${w.muscles}</p>
+
+            <div class="wd-stats-grid tabular">
+              <div class="wd-stat-box">
+                <span class="wd-stat-lbl">Duración</span>
+                <span class="wd-stat-val">${w.duration} min</span>
+              </div>
+              <div class="wd-stat-box">
+                <span class="wd-stat-lbl">Volumen</span>
+                <span class="wd-stat-val">${w.volume.toLocaleString('es-ES')} kg</span>
+              </div>
+              <div class="wd-stat-box">
+                <span class="wd-stat-lbl">Series</span>
+                <span class="wd-stat-val">${w.sets} series</span>
+              </div>
+            </div>
+          `;
+
+          const list = document.getElementById('wd-exercises-list');
+          list.innerHTML = w.exercises.map((ex, idx) => `
+            <div class="exercise-log-card">
+              <div class="ex-log-left">
+                <span class="ex-log-num tabular">${idx + 1}</span>
+                <div style="min-width:0;">
+                  <h4 class="ex-log-name">${ex.name}</h4>
+                  <p class="ex-log-meta">${ex.detail}</p>
+                </div>
+              </div>
+              <span class="ex-log-best tabular">${ex.best}</span>
+            </div>
+          `).join('');
+
+          switchScreen('workout-detail');
+        }
+
+        // =====================================================================
+        // 9. ZONA 2 — ESTADÍSTICAS (HEATMAP ESTILO GITHUB + BARRAS MENSUALES)
+        // =====================================================================
+        function renderHeatmap() {
+          const weeksMap = { '3M': 14, '6M': 24, '1Y': 52 };
+          const rangeLabels = { '3M': '3 meses', '6M': '6 meses', '1Y': 'el último año' };
+          const numWeeks = weeksMap[state.heatmapRange] || 24;
+
+          // Encontramos el lunes de la semana actual (30 nov 2026 es lunes)
+          const todayDow = (TODAY.getDay() + 6) % 7; // 0=Lun .. 6=Dom
+          const currentWeekMonday = new Date(TODAY);
+          currentWeekMonday.setDate(TODAY.getDate() - todayDow);
+
+          const startMonday = new Date(currentWeekMonday);
+          startMonday.setDate(currentWeekMonday.getDate() - (numWeeks - 1) * 7);
+
+          const monthsRow = document.getElementById('heatmap-months');
+          const gridEl = document.getElementById('heatmap-grid');
+          monthsRow.innerHTML = '';
+          gridEl.innerHTML = '';
+
+          let totalTrained = 0;
+          let lastMonth = -1;
+
+          for (let w = 0; w < numWeeks; w++) {
+            const weekStart = new Date(startMonday);
+            weekStart.setDate(startMonday.getDate() + w * 7);
+
+            // Etiqueta de mes encima de la primera columna donde aparece
+            const mLbl = document.createElement('span');
+            mLbl.className = 'heatmap-month-lbl';
+            if (weekStart.getMonth() !== lastMonth) {
+              mLbl.textContent = MONTHS_SHORT[weekStart.getMonth()];
+              lastMonth = weekStart.getMonth();
+            }
+            monthsRow.appendChild(mLbl);
+
+            // 7 días de esa semana (Lunes a Domingo)
+            for (let d = 0; d < 7; d++) {
+              const cellDate = new Date(weekStart);
+              cellDate.setDate(weekStart.getDate() + d);
+              const iso = toISODate(cellDate);
+              const isFuture = cellDate > TODAY;
+              const act = !isFuture ? activityMap[iso] : null;
+              const lvl = act ? act.level : 0;
+
+              if (act) totalTrained += 1;
+
+              const cell = document.createElement('button');
+              cell.type = 'button';
+              cell.className = `hm-cell${lvl > 0 ? ` lvl-${lvl}` : ''}${isFuture ? ' is-future' : ''}${iso === state.selectedDateISO ? ' is-selected' : ''}`;
+              cell.dataset.iso = iso;
+              cell.setAttribute('aria-label', `${formatFullDateES(cellDate)}: ${act ? act.title : 'Descanso'}`);
+
+              if (!isFuture) {
+                const selectThis = () => {
+                  state.selectedDateISO = iso;
+                  gridEl.querySelectorAll('.hm-cell.is-selected').forEach((c) => c.classList.remove('is-selected'));
+                  cell.classList.add('is-selected');
+                  renderHeatmapInspector(iso);
+                };
+                cell.addEventListener('click', selectThis);
+                cell.addEventListener('mouseenter', selectThis);
+              }
+
+              gridEl.appendChild(cell);
+            }
+          }
+
+          document.getElementById('heatmap-total-text').textContent =
+            `${totalTrained} entrenos en ${rangeLabels[state.heatmapRange]}`;
+
+          // Posicionar scroll en las semanas más recientes
+          const scrollEl = document.getElementById('heatmap-scroll');
+          requestAnimationFrame(() => {
+            scrollEl.scrollLeft = scrollEl.scrollWidth;
+          });
+
+          renderHeatmapInspector(state.selectedDateISO);
+        }
+
+        function renderHeatmapInspector(iso) {
+          const box = document.getElementById('heatmap-inspector');
+          const [y, m, d] = iso.split('-').map(Number);
+          const dateObj = new Date(y, m - 1, d);
+          const act = activityMap[iso];
+
+          if (!act) {
+            box.innerHTML = `
+              <div class="inspector-info">
+                <span class="inspector-date">${formatFullDateES(dateObj)}</span>
+                <span class="inspector-title">Día de descanso</span>
+                <span class="inspector-meta is-rest">Recuperación activa · Sin sesión registrada</span>
+              </div>
+            `;
+            return;
+          }
+
+          box.innerHTML = `
+            <div class="inspector-info">
+              <span class="inspector-date">${formatFullDateES(dateObj)}</span>
+              <span class="inspector-title">${act.title}${act.isPR ? ' · PR' : ''}</span>
+              <span class="inspector-meta tabular">${act.duration} min · ${act.volume.toLocaleString('es-ES')} kg</span>
+            </div>
+            ${act.workoutId ? `<button type="button" class="inspector-open-btn" data-open-w="${act.workoutId}">Ver sesión →</button>` : ''}
+          `;
+
+          const openBtn = box.querySelector('[data-open-w]');
+          if (openBtn) {
+            openBtn.addEventListener('click', () => openWorkoutDetail(openBtn.getAttribute('data-open-w')));
+          }
+        }
+
+        function renderMonthlyBars() {
+          const data = [
+            { label: 'Jun', count: 14, current: false },
+            { label: 'Jul', count: 16, current: false },
+            { label: 'Ago', count: 12, current: false },
+            { label: 'Sep', count: 17, current: false },
+            { label: 'Oct', count: 19, current: false },
+            { label: 'Nov', count: 18, current: true },
+          ];
+          const max = Math.max(...data.map((d) => d.count));
+          const container = document.getElementById('monthly-bars');
+
+          container.innerHTML = data.map((m) => {
+            const pct = Math.round((m.count / max) * 100);
+            return `
+              <div class="month-bar-col${m.current ? ' is-current' : ''}">
+                <span class="month-bar-num">${m.count}</span>
+                <div class="month-bar-track">
+                  <div class="month-bar-fill" style="height: ${pct}%;"></div>
+                </div>
+                <span class="month-bar-lbl">${m.label}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // =====================================================================
+        // 10. SUBVISTA SEGUIDORES / SIGUIENDO
+        // =====================================================================
+        function openSocialScreen(tab) {
+          state.socialTab = tab;
+          renderSocialScreen();
+          switchScreen('social');
+        }
+
+        function renderSocialScreen() {
+          const fTab = document.getElementById('social-tab-followers');
+          const gTab = document.getElementById('social-tab-following');
+          fTab.textContent = `Seguidores (${state.profile.followersCount})`;
+          gTab.textContent = `Siguiendo (${state.profile.followingCount})`;
+          fTab.classList.toggle('is-active', state.socialTab === 'followers');
+          gTab.classList.toggle('is-active', state.socialTab === 'following');
+
+          const list = document.getElementById('social-athlete-list');
+          const items = SOCIAL_ATHLETES[state.socialTab];
+          list.innerHTML = '';
+
+          items.forEach((athlete) => {
+            const row = document.createElement('div');
+            row.className = 'athlete-row';
+            row.innerHTML = `
+              <div class="athlete-left">
+                <span class="athlete-avatar ${athlete.style}">${athlete.initials}</span>
+                <div class="athlete-info">
+                  <h4 class="athlete-name">${athlete.name}</h4>
+                  <p class="athlete-handle">${athlete.handle}</p>
+                </div>
+              </div>
+              <button type="button" class="follow-btn${athlete.following ? ' is-following' : ''}">
+                ${athlete.following ? 'Siguiendo' : 'Seguir'}
+              </button>
+            `;
+
+            row.querySelector('.follow-btn').addEventListener('click', () => {
+              athlete.following = !athlete.following;
+              state.profile.followingCount += athlete.following ? 1 : -1;
+              renderSocialScreen();
+              renderProfileHeader();
+              showToast(athlete.following ? `Ahora sigues a ${athlete.handle}` : `Dejaste de seguir a ${athlete.handle}`);
+            });
+
+            list.appendChild(row);
+          });
+        }
+
+        // =====================================================================
+        // 11. EVENTOS GLOBALES
+        // =====================================================================
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          showToast('Volviendo al inicio de IRON...');
+        });
+
+        document.getElementById('btn-copy-handle').addEventListener('click', () => {
+          const handleText = `@${state.profile.handle}`;
+          copyTextFallback(handleText);
+          showToast(`Copiado: ${handleText}`);
+        });
+
+        document.getElementById('btn-share-profile').addEventListener('click', () => {
+          const link = `iron.app/@${state.profile.handle}`;
+          copyTextFallback(link);
+          showToast(`Enlace copiado: ${link}`);
+        });
+
+        // Contadores
+        document.getElementById('btn-count-workouts').addEventListener('click', () => setProfileTab('workouts'));
+        document.getElementById('btn-count-followers').addEventListener('click', () => openSocialScreen('followers'));
+        document.getElementById('btn-count-following').addEventListener('click', () => openSocialScreen('following'));
+
+        // Pestañas 2 zonas (Mancuerna / Estadísticas)
+        function setProfileTab(tab) {
+          state.activeProfileTab = tab;
+          const isWorkouts = tab === 'workouts';
+          document.getElementById('tab-btn-workouts').classList.toggle('is-active', isWorkouts);
+          document.getElementById('tab-btn-stats').classList.toggle('is-active', !isWorkouts);
+          document.getElementById('tab-btn-workouts').setAttribute('aria-selected', String(isWorkouts));
+          document.getElementById('tab-btn-stats').setAttribute('aria-selected', String(!isWorkouts));
+          document.getElementById('zone-workouts').classList.toggle('is-hidden', !isWorkouts);
+          document.getElementById('zone-stats').classList.toggle('is-hidden', isWorkouts);
+
+          if (!isWorkouts) {
+            renderHeatmap();
+          }
+        }
+
+        document.getElementById('tab-btn-workouts').addEventListener('click', () => setProfileTab('workouts'));
+        document.getElementById('tab-btn-stats').addEventListener('click', () => setProfileTab('stats'));
+
+        // Rango del mapa GitHub (3M / 6M / Año)
+        document.querySelectorAll('[data-hm-range]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.heatmapRange = btn.getAttribute('data-hm-range');
+            document.querySelectorAll('[data-hm-range]').forEach((b) => {
+              b.classList.toggle('is-active', b.getAttribute('data-hm-range') === state.heatmapRange);
+            });
+            renderHeatmap();
+          });
+        });
+
+        // Subvistas volver
+        document.getElementById('btn-wd-back').addEventListener('click', () => switchScreen('profile'));
+        document.getElementById('btn-social-back').addEventListener('click', () => switchScreen('profile'));
+        document.getElementById('social-tab-followers').addEventListener('click', () => {
+          state.socialTab = 'followers';
+          renderSocialScreen();
+        });
+        document.getElementById('social-tab-following').addEventListener('click', () => {
+          state.socialTab = 'following';
+          renderSocialScreen();
+        });
+
+        // Modal Cambiar Foto de Perfil
+        document.getElementById('btn-change-avatar').addEventListener('click', () => {
+          renderAvatarPresetsModal();
+          setModalOpen('modal-avatar', true);
+        });
+        document.getElementById('btn-close-avatar').addEventListener('click', () => setModalOpen('modal-avatar', false));
+        document.getElementById('modal-avatar').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen('modal-avatar', false);
+        });
+
+        document.getElementById('avatar-file-input').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.profile.avatarMode = 'image';
+            state.profile.avatarImageData = ev.target.result;
+            renderProfileHeader();
+            setModalOpen('modal-avatar', false);
+            showToast('Foto de perfil subida');
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-reset-avatar').addEventListener('click', () => {
+          state.profile.avatarMode = 'preset';
+          state.profile.avatarPresetId = 'initials-dark';
+          state.profile.avatarImageData = null;
+          renderProfileHeader();
+          setModalOpen('modal-avatar', false);
+          showToast('Avatar restablecido');
+        });
+
+        // Modal Editar Perfil
+        document.getElementById('btn-open-edit').addEventListener('click', () => {
+          document.getElementById('edit-fullname').value = state.profile.fullName;
+          document.getElementById('edit-handle').value = state.profile.handle;
+          document.getElementById('edit-bio').value = state.profile.bio;
+          document.getElementById('edit-profile-error').classList.remove('is-visible');
+          setModalOpen('modal-edit-profile', true);
+        });
+        document.getElementById('btn-close-edit').addEventListener('click', () => setModalOpen('modal-edit-profile', false));
+        document.getElementById('modal-edit-profile').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) setModalOpen('modal-edit-profile', false);
+        });
+
+        document.getElementById('edit-handle').addEventListener('input', (e) => {
+          e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '');
+        });
+
+        document.getElementById('btn-save-profile').addEventListener('click', () => {
+          const fullName = document.getElementById('edit-fullname').value.trim();
+          const handle = document.getElementById('edit-handle').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '');
+          const bio = document.getElementById('edit-bio').value.trim();
+          const err = document.getElementById('edit-profile-error');
+
+          if (!fullName) {
+            err.textContent = 'Escribe tu nombre completo.';
+            err.classList.add('is-visible');
+            return;
+          }
+          if (handle.length < 3) {
+            err.textContent = 'El usuario debe tener al menos 3 caracteres.';
+            err.classList.add('is-visible');
+            return;
+          }
+
+          err.classList.remove('is-visible');
+          state.profile.fullName = fullName;
+          state.profile.handle = handle;
+          state.profile.bio = bio || 'Entrenando con IRON';
+          renderProfileHeader();
+          setModalOpen('modal-edit-profile', false);
+          showToast('Perfil actualizado');
+        });
+
+        // Barra inferior de 5 destinos
+        document.querySelectorAll('[data-gym-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-gym-tab');
+            if (tab === 'Perfil') {
+              showToast('Ya estás en tu Perfil');
+            } else {
+              showToast(`Abriendo ${tab}...`);
+            }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            setModalOpen('modal-avatar', false);
+            setModalOpen('modal-edit-profile', false);
+            if (state.activeScreen !== 'profile') switchScreen('profile');
+          }
+        });
+
+        // Render inicial
+        renderProfileHeader();
+        renderWorkoutsGrid();
+        renderMonthlyBars();
+      } catch (err) {
+        console.error('Error al inicializar Perfil social de IRON:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

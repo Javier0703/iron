@@ -1,0 +1,3972 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Tu nutrición</title>
+
+  <!-- Tipografía Inter oficial de IRON -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS DEL SISTEMA DE DISEÑO IRON                                  */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #EAECE7;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --border-card: #ECEEE9;
+      --shadow-card: 0 2px 10px rgba(20, 27, 23, 0.03);
+
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --track-dark: #323D37;
+      --pill-brand: #000000;
+
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E3E8D6;
+      --tint-lavender: #F2EFF9;
+
+      --macro-prote-dot: #8FB533;
+      --macro-prote-bar: #C8EE5B;
+      --macro-carbs: #A78BFA;
+      --macro-fats: #E5A067;
+
+      --water-bg: #EAF1F7;
+      --water-icon-bg: #DCE8F2;
+      --water-filled: #4A82A3;
+      --water-filled-hover: #3F7392;
+      --water-empty: #CBDCE9;
+      --water-muted: #5A7B91;
+      --water-dark: #2D5F7D;
+
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+
+      --danger: #C93B3B;
+      --danger-bg: #FDF1F1;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-water: 22px;
+      --radius-pill: 999px;
+    }
+
+    /* ===================================================================== */
+    /* 2. BASE Y ARTBOARD MÓVIL (390px, ALTURA AUTOMÁTICA SIN SCROLL INTERNO)*/
+    /* ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px 16px 48px;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 844px;
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 1.5px solid rgba(20, 27, 23, 0.14);
+      box-shadow:
+        0 26px 64px -20px rgba(20, 27, 23, 0.24),
+        0 4px 16px rgba(20, 27, 23, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 100%;
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA DE ESTADO iOS                                                */
+    /* ===================================================================== */
+    .status-bar {
+      height: 44px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 4. HEADER DE MÓDULO (← IRON + NUTRICIÓN)                              */
+    /* ===================================================================== */
+    .module-header {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-back-pill {
+      height: 40px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--pill-brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .brand-back-pill:hover { background-color: #1A1A1A; }
+    .brand-back-pill:active { transform: scale(0.96); }
+
+    .module-context-pill {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px #E9ECE4;
+      user-select: none;
+    }
+
+    /* ===================================================================== */
+    /* 5. CABECERA DE PANTALLA Y SELECTOR DE FECHA                           */
+    /* ===================================================================== */
+    .screen-header {
+      padding: 8px 20px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: 27px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--text-primary);
+    }
+
+    .date-pill {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-pill);
+      padding: 6px 8px;
+      box-shadow: var(--shadow-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .date-nav-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .date-nav-btn:hover { background-color: var(--tint-olive); }
+    .date-nav-btn:active { transform: scale(0.9); }
+    .date-nav-btn.is-soft-disabled { opacity: 0.35; }
+
+    .date-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      padding: 0 2px;
+      user-select: none;
+    }
+
+    /* ===================================================================== */
+    /* 6. HERO CARD OSCURA DE CALORÍAS Y MACROS                              */
+    /* ===================================================================== */
+    .hero-card {
+      margin: 0 20px 24px;
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 22px 20px 20px;
+      color: #FFFFFF;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hero-kicker {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-kcal-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .hero-kcal-main {
+      font-size: 42px;
+      line-height: 1.02;
+      font-weight: 800;
+      letter-spacing: -1.1px;
+      color: #FFFFFF;
+    }
+
+    .hero-kcal-target {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+      white-space: nowrap;
+    }
+
+    .hero-remaining-pill {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--surface-hero-sub);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--macro-prote-bar);
+      transition: color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .hero-remaining-pill.is-over {
+      color: var(--macro-fats);
+      background-color: rgba(229, 160, 103, 0.14);
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 94px;
+      height: 94px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-svg { display: block; width: 94px; height: 94px; }
+
+    .ring-arc-fill {
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .ring-pct {
+      font-size: 22px;
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #FFFFFF;
+    }
+
+    .ring-sub {
+      margin-top: 2px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-divider {
+      height: 1px;
+      background-color: rgba(255, 255, 255, 0.09);
+      margin: 18px 0 16px;
+    }
+
+    .hero-macros-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .hero-macro-col { min-width: 0; }
+
+    .hero-macro-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-macro-val {
+      display: block;
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .hero-macro-track {
+      margin-top: 8px;
+      height: 4.5px;
+      width: 100%;
+      background-color: var(--track-dark);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .hero-macro-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fill-prote { background-color: var(--macro-prote-bar); }
+    .fill-carbs { background-color: var(--macro-carbs); }
+    .fill-fats  { background-color: var(--macro-fats); }
+
+    /* ===================================================================== */
+    /* 7. SECCIÓN "TUS COMIDAS" (CHEVRON DESPLEGABLE + EDICIÓN)              */
+    /* ===================================================================== */
+    .meals-section { padding: 0 20px; }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .meals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .meal-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .meal-card:hover { border-color: #DFE3D9; }
+
+    .meal-card.is-expanded {
+      border-color: #D4DACB;
+      box-shadow: 0 6px 20px rgba(20, 27, 23, 0.05);
+    }
+
+    .meal-card-clickzone { cursor: pointer; }
+
+    .meal-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .meal-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .meal-chevron-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .meal-chevron-box svg {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .meal-card.is-expanded .meal-chevron-box {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .meal-card.is-expanded .meal-chevron-box svg {
+      transform: rotate(180deg);
+    }
+
+    .meal-title-group { min-width: 0; }
+
+    .meal-name {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .meal-count-hint {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .meal-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .meal-kcal {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+
+    .meal-kcal-num {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .meal-kcal-unit {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .meal-add-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .meal-add-btn:hover { background-color: var(--accent-lime); }
+    .meal-add-btn:active { transform: scale(0.92); }
+
+    .meal-macros-row {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #F2F4EE;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #454D48;
+    }
+
+    .meal-macro-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .macro-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-prote { background-color: var(--macro-prote-dot); }
+    .dot-carbs { background-color: var(--macro-carbs); }
+    .dot-fats  { background-color: var(--macro-fats); }
+
+    .meal-details-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .meal-card.is-expanded .meal-details-drawer {
+      grid-template-rows: 1fr;
+    }
+
+    .meal-details-inner { overflow: hidden; }
+
+    .meal-items-list {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid #F0F2EC;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .food-item-row {
+      background-color: var(--bg-canvas);
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .food-item-row:hover {
+      background-color: #FFFFFF;
+      border-color: #DCE2D4;
+    }
+
+    .food-item-info { min-width: 0; flex: 1; }
+
+    .food-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .food-item-qty-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-olive);
+      background-color: var(--tint-olive);
+      padding: 1.5px 7px;
+      border-radius: 6px;
+    }
+
+    .food-item-macros {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .food-item-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .food-item-kcal {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+
+    .food-action-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .food-action-icon.is-edit:hover {
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+    }
+
+    .food-action-icon.is-delete:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .empty-drawer-cta {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-olive);
+      background-color: var(--tint-olive);
+      border-radius: 11px;
+      padding: 10px 12px;
+      text-align: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .empty-drawer-cta:hover { background-color: var(--tint-olive-hover); }
+
+    /* ===================================================================== */
+    /* 8. TARJETA DE HIDRATACIÓN (AGUA) — RENOVADA                           */
+    /*    Barra continua + Restar/Sumar + Selector de medidas + Otra         */
+    /* ===================================================================== */
+    .water-card {
+      margin: 18px 20px 24px;
+      background-color: var(--water-bg);
+      border-radius: var(--radius-water);
+      padding: 18px;
+    }
+
+    .water-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .water-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .water-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background-color: var(--water-icon-bg);
+      color: var(--water-filled);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .water-title {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .water-amount-row {
+      margin-top: 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .water-current {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .water-target {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--water-muted);
+    }
+
+    .water-pct-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--water-icon-bg);
+      color: var(--water-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .water-pct-pill.is-goal {
+      background-color: var(--water-filled);
+      color: #FFFFFF;
+    }
+
+    /* Barra continua única de progreso */
+    .water-progress-track {
+      margin-top: 15px;
+      width: 100%;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--water-empty);
+      overflow: hidden;
+    }
+
+    .water-progress-fill {
+      height: 100%;
+      width: 60%;
+      border-radius: var(--radius-pill);
+      background-color: var(--water-filled);
+      transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Botones ergonómicos de RESTAR y SUMAR ml */
+    .water-actions-row {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .water-btn-sub {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.56);
+      border: 1.2px solid rgba(74, 130, 163, 0.28);
+      color: var(--water-dark);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .water-btn-sub:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.85);
+    }
+
+    .water-btn-sub:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .water-btn-sub:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .water-btn-add {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background-color: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(74, 130, 163, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .water-btn-add:hover { background-color: #FAFDFE; }
+    .water-btn-add:active { transform: scale(0.96); }
+
+    /* Selector de medida / tamaño en ml */
+    .water-measure-block {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(74, 130, 163, 0.14);
+    }
+
+    .water-measure-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .water-measure-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--water-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .water-measure-active-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--water-dark);
+    }
+
+    .water-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .water-chip {
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(74, 130, 163, 0.16);
+      color: var(--water-dark);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .water-chip:hover {
+      background-color: #FFFFFF;
+    }
+
+    .water-chip.is-active {
+      background-color: var(--water-filled);
+      border-color: var(--water-filled);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(74, 130, 163, 0.22);
+    }
+
+    /* Desplegable inline para medida personalizada "Otra" */
+    .water-custom-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .water-custom-drawer.is-open {
+      grid-template-rows: 1fr;
+    }
+
+    .water-custom-inner {
+      overflow: hidden;
+    }
+
+    .water-custom-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .water-custom-input-wrap {
+      flex: 1;
+      height: 38px;
+      background-color: #FFFFFF;
+      border: 1.2px solid rgba(74, 130, 163, 0.28);
+      border-radius: 12px;
+      padding: 0 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .water-custom-input-wrap:focus-within {
+      border-color: var(--water-filled);
+      box-shadow: 0 0 0 3px rgba(74, 130, 163, 0.18);
+    }
+
+    .water-custom-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .water-custom-input::placeholder {
+      font-weight: 500;
+      color: #8CA5B6;
+    }
+
+    .water-custom-unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--water-muted);
+    }
+
+    .water-custom-apply {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background-color: var(--water-filled);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .water-custom-apply:hover { background-color: var(--water-filled-hover); }
+    .water-custom-apply:active { transform: scale(0.96); }
+
+    .water-custom-err {
+      margin: 6px 2px 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--danger);
+      display: none;
+    }
+
+    .water-custom-err.is-visible {
+      display: block;
+    }
+
+    /* ===================================================================== */
+    /* 9. TAB BAR INFERIOR + HOME INDICATOR                                  */
+    /* ===================================================================== */
+    .bottom-tabbar {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+      padding: 10px 12px 10px;
+    }
+
+    .tabbar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .tab-pill {
+      width: 54px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:hover .tab-pill { background-color: var(--bg-canvas); }
+
+    .tab-btn.is-active .tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active .tab-label {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 14px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 10. CABECERA DE SUBVISTAS A PANTALLA COMPLETA                         */
+    /* ===================================================================== */
+    .subview-topbar {
+      padding: 6px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .subview-back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .subview-back-btn:hover { background-color: var(--tint-olive); }
+    .subview-back-btn:active { transform: scale(0.94); }
+
+    .subview-title-wrap { flex: 1; min-width: 0; }
+
+    .subview-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subview-subtitle {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .create-food-plus-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(210, 248, 94, 0.35);
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .create-food-plus-btn:hover { background-color: var(--accent-lime-hover); }
+    .create-food-plus-btn:active { transform: scale(0.93); }
+
+    /* ===================================================================== */
+    /* 11. VISTA 2: BUSCADOR (MIS ALIMENTOS | MIS RECETAS | BIBLIOTECA)      */
+    /* ===================================================================== */
+    .picker-content {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .search-box { position: relative; }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 46px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      border-radius: 15px;
+      padding: 0 14px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .field-input.has-icon { padding-left: 40px; }
+
+    .field-input:focus {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .picker-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background-color: var(--tint-olive);
+      padding: 4px;
+      border-radius: 15px;
+    }
+
+    .picker-tab-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .picker-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 2px 8px rgba(20, 27, 23, 0.15);
+    }
+
+    .picker-section-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0 2px;
+    }
+
+    .picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .catalog-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .catalog-card:hover { border-color: #D5DCD0; }
+    .catalog-card:active { transform: scale(0.99); }
+
+    .catalog-info { min-width: 0; flex: 1; }
+
+    .catalog-top-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .catalog-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .catalog-brand-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent-olive);
+      background-color: var(--tint-olive);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .catalog-recipe-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #6B4FC4;
+      background-color: var(--tint-lavender);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .catalog-sub {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .catalog-macros {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #454D48;
+    }
+
+    .catalog-kcal-badge { color: var(--text-primary); font-weight: 700; }
+
+    .catalog-add-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .catalog-card:hover .catalog-add-btn,
+    .catalog-add-btn:hover { background-color: var(--accent-lime); }
+
+    .picker-empty-box {
+      background-color: #FFFFFF;
+      border: 1px dashed #D3D8CC;
+      border-radius: 18px;
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .picker-empty-btn {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 12px;
+    }
+
+    .picker-footer {
+      margin-top: auto;
+      padding: 12px 20px 12px;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+    }
+
+    /* ===================================================================== */
+    /* 12. VISTA 3: DETALLE DE PRODUCTO Y SELECTOR DE CANTIDAD               */
+    /* ===================================================================== */
+    .detail-content {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .detail-hero {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 20px;
+      color: #FFFFFF;
+    }
+
+    .detail-hero-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .detail-brand-chip {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--surface-hero-sub);
+      color: var(--accent-lime);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.2px;
+    }
+
+    .detail-base-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .detail-product-name {
+      margin: 10px 0 0;
+      font-size: 22px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: #FFFFFF;
+    }
+
+    .detail-recipe-ingredients {
+      margin: 5px 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-dark-muted);
+    }
+
+    .detail-kcal-banner {
+      margin-top: 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .detail-kcal-big {
+      font-size: 38px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: #FFFFFF;
+    }
+
+    .detail-kcal-unit {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      margin-left: 5px;
+    }
+
+    .detail-qty-badge {
+      background-color: var(--surface-hero-sub);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 9px;
+    }
+
+    .detail-split-bar {
+      margin-top: 14px;
+      height: 6px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background-color: var(--track-dark);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .split-seg {
+      height: 100%;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .detail-macros-cards {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .detail-macro-pill {
+      background-color: var(--surface-hero-sub);
+      border-radius: 14px;
+      padding: 10px 10px 9px;
+    }
+
+    .detail-macro-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .detail-macro-num {
+      margin-top: 4px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .detail-macro-pct {
+      margin-top: 1px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+    }
+
+    .qty-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-step-btn {
+      width: 46px;
+      height: 48px;
+      border-radius: 14px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .qty-step-btn:hover { background-color: var(--tint-olive-hover); }
+    .qty-step-btn:active { transform: scale(0.93); }
+
+    .qty-input-box {
+      flex: 1;
+      height: 48px;
+      background-color: var(--bg-canvas);
+      border: 1.5px solid var(--border-card);
+      border-radius: 14px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .qty-input-box:focus-within {
+      background-color: #FFFFFF;
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .qty-number-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .qty-unit-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .preset-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .preset-chip {
+      padding: 7px 11px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: #CFD6C6;
+      color: var(--text-primary);
+    }
+
+    .preset-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .nutri-table { display: flex; flex-direction: column; }
+
+    .nutri-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 2px;
+      border-bottom: 1px solid #F1F3EE;
+      font-size: 13px;
+    }
+
+    .nutri-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .nutri-row:first-child { padding-top: 2px; }
+
+    .nutri-row.is-sub {
+      padding: 7px 2px 7px 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .nutri-row-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .nutri-row.is-sub .nutri-row-name {
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nutri-row-val { font-weight: 700; color: var(--text-primary); }
+    .nutri-row.is-sub .nutri-row-val { font-weight: 600; color: #4A524D; }
+
+    .nutri-empty-note {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .btn-danger-soft {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-danger-soft:active { transform: scale(0.98); }
+
+    /* ===================================================================== */
+    /* 13. VISTA 4: CREAR ALIMENTO (MACROS + DETALLE OPCIONAL)               */
+    /* ===================================================================== */
+    .create-content {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .form-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .form-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .form-card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.2px;
+    }
+
+    .req-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent-olive);
+      background-color: var(--tint-olive);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .opt-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background-color: var(--bg-canvas);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .req-star { color: var(--accent-olive); font-weight: 800; }
+
+    .form-input-compact {
+      width: 100%;
+      height: 42px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      border-radius: 13px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .form-input-compact:focus {
+      background-color: #FFFFFF;
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.4);
+    }
+
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .unit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .unit-chip {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .unit-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .kcal-summary-strip {
+      background-color: var(--surface-hero);
+      border-radius: 15px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #FFFFFF;
+    }
+
+    .kcal-strip-label { font-size: 12px; font-weight: 600; color: var(--text-dark-muted); display: block; }
+    .kcal-strip-hint { font-size: 10.5px; color: #7D8781; display: block; margin-top: 1px; }
+
+    .kcal-strip-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface-hero-sub);
+      border-radius: 11px;
+      padding: 6px 10px;
+    }
+
+    .kcal-strip-input {
+      width: 68px;
+      background: transparent;
+      border: none;
+      outline: none;
+      text-align: right;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent-lime);
+    }
+
+    .kcal-strip-unit { font-size: 12px; font-weight: 600; color: var(--text-dark-muted); }
+
+    .optional-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .optional-toggle-right { display: inline-flex; align-items: center; gap: 6px; }
+
+    .optional-chevron {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.22s ease;
+    }
+
+    .form-card.is-opt-open .optional-chevron { transform: rotate(180deg); }
+
+    .optional-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .form-card.is-opt-open .optional-drawer { grid-template-rows: 1fr; }
+    .optional-drawer-inner { overflow: hidden; }
+
+    .optional-groups {
+      padding-top: 12px;
+      border-top: 1px solid #F0F2EC;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .optional-subhead {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+    }
+
+    .form-error {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background-color: var(--danger-bg);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+      display: none;
+    }
+
+    .form-error.is-visible { display: block; }
+
+    .cta-lime-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 16px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 14.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-lime-btn:hover { background-color: var(--accent-lime-hover); }
+    .cta-lime-btn:active { transform: scale(0.98); }
+
+    .cta-dark-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 15px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-dark-btn:active { transform: scale(0.98); }
+
+    /* Toast flotante fijo */
+    .toast-fixed {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 80;
+      max-width: calc(min(390px, 100vw) - 32px);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(20, 27, 23, 0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast-fixed.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 12px 8px 32px; }
+      .hero-kcal-main { font-size: 38px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- ARTBOARD MÓVIL IRON (390px) CON 4 VISTAS A PANTALLA COMPLETA            -->
+  <!-- ======================================================================= -->
+  <article class="phone-frame" aria-label="Módulo Nutrición de IRON">
+
+    <!-- BARRA DE ESTADO iOS COMPARTIDA -->
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-time tabular">9:41</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+          <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+          <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+          <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+          <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+          <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+          <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: DIARIO DE NUTRICIÓN ("Tu nutrición")                         -->
+    <!-- ===================================================================== -->
+    <div id="view-diary" class="screen-view">
+      <!-- Header de módulo con logotipo oficial IRON (mancuerna lima) -->
+      <header class="module-header">
+        <button type="button" id="btn-back-hub" class="brand-back-pill" aria-label="Volver al Hub de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <!-- R: Display geométrica condensada, achaflanada e inclinada -->
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <!-- O: Octogonal condensada e inclinada -->
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <!-- N: Condensada e inclinada -->
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+
+        <div class="module-context-pill">Nutrición</div>
+      </header>
+
+      <!-- Cabecera y selector de fecha -->
+      <section class="screen-header">
+        <h1 class="screen-title">Tu nutrición</h1>
+
+        <div class="date-pill" aria-label="Selector de fecha">
+          <button type="button" id="btn-prev-day" class="date-nav-btn" aria-label="Día anterior">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <span id="date-label" class="date-label tabular">Hoy, 23 nov</span>
+          <button type="button" id="btn-next-day" class="date-nav-btn is-soft-disabled" aria-label="Día siguiente">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Hero Card oscura de calorías y macros -->
+      <section class="hero-card" aria-label="Resumen de calorías y macronutrientes">
+        <div class="hero-top">
+          <div class="hero-left">
+            <span id="hero-kicker" class="hero-kicker">CALORÍAS DE HOY</span>
+
+            <div class="hero-kcal-row tabular">
+              <span id="hero-kcal-current" class="hero-kcal-main">1.640</span>
+              <span id="hero-kcal-target" class="hero-kcal-target">/ 2.200 kcal</span>
+            </div>
+
+            <div id="hero-remaining-pill" class="hero-remaining-pill tabular">
+              Te quedan 560 kcal
+            </div>
+          </div>
+
+          <div class="ring-wrap" aria-label="Porcentaje del objetivo calórico">
+            <svg class="ring-svg" width="94" height="94" viewBox="0 0 94 94" fill="none" aria-hidden="true">
+              <g id="ring-tracks"></g>
+              <g id="ring-fills"></g>
+            </svg>
+            <div class="ring-center">
+              <span id="ring-pct-text" class="ring-pct tabular">75%</span>
+              <span class="ring-sub">del objetivo</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-divider"></div>
+
+        <div class="hero-macros-grid">
+          <div class="hero-macro-col">
+            <span class="hero-macro-label">Proteínas</span>
+            <span id="hero-prote-text" class="hero-macro-val tabular">128 / 160 g</span>
+            <div class="hero-macro-track">
+              <div id="hero-prote-bar" class="hero-macro-fill fill-prote" style="width: 80%"></div>
+            </div>
+          </div>
+
+          <div class="hero-macro-col">
+            <span class="hero-macro-label">Carbos</span>
+            <span id="hero-carbs-text" class="hero-macro-val tabular">174 / 255 g</span>
+            <div class="hero-macro-track">
+              <div id="hero-carbs-bar" class="hero-macro-fill fill-carbs" style="width: 68%"></div>
+            </div>
+          </div>
+
+          <div class="hero-macro-col">
+            <span class="hero-macro-label">Grasas</span>
+            <span id="hero-fats-text" class="hero-macro-val tabular">48 / 60 g</span>
+            <div class="hero-macro-track">
+              <div id="hero-fats-bar" class="hero-macro-fill fill-fats" style="width: 80%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección "Tus comidas" -->
+      <section class="meals-section" aria-label="Tus comidas">
+        <div class="section-header">
+          <h2 class="section-title">Tus comidas</h2>
+          <span id="diary-subtitle" class="section-subtitle">Diario de hoy</span>
+        </div>
+
+        <div id="meals-list" class="meals-list"></div>
+      </section>
+
+      <!-- Tarjeta de Hidratación (Agua) renovada -->
+      <section class="water-card" aria-label="Control de hidratación">
+        <!-- Fila superior: gota, cifra y porcentaje -->
+        <div class="water-top">
+          <div class="water-left">
+            <div class="water-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.7 6.3 10.6a7 7 0 1 0 11.4 0L12 2.7Z" />
+                <path d="M9.6 14.4a3.2 3.2 0 0 0 2.5 2.4" stroke-width="1.6" />
+              </svg>
+            </div>
+            <div>
+              <span class="water-title">Agua</span>
+              <div class="water-amount-row tabular">
+                <span id="water-current-val" class="water-current">1.500</span>
+                <span id="water-target-val" class="water-target">/ 2.500 ml</span>
+              </div>
+            </div>
+          </div>
+
+          <span id="water-pct-pill" class="water-pct-pill tabular">60%</span>
+        </div>
+
+        <!-- Barra completa continua -->
+        <div
+          class="water-progress-track"
+          role="progressbar"
+          aria-label="Progreso diario de agua"
+          aria-valuemin="0"
+          aria-valuemax="2500"
+          aria-valuenow="1500"
+          id="water-progress-track"
+        >
+          <div id="water-progress-fill" class="water-progress-fill" style="width: 60%"></div>
+        </div>
+
+        <!-- Controles ergonómicos de RESTAR y SUMAR ml -->
+        <div class="water-actions-row">
+          <button type="button" id="btn-sub-water" class="water-btn-sub tabular" aria-label="Restar agua">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+            <span id="btn-sub-water-label">250 ml</span>
+          </button>
+
+          <button type="button" id="btn-add-water" class="water-btn-add tabular" aria-label="Añadir agua">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span id="btn-add-water-label">250 ml</span>
+          </button>
+        </div>
+
+        <!-- Selector de tamaño / medida en ml -->
+        <div class="water-measure-block">
+          <div class="water-measure-head">
+            <span class="water-measure-label">Medida</span>
+            <span id="water-measure-hint" class="water-measure-active-hint tabular">Paso: 250 ml</span>
+          </div>
+
+          <div id="water-chips-row" class="water-chips-row" role="radiogroup" aria-label="Seleccionar medida de agua">
+            <button type="button" class="water-chip tabular" data-water-step="100">100 ml</button>
+            <button type="button" class="water-chip tabular" data-water-step="200">200 ml</button>
+            <button type="button" class="water-chip is-active tabular" data-water-step="250">250 ml</button>
+            <button type="button" class="water-chip tabular" data-water-step="330">330 ml</button>
+            <button type="button" class="water-chip tabular" data-water-step="500">500 ml</button>
+            <button type="button" id="btn-water-other" class="water-chip" data-water-step="other">Otra</button>
+          </div>
+
+          <!-- Desplegable inline para medida personalizada -->
+          <div id="water-custom-drawer" class="water-custom-drawer">
+            <div class="water-custom-inner">
+              <div class="water-custom-row">
+                <div class="water-custom-input-wrap">
+                  <input
+                    type="number"
+                    id="water-custom-input"
+                    class="water-custom-input tabular"
+                    min="10"
+                    max="2000"
+                    step="10"
+                    inputmode="numeric"
+                    placeholder="Ej. 350"
+                    aria-label="Medida personalizada en mililitros"
+                  />
+                  <span class="water-custom-unit">ml</span>
+                </div>
+                <button type="button" id="btn-water-custom-apply" class="water-custom-apply">
+                  Aplicar
+                </button>
+              </div>
+              <p id="water-custom-err" class="water-custom-err">Introduce una medida entre 10 y 2.000 ml.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Bar inferior -->
+      <nav class="bottom-tabbar" aria-label="Navegación del módulo Nutrición">
+        <div class="tabbar-grid">
+          <button type="button" class="tab-btn" data-tab="Perfil">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="tab-label">Perfil</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="Objetivos">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="tab-label">Objetivos</span>
+          </button>
+
+          <button type="button" class="tab-btn is-active" data-tab="Nutrición" aria-current="page">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 3v6a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V3" />
+                <path d="M7.5 3v18" />
+                <path d="M17 3v18" />
+                <path d="M17 3c2.3 0 3.4 2.1 3.4 5.1 0 2.1-.9 3.8-3.4 4.3" />
+              </svg>
+            </span>
+            <span class="tab-label">Nutrición</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="Configuración">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="10" cy="18" r="2" fill="#FFFFFF" />
+              </svg>
+            </span>
+            <span class="tab-label">Configuración</span>
+          </button>
+        </div>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: PANTALLA COMPLETA — BUSCADOR DE ALIMENTOS                    -->
+    <!-- (Mis Alimentos | Mis Recetas | Biblioteca + botón '+' crear alimento) -->
+    <!-- ===================================================================== -->
+    <div id="view-food-picker" class="screen-view is-hidden" aria-label="Seleccionar alimento o receta">
+      <header class="subview-topbar">
+        <button type="button" id="btn-picker-back" class="subview-back-btn" aria-label="Volver al diario">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+        </button>
+
+        <div class="subview-title-wrap">
+          <h2 id="picker-title" class="subview-title">Añadir a Desayuno</h2>
+          <span id="picker-subtitle" class="subview-subtitle tabular">Total actual: 420 kcal</span>
+        </div>
+
+        <button type="button" id="btn-open-create-food" class="create-food-plus-btn" aria-label="Crear nuevo alimento" title="Crear nuevo alimento">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="picker-content">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            id="picker-search-input"
+            class="field-input has-icon"
+            placeholder="Buscar alimento, marca o receta..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="picker-tabs" role="tablist">
+          <button type="button" class="picker-tab-btn is-active" data-picker-tab="my-foods" role="tab" aria-selected="true">
+            Mis Alimentos
+          </button>
+          <button type="button" class="picker-tab-btn" data-picker-tab="my-recipes" role="tab" aria-selected="false">
+            Mis Recetas
+          </button>
+          <button type="button" class="picker-tab-btn" data-picker-tab="library" role="tab" aria-selected="false">
+            Biblioteca
+          </button>
+        </div>
+
+        <div class="picker-section-meta">
+          <span id="picker-section-desc">Alimentos que ya has usado</span>
+          <span id="picker-section-count" class="tabular">6 resultados</span>
+        </div>
+
+        <div id="picker-list" class="picker-list"></div>
+      </div>
+
+      <div class="picker-footer">
+        <button type="button" id="btn-picker-done" class="cta-dark-btn">
+          Volver al diario
+        </button>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: PANTALLA COMPLETA — DETALLE DE PRODUCTO Y CANTIDAD           -->
+    <!-- ===================================================================== -->
+    <div id="view-food-detail" class="screen-view is-hidden" aria-label="Detalle del producto y selector de cantidad">
+      <header class="subview-topbar">
+        <button type="button" id="btn-detail-back" class="subview-back-btn" aria-label="Volver atrás">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+        </button>
+
+        <div class="subview-title-wrap">
+          <h2 id="detail-topbar-title" class="subview-title">Detalle del producto</h2>
+          <span id="detail-topbar-sub" class="subview-subtitle">Añadir a Desayuno</span>
+        </div>
+      </header>
+
+      <div class="detail-content">
+        <section class="detail-hero">
+          <div class="detail-hero-badges">
+            <span id="detail-brand-chip" class="detail-brand-chip">Hacendado</span>
+            <span id="detail-base-hint" class="detail-base-hint tabular">Base: 100 g</span>
+          </div>
+
+          <h3 id="detail-name" class="detail-product-name">Avena molida</h3>
+          <p id="detail-ingredients" class="detail-recipe-ingredients is-hidden"></p>
+
+          <div class="detail-kcal-banner">
+            <div class="tabular">
+              <span id="detail-kcal-live" class="detail-kcal-big">225</span>
+              <span class="detail-kcal-unit">kcal</span>
+            </div>
+            <span id="detail-qty-badge" class="detail-qty-badge tabular">60 g</span>
+          </div>
+
+          <div class="detail-split-bar" aria-hidden="true">
+            <div id="split-prote" class="split-seg fill-prote" style="width: 18%"></div>
+            <div id="split-carbs" class="split-seg fill-carbs" style="width: 60%"></div>
+            <div id="split-fats" class="split-seg fill-fats" style="width: 22%"></div>
+          </div>
+
+          <div class="detail-macros-cards tabular">
+            <div class="detail-macro-pill">
+              <div class="detail-macro-head">
+                <span class="macro-dot dot-prote"></span>
+                <span>Proteínas</span>
+              </div>
+              <div id="detail-prote-val" class="detail-macro-num">9 g</div>
+              <div id="detail-prote-pct" class="detail-macro-pct">20%</div>
+            </div>
+
+            <div class="detail-macro-pill">
+              <div class="detail-macro-head">
+                <span class="macro-dot dot-carbs"></span>
+                <span>Carbos</span>
+              </div>
+              <div id="detail-carbs-val" class="detail-macro-num">26 g</div>
+              <div id="detail-carbs-pct" class="detail-macro-pct">60%</div>
+            </div>
+
+            <div class="detail-macro-pill">
+              <div class="detail-macro-head">
+                <span class="macro-dot dot-fats"></span>
+                <span>Grasas</span>
+              </div>
+              <div id="detail-fats-val" class="detail-macro-num">4 g</div>
+              <div id="detail-fats-pct" class="detail-macro-pct">20%</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-card">
+          <div class="form-card-head">
+            <h3 class="form-card-title">Cantidad deseada</h3>
+            <span id="detail-multiplier-pill" class="req-badge tabular">×0,60 base</span>
+          </div>
+
+          <div class="qty-stepper-row">
+            <button type="button" id="btn-qty-minus" class="qty-step-btn" aria-label="Reducir cantidad">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+
+            <div class="qty-input-box">
+              <input
+                type="number"
+                id="detail-qty-input"
+                class="qty-number-input tabular"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                aria-label="Cantidad del producto"
+              />
+              <span id="detail-qty-unit" class="qty-unit-tag">g</span>
+            </div>
+
+            <button type="button" id="btn-qty-plus" class="qty-step-btn" aria-label="Aumentar cantidad">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="detail-preset-chips" class="preset-chips-row"></div>
+          <p id="detail-qty-error" class="form-error">Introduce una cantidad mayor que 0.</p>
+        </section>
+
+        <section class="form-card">
+          <div class="form-card-head">
+            <h3 class="form-card-title">Información nutricional</h3>
+            <span id="detail-table-portion" class="opt-badge tabular">Para 60 g</span>
+          </div>
+
+          <div id="detail-nutri-table" class="nutri-table tabular"></div>
+        </section>
+
+        <button type="button" id="btn-detail-confirm" class="cta-lime-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span id="btn-detail-confirm-text">Añadir a Desayuno</span>
+        </button>
+
+        <button type="button" id="btn-detail-delete" class="btn-danger-soft is-hidden">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          </svg>
+          <span id="btn-detail-delete-text">Eliminar de Desayuno</span>
+        </button>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 4: PANTALLA COMPLETA — CREAR NUEVO ALIMENTO                     -->
+    <!-- ===================================================================== -->
+    <div id="view-create-food" class="screen-view is-hidden" aria-label="Crear nuevo alimento">
+      <header class="subview-topbar">
+        <button type="button" id="btn-create-back" class="subview-back-btn" aria-label="Volver al buscador">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+        </button>
+
+        <div class="subview-title-wrap">
+          <h2 class="subview-title">Nuevo alimento</h2>
+          <span class="subview-subtitle">Se guardará en Mis Alimentos</span>
+        </div>
+      </header>
+
+      <form id="create-food-form" class="create-content" novalidate>
+        <section class="form-card">
+          <div class="form-card-head">
+            <h3 class="form-card-title">Información básica</h3>
+            <span class="req-badge">Datos base</span>
+          </div>
+
+          <div>
+            <label for="cf-name" class="form-label">Nombre del alimento <span class="req-star">*</span></label>
+            <input type="text" id="cf-name" class="form-input-compact" placeholder="Ej. Yogur natural proteico" />
+          </div>
+
+          <div>
+            <label for="cf-brand" class="form-label">Marca (opcional)</label>
+            <input type="text" id="cf-brand" class="form-input-compact" placeholder="Ej. Hacendado, MyProtein..." />
+          </div>
+
+          <div>
+            <label for="cf-amount" class="form-label">Valores nutricionales por</label>
+            <div class="form-grid-2">
+              <input type="number" id="cf-amount" class="form-input-compact tabular" value="100" min="0.1" step="any" placeholder="100" />
+              <div style="display:flex;align-items:center;font-size:12.5px;color:var(--text-secondary);padding-left:4px;">
+                Unidad: <strong id="cf-unit-preview" style="color:var(--text-primary);margin-left:4px;">g</strong>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span class="form-label">Unidad de medida</span>
+            <div id="cf-unit-chips" class="unit-chips" role="radiogroup" aria-label="Unidad de medida">
+              <button type="button" class="unit-chip is-active" data-unit="g">g</button>
+              <button type="button" class="unit-chip" data-unit="ml">ml</button>
+              <button type="button" class="unit-chip" data-unit="ud">ud</button>
+              <button type="button" class="unit-chip" data-unit="ración">ración</button>
+              <button type="button" class="unit-chip" data-unit="cda">cda</button>
+              <button type="button" class="unit-chip" data-unit="cdta">cdta</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-card">
+          <div class="form-card-head">
+            <h3 class="form-card-title">Macronutrientes</h3>
+            <span class="req-badge">Obligatorios *</span>
+          </div>
+
+          <div class="form-grid-3">
+            <div>
+              <label for="cf-prote" class="form-label">
+                <span class="macro-dot dot-prote"></span>Proteínas <span class="req-star">*</span>
+              </label>
+              <input type="number" id="cf-prote" class="form-input-compact tabular" min="0" step="0.1" placeholder="g" />
+            </div>
+
+            <div>
+              <label for="cf-carbs" class="form-label">
+                <span class="macro-dot dot-carbs"></span>Carbos <span class="req-star">*</span>
+              </label>
+              <input type="number" id="cf-carbs" class="form-input-compact tabular" min="0" step="0.1" placeholder="g" />
+            </div>
+
+            <div>
+              <label for="cf-fats" class="form-label">
+                <span class="macro-dot dot-fats"></span>Grasas <span class="req-star">*</span>
+              </label>
+              <input type="number" id="cf-fats" class="form-input-compact tabular" min="0" step="0.1" placeholder="g" />
+            </div>
+          </div>
+
+          <div class="kcal-summary-strip">
+            <div>
+              <span class="kcal-strip-label">Energía total</span>
+              <span class="kcal-strip-hint">Calculada automáticamente · editable</span>
+            </div>
+            <div class="kcal-strip-input-wrap">
+              <input type="number" id="cf-kcal" class="kcal-strip-input tabular" min="0" placeholder="0" aria-label="Calorías totales" />
+              <span class="kcal-strip-unit">kcal</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="optional-nutrients-card" class="form-card">
+          <button type="button" id="btn-toggle-optional" class="optional-toggle-btn" aria-expanded="false">
+            <div>
+              <h3 class="form-card-title">Detalle nutricional</h3>
+              <span style="font-size:11.5px;color:var(--text-secondary);">Fibra, azúcares, tipos de grasas, sal...</span>
+            </div>
+            <span class="optional-toggle-right">
+              <span class="opt-badge">Opcional</span>
+              <span class="optional-chevron" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </span>
+          </button>
+
+          <div class="optional-drawer">
+            <div class="optional-drawer-inner">
+              <div class="optional-groups">
+                <div>
+                  <h4 class="optional-subhead">Carbohidratos y fibra</h4>
+                  <div class="form-grid-2">
+                    <div>
+                      <label for="cf-sugars" class="form-label">Azúcares (g)</label>
+                      <input type="number" id="cf-sugars" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-fiber" class="form-label">Fibra (g)</label>
+                      <input type="number" id="cf-fiber" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 class="optional-subhead">Desglose de grasas</h4>
+                  <div class="form-grid-2">
+                    <div>
+                      <label for="cf-sat" class="form-label">Saturadas (g)</label>
+                      <input type="number" id="cf-sat" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-mono" class="form-label">Monoinsaturadas (g)</label>
+                      <input type="number" id="cf-mono" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-poly" class="form-label">Poliinsaturadas (g)</label>
+                      <input type="number" id="cf-poly" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-trans" class="form-label">Grasas trans (g)</label>
+                      <input type="number" id="cf-trans" class="form-input-compact tabular" min="0" step="0.1" placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 class="optional-subhead">Minerales y otros</h4>
+                  <div class="form-grid-3">
+                    <div>
+                      <label for="cf-salt" class="form-label">Sal (g)</label>
+                      <input type="number" id="cf-salt" class="form-input-compact tabular" min="0" step="0.01" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-sodium" class="form-label">Sodio (mg)</label>
+                      <input type="number" id="cf-sodium" class="form-input-compact tabular" min="0" step="1" placeholder="0" />
+                    </div>
+                    <div>
+                      <label for="cf-chol" class="form-label">Colesterol (mg)</label>
+                      <input type="number" id="cf-chol" class="form-input-compact tabular" min="0" step="1" placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p id="cf-error" class="form-error">
+          Completa el nombre y los tres macros obligatorios (Proteínas, Carbos y Grasas).
+        </p>
+
+        <button type="submit" id="btn-save-new-food" class="cta-lime-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span id="btn-save-new-food-text">Guardar y añadir a Desayuno</span>
+        </button>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </form>
+    </div>
+
+  </article>
+
+  <!-- Toast flotante -->
+  <div id="toast-el" class="toast-fixed" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-msg">Actualizado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA DE LAS 4 VISTAS, HIDRATACIÓN Y ESCALADO DE MACROS    -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronNutrition() {
+      try {
+        const TARGETS = { kcal: 2200, prote: 160, carbs: 255, fats: 60, water: 2500 };
+        const WATER_PRESETS = [100, 200, 250, 330, 500];
+
+        /**
+         * Escala calorías, macros y micronutrientes opcionales a partir de la base nutricional.
+         */
+        function calcScaledValues(food, amount) {
+          const safeAmount = Math.max(0, Number(amount) || 0);
+          const factor = food.baseAmount > 0 ? safeAmount / food.baseAmount : 0;
+          const extras = {};
+          if (food.extras) {
+            Object.keys(food.extras).forEach((k) => {
+              if (food.extras[k] !== null && food.extras[k] !== undefined && food.extras[k] !== '') {
+                extras[k] = food.extras[k] * factor;
+              }
+            });
+          }
+          return {
+            amount: safeAmount,
+            factor,
+            kcal: Math.round(food.baseKcal * factor),
+            prote: Math.round(food.baseProte * factor),
+            carbs: Math.round(food.baseCarbs * factor),
+            fats: Math.round(food.baseFats * factor),
+            proteExact: food.baseProte * factor,
+            carbsExact: food.baseCarbs * factor,
+            fatsExact: food.baseFats * factor,
+            extras,
+          };
+        }
+
+        // 1. Mis Alimentos (alimentos usados previamente)
+        const myFoodsCatalog = [
+          {
+            id: 'mf-1', name: 'Avena molida', brand: 'Hacendado',
+            baseAmount: 100, defaultAmount: 60, unit: 'g',
+            baseKcal: 375, baseProte: 15, baseCarbs: 43.33, baseFats: 6.67,
+            extras: { sugars: 1.2, fiber: 10.0, satFat: 1.2, monoFat: 2.3, polyFat: 2.5, salt: 0.02 },
+          },
+          {
+            id: 'mf-2', name: 'Pechuga de pollo', brand: 'Fresco',
+            baseAmount: 100, defaultAmount: 150, unit: 'g',
+            baseKcal: 163.33, baseProte: 30, baseCarbs: 0, baseFats: 4,
+            extras: { sugars: 0, fiber: 0, satFat: 1.1, monoFat: 1.5, salt: 0.18, cholesterol: 85 },
+          },
+          {
+            id: 'mf-3', name: 'Yogur natural +Proteínas', brand: 'Hacendado',
+            baseAmount: 100, defaultAmount: 125, unit: 'g',
+            baseKcal: 96, baseProte: 14.4, baseCarbs: 4.8, baseFats: 6.4,
+            extras: { sugars: 4.5, fiber: 0, satFat: 3.8, salt: 0.12 },
+          },
+          {
+            id: 'mf-4', name: 'Batido Whey Isolate', brand: 'HSN',
+            baseAmount: 100, defaultAmount: 30, unit: 'g',
+            baseKcal: 386.67, baseProte: 86.7, baseCarbs: 3.3, baseFats: 3.3,
+            extras: { sugars: 1.5, fiber: 0.5, satFat: 1.4, salt: 0.45 },
+          },
+          {
+            id: 'mf-5', name: 'Queso fresco batido 0%', brand: 'Hacendado',
+            baseAmount: 100, defaultAmount: 150, unit: 'g',
+            baseKcal: 76.67, baseProte: 10, baseCarbs: 12, baseFats: 0.2,
+            extras: { sugars: 4.0, fiber: 0, satFat: 0.1, salt: 0.1 },
+          },
+          {
+            id: 'mf-6', name: 'Crema de cacahuete 100%', brand: 'Prozis',
+            baseAmount: 100, defaultAmount: 20, unit: 'g',
+            baseKcal: 610, baseProte: 25, baseCarbs: 20, baseFats: 50,
+            extras: { sugars: 5.5, fiber: 8.5, satFat: 8.2, monoFat: 24.5, polyFat: 15.0, salt: 0.02 },
+          },
+        ];
+
+        // 2. Mis Recetas (conjuntos de alimentos)
+        const myRecipesCatalog = [
+          {
+            id: 'mr-1', name: 'Bowl de avena proteico', brand: 'Mi receta', isRecipe: true,
+            ingredientsCount: 3, ingredientsPreview: 'Avena 60 g · Yogur 125 g · Plátano 80 g',
+            baseAmount: 1, defaultAmount: 1, unit: 'ración',
+            baseKcal: 420, baseProte: 28, baseCarbs: 50, baseFats: 12,
+            extras: { sugars: 16.2, fiber: 8.1, satFat: 5.5, salt: 0.16 },
+          },
+          {
+            id: 'mr-2', name: 'Plato post-entreno clásico', brand: 'Mi receta', isRecipe: true,
+            ingredientsCount: 3, ingredientsPreview: 'Pollo 150 g · Arroz 180 g · Aguacate 50 g',
+            baseAmount: 1, defaultAmount: 1, unit: 'ración',
+            baseKcal: 680, baseProte: 52, baseCarbs: 73, baseFats: 20,
+            extras: { sugars: 1.1, fiber: 5.9, satFat: 3.6, monoFat: 7.2, salt: 0.37 },
+          },
+          {
+            id: 'mr-3', name: 'Tostadas con tortilla', brand: 'Mi receta', isRecipe: true,
+            ingredientsCount: 2, ingredientsPreview: 'Tortilla de 2 huevos · Pan integral 60 g',
+            baseAmount: 1, defaultAmount: 1, unit: 'ración',
+            baseKcal: 330, baseProte: 30, baseCarbs: 30, baseFats: 10,
+            extras: { sugars: 2.8, fiber: 3.9, satFat: 3.1, salt: 0.9, cholesterol: 360 },
+          },
+        ];
+
+        // 3. Biblioteca general de la app
+        const libraryCatalog = [
+          {
+            id: 'lib-1', name: 'Claras de huevo líquidas', brand: 'Pascual',
+            baseAmount: 100, defaultAmount: 150, unit: 'ml',
+            baseKcal: 52, baseProte: 10.7, baseCarbs: 0.7, baseFats: 0,
+            extras: { sugars: 0.7, fiber: 0, satFat: 0, salt: 0.4, sodium: 160 },
+          },
+          {
+            id: 'lib-2', name: 'Arroz basmati cocido', brand: 'Genérico',
+            baseAmount: 100, defaultAmount: 150, unit: 'g',
+            baseKcal: 130, baseProte: 2.7, baseCarbs: 28.7, baseFats: 0.3,
+            extras: { sugars: 0.1, fiber: 0.9, satFat: 0.1, salt: 0.02 },
+          },
+          {
+            id: 'lib-3', name: 'Salmón fresco al horno', brand: 'Genérico',
+            baseAmount: 100, defaultAmount: 150, unit: 'g',
+            baseKcal: 206.7, baseProte: 20, baseCarbs: 0, baseFats: 13.3,
+            extras: { sugars: 0, fiber: 0, satFat: 3.1, monoFat: 4.4, polyFat: 3.9, salt: 0.15, cholesterol: 55 },
+          },
+          {
+            id: 'lib-4', name: 'Pan 100% centeno', brand: 'Bimbo',
+            baseAmount: 100, defaultAmount: 60, unit: 'g',
+            baseKcal: 246.7, baseProte: 8.3, baseCarbs: 46.7, baseFats: 1.7,
+            extras: { sugars: 3.2, fiber: 7.5, satFat: 0.4, salt: 1.2 },
+          },
+          {
+            id: 'lib-5', name: 'Atún claro al natural', brand: 'Calvo',
+            baseAmount: 100, defaultAmount: 56, unit: 'g',
+            baseKcal: 110.7, baseProte: 25, baseCarbs: 0, baseFats: 1.8,
+            extras: { sugars: 0, fiber: 0, satFat: 0.5, salt: 1.1, sodium: 440 },
+          },
+          {
+            id: 'lib-6', name: 'Plátano de Canarias', brand: 'Genérico',
+            baseAmount: 100, defaultAmount: 100, unit: 'g',
+            baseKcal: 94, baseProte: 1.2, baseCarbs: 22.5, baseFats: 0.3,
+            extras: { sugars: 12.2, fiber: 2.6, satFat: 0.1, salt: 0 },
+          },
+          {
+            id: 'lib-7', name: 'Aceite de oliva virgen extra', brand: 'Genérico',
+            baseAmount: 100, defaultAmount: 10, unit: 'ml',
+            baseKcal: 884, baseProte: 0, baseCarbs: 0, baseFats: 100,
+            extras: { satFat: 13.8, monoFat: 73.0, polyFat: 10.5, salt: 0 },
+          },
+        ];
+
+        function makeLoggedItem(id, name, brand, amount, unit, baseAmount, baseKcal, baseProte, baseCarbs, baseFats, extras = {}, extraMeta = {}) {
+          return {
+            id, name, brand, amount, unit, baseAmount,
+            baseKcal, baseProte, baseCarbs, baseFats,
+            extras,
+            ...extraMeta,
+          };
+        }
+
+        // Datos por día (Hoy suma exactamente 1.640 kcal | P 128 g | C 174 g | G 48 g | Agua 1.500 ml)
+        const daysData = [
+          {
+            id: 'sab-21', dateLabel: 'Sáb, 21 nov', kicker: 'CALORÍAS DEL SÁBADO', diarySubtitle: 'Diario del sábado', water: 2250,
+            meals: [
+              {
+                id: 'desayuno', name: 'Desayuno',
+                items: [
+                  makeLoggedItem('s-d1', 'Tostada integral', 'Genérico', 70, 'g', 100, 250, 10, 45.7, 2.9, { fiber: 6.5, sugars: 3.5, salt: 1.1 }),
+                  makeLoggedItem('s-d2', 'Huevos revueltos', 'Fresco', 2, 'ud', 1, 85, 7, 1, 6, { satFat: 2, cholesterol: 185 }),
+                ],
+              },
+              {
+                id: 'comida', name: 'Comida',
+                items: [
+                  makeLoggedItem('s-c1', 'Ternera magra', 'Fresco', 160, 'g', 100, 181.3, 26.3, 0, 8.1, { satFat: 3.2, salt: 0.15 }),
+                  makeLoggedItem('s-c2', 'Patata asada', 'Genérico', 250, 'g', 100, 92, 2, 20.4, 0.1, { fiber: 2.2, sugars: 1.1 }),
+                ],
+              },
+              {
+                id: 'merienda', name: 'Merienda',
+                items: [
+                  makeLoggedItem('s-m1', 'Batido Whey', 'HSN', 30, 'g', 100, 400, 80, 6.7, 6.7, { sugars: 2.0, salt: 0.4 }),
+                ],
+              },
+              {
+                id: 'cena', name: 'Cena',
+                items: [
+                  makeLoggedItem('s-ce1', 'Salmón al horno', 'Genérico', 160, 'g', 100, 206.3, 20, 0, 13.1, { satFat: 3.1, polyFat: 3.9 }),
+                ],
+              },
+            ],
+          },
+          {
+            id: 'ayer-22', dateLabel: 'Ayer, 22 nov', kicker: 'CALORÍAS DE AYER', diarySubtitle: 'Diario de ayer', water: 2500,
+            meals: [
+              {
+                id: 'desayuno', name: 'Desayuno',
+                items: [
+                  makeLoggedItem('a-d1', 'Avena molida', 'Hacendado', 70, 'g', 100, 371.4, 14.3, 60, 7.1, { fiber: 10, sugars: 1.2 }),
+                  makeLoggedItem('a-d2', 'Yogur griego 0%', 'Hacendado', 150, 'g', 100, 58.7, 10, 4, 0.1, { sugars: 4.0 }),
+                ],
+              },
+              {
+                id: 'comida', name: 'Comida',
+                items: [
+                  makeLoggedItem('a-c1', 'Pechuga de pavo', 'Fresco', 170, 'g', 100, 114.7, 23.5, 0.6, 1.8, { satFat: 0.5, salt: 0.2 }),
+                  makeLoggedItem('a-c2', 'Pasta integral', 'Barilla', 110, 'g', 100, 345.5, 13.6, 67.3, 2.7, { fiber: 6.5, sugars: 3.0 }),
+                ],
+              },
+              {
+                id: 'merienda', name: 'Merienda',
+                items: [
+                  makeLoggedItem('a-m1', 'Queso fresco', 'Hacendado', 150, 'g', 100, 76.7, 10.7, 4, 2, { sugars: 4.0, satFat: 1.2 }),
+                  makeLoggedItem('a-m2', 'Crema de cacahuete', 'Prozis', 20, 'g', 100, 610, 25, 20, 50, { fiber: 8.5, monoFat: 24.5 }),
+                ],
+              },
+              {
+                id: 'cena', name: 'Cena',
+                items: [
+                  makeLoggedItem('a-ce1', 'Merluza a la plancha', 'Fresco', 180, 'g', 100, 94.4, 18.9, 0, 2.2, { satFat: 0.5, salt: 0.2 }),
+                  makeLoggedItem('a-ce2', 'Boniato asado', 'Genérico', 180, 'g', 100, 91.7, 1.7, 20.6, 0.1, { fiber: 3.0, sugars: 4.2 }),
+                ],
+              },
+            ],
+          },
+          {
+            id: 'hoy-23', dateLabel: 'Hoy, 23 nov', kicker: 'CALORÍAS DE HOY', diarySubtitle: 'Diario de hoy', water: 1500,
+            meals: [
+              {
+                id: 'desayuno', name: 'Desayuno',
+                items: [
+                  makeLoggedItem('h-d1', 'Avena', 'Hacendado', 60, 'g', 100, 375, 15, 43.33, 6.67, { sugars: 1.2, fiber: 10.0, satFat: 1.2, monoFat: 2.3, polyFat: 2.5, salt: 0.02 }),
+                  makeLoggedItem('h-d2', 'Yogur', 'Hacendado', 125, 'g', 100, 96, 14.4, 4.8, 6.4, { sugars: 4.5, fiber: 0, satFat: 3.8, salt: 0.12 }),
+                  makeLoggedItem('h-d3', 'Plátano', 'Canarias', 80, 'g', 100, 93.75, 1.25, 22.5, 0.3, { sugars: 12.2, fiber: 2.6, satFat: 0.1, salt: 0 }),
+                ],
+              },
+              {
+                id: 'comida', name: 'Comida',
+                items: [
+                  makeLoggedItem('h-c1', 'Pollo', 'Fresco', 150, 'g', 100, 163.33, 30, 0, 4, { sugars: 0, fiber: 0, satFat: 1.1, monoFat: 1.5, salt: 0.18, cholesterol: 85 }),
+                  makeLoggedItem('h-c2', 'Arroz', 'Genérico', 180, 'g', 100, 191.67, 3.33, 38.33, 2.22, { sugars: 0.2, fiber: 1.4, satFat: 0.5, salt: 0.05 }),
+                  makeLoggedItem('h-c3', 'Aguacate', 'Fresco', 50, 'g', 100, 180, 2, 8, 20, { sugars: 0.7, fiber: 6.7, satFat: 2.1, monoFat: 9.8, polyFat: 1.8, salt: 0.02 }),
+                ],
+              },
+              {
+                id: 'merienda', name: 'Merienda',
+                items: [
+                  makeLoggedItem('h-m1', 'Queso fresco', 'Hacendado', 150, 'g', 100, 76.67, 10, 12, 0.2, { sugars: 4.0, fiber: 0, satFat: 0.1, salt: 0.1 }),
+                  makeLoggedItem('h-m2', 'Nueces', 'Genérico', 15, 'g', 100, 633.33, 20, 20, 40, { sugars: 2.6, fiber: 6.7, satFat: 6.1, monoFat: 8.9, polyFat: 47.2, salt: 0 }),
+                ],
+              },
+              {
+                id: 'cena', name: 'Cena',
+                items: [
+                  makeLoggedItem('h-ce1', 'Tortilla francesa', 'Casero', 2, 'ud', 1, 90, 12, 1, 4.5, { satFat: 1.6, salt: 0.25, cholesterol: 185 }),
+                  makeLoggedItem('h-ce2', 'Pan integral', 'Bimbo', 60, 'g', 100, 250, 10, 46.67, 1.67, { sugars: 3.8, fiber: 6.5, satFat: 0.4, salt: 1.1 }),
+                ],
+              },
+            ],
+          },
+        ];
+
+        const state = {
+          activeView: 'diary', // 'diary' | 'picker' | 'detail' | 'create'
+          dayIndex: 2,
+          expandedMealId: null,
+          activeMealId: 'desayuno',
+          pickerTab: 'my-foods',
+          pickerSearch: '',
+          createUnit: 'g',
+          kcalManuallyEdited: false,
+          nextId: 300,
+          // Estado de la tarjeta de Hidratación
+          waterStep: 250,
+          waterCustomOpen: false,
+          // Estado de la Vista 3 (Detalle y Cantidad)
+          detail: {
+            mode: 'add',
+            returnView: 'picker',
+            promoteToMyFoods: false,
+            mealId: 'desayuno',
+            itemId: null,
+            food: null,
+            amount: 100,
+          },
+        };
+
+        let toastTimer = null;
+
+        function fmtInt(num) {
+          return Math.round(num).toLocaleString('es-ES');
+        }
+
+        function fmtDec(num, maxDecimals = 1) {
+          const factor = Math.pow(10, maxDecimals);
+          const rounded = Math.round(num * factor) / factor;
+          return rounded.toLocaleString('es-ES', { maximumFractionDigits: maxDecimals });
+        }
+
+        function showToast(message) {
+          const toast = document.getElementById('toast-el');
+          const msg = document.getElementById('toast-msg');
+          if (!toast || !msg) return;
+          clearTimeout(toastTimer);
+          msg.textContent = message;
+          toast.classList.add('is-visible');
+          toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2300);
+        }
+
+        function switchView(viewName) {
+          state.activeView = viewName;
+          document.getElementById('view-diary').classList.toggle('is-hidden', viewName !== 'diary');
+          document.getElementById('view-food-picker').classList.toggle('is-hidden', viewName !== 'picker');
+          document.getElementById('view-food-detail').classList.toggle('is-hidden', viewName !== 'detail');
+          document.getElementById('view-create-food').classList.toggle('is-hidden', viewName !== 'create');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getMealById(mealId) {
+          const day = daysData[state.dayIndex];
+          return day.meals.find((m) => m.id === mealId) || day.meals[0];
+        }
+
+        function computeMealTotals(meal) {
+          return meal.items.reduce(
+            (acc, item) => {
+              const s = calcScaledValues(item, item.amount);
+              acc.kcal += s.kcal;
+              acc.prote += s.prote;
+              acc.carbs += s.carbs;
+              acc.fats += s.fats;
+              return acc;
+            },
+            { kcal: 0, prote: 0, carbs: 0, fats: 0 }
+          );
+        }
+
+        function computeDayTotals(day) {
+          return day.meals.reduce(
+            (acc, meal) => {
+              const m = computeMealTotals(meal);
+              acc.kcal += m.kcal;
+              acc.prote += m.prote;
+              acc.carbs += m.carbs;
+              acc.fats += m.fats;
+              return acc;
+            },
+            { kcal: 0, prote: 0, carbs: 0, fats: 0 }
+          );
+        }
+
+        // ===================================================================
+        // ANILLO SEGMENTADO DE 4 ARCOS EN SVG
+        // ===================================================================
+        const RING_CX = 47;
+        const RING_CY = 47;
+        const RING_R = 39;
+        const RING_SEGMENTS = [
+          { start: -125, end: -55 },
+          { start: -35, end: 35 },
+          { start: 55, end: 125 },
+          { start: 145, end: 215 },
+        ];
+        const RING_ARC_LENGTH = (2 * Math.PI * RING_R * 70) / 360;
+
+        function polarToCartesian(cx, cy, r, angleDeg) {
+          const rad = (angleDeg * Math.PI) / 180;
+          return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+        }
+
+        function describeArc(cx, cy, r, startDeg, endDeg) {
+          const start = polarToCartesian(cx, cy, r, startDeg);
+          const end = polarToCartesian(cx, cy, r, endDeg);
+          const largeArc = endDeg - startDeg <= 180 ? '0' : '1';
+          return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+        }
+
+        function initSegmentedRing() {
+          const tracksGroup = document.getElementById('ring-tracks');
+          const fillsGroup = document.getElementById('ring-fills');
+          const ns = 'http://www.w3.org/2000/svg';
+
+          RING_SEGMENTS.forEach((seg, idx) => {
+            const d = describeArc(RING_CX, RING_CY, RING_R, seg.start, seg.end);
+            const track = document.createElementNS(ns, 'path');
+            track.setAttribute('d', d);
+            track.setAttribute('stroke', '#323D37');
+            track.setAttribute('stroke-width', '6.5');
+            track.setAttribute('stroke-linecap', 'round');
+            track.setAttribute('fill', 'none');
+            tracksGroup.appendChild(track);
+
+            const fill = document.createElementNS(ns, 'path');
+            fill.setAttribute('id', `ring-fill-${idx}`);
+            fill.setAttribute('class', 'ring-arc-fill');
+            fill.setAttribute('d', d);
+            fill.setAttribute('stroke', '#D2F85E');
+            fill.setAttribute('stroke-width', '6.5');
+            fill.setAttribute('stroke-linecap', 'round');
+            fill.setAttribute('fill', 'none');
+            fill.setAttribute('stroke-dasharray', `${RING_ARC_LENGTH.toFixed(2)} ${RING_ARC_LENGTH.toFixed(2)}`);
+            fill.setAttribute('stroke-dashoffset', RING_ARC_LENGTH.toFixed(2));
+            fillsGroup.appendChild(fill);
+          });
+        }
+
+        function updateSegmentedRing(ratio, isOver) {
+          const clamped = Math.max(0, Math.min(1, ratio));
+          const strokeColor = isOver ? '#E5A067' : '#D2F85E';
+          RING_SEGMENTS.forEach((_, idx) => {
+            const fillEl = document.getElementById(`ring-fill-${idx}`);
+            const segProgress = Math.max(0, Math.min(1, (clamped - idx * 0.25) / 0.25));
+            fillEl.setAttribute('stroke', strokeColor);
+            fillEl.style.opacity = segProgress <= 0.01 ? '0' : '1';
+            fillEl.style.strokeDashoffset = (RING_ARC_LENGTH * (1 - segProgress)).toFixed(2);
+          });
+        }
+
+        // ===================================================================
+        // VISTA 1: RENDERIZADO DEL DIARIO Y DE LA TARJETA DE HIDRATACIÓN
+        // ===================================================================
+        function renderDiary() {
+          const day = daysData[state.dayIndex];
+          const totals = computeDayTotals(day);
+
+          document.getElementById('date-label').textContent = day.dateLabel;
+          document.getElementById('hero-kicker').textContent = day.kicker;
+          document.getElementById('diary-subtitle').textContent = day.diarySubtitle;
+
+          document.getElementById('btn-prev-day').classList.toggle('is-soft-disabled', state.dayIndex === 0);
+          document.getElementById('btn-next-day').classList.toggle('is-soft-disabled', state.dayIndex === daysData.length - 1);
+
+          document.getElementById('hero-kcal-current').textContent = fmtInt(totals.kcal);
+          document.getElementById('hero-kcal-target').textContent = `/ ${fmtInt(TARGETS.kcal)} kcal`;
+
+          const remaining = TARGETS.kcal - totals.kcal;
+          const remainingPill = document.getElementById('hero-remaining-pill');
+          if (remaining >= 0) {
+            remainingPill.textContent = `Te quedan ${fmtInt(remaining)} kcal`;
+            remainingPill.classList.remove('is-over');
+          } else {
+            remainingPill.textContent = `Has superado ${fmtInt(Math.abs(remaining))} kcal`;
+            remainingPill.classList.add('is-over');
+          }
+
+          const pctExact = totals.kcal / TARGETS.kcal;
+          document.getElementById('ring-pct-text').textContent = `${Math.round(pctExact * 100)}%`;
+          updateSegmentedRing(pctExact, remaining < 0);
+
+          document.getElementById('hero-prote-text').textContent = `${fmtInt(totals.prote)} / ${TARGETS.prote} g`;
+          document.getElementById('hero-carbs-text').textContent = `${fmtInt(totals.carbs)} / ${TARGETS.carbs} g`;
+          document.getElementById('hero-fats-text').textContent = `${fmtInt(totals.fats)} / ${TARGETS.fats} g`;
+
+          document.getElementById('hero-prote-bar').style.width = `${Math.min(100, Math.round((totals.prote / TARGETS.prote) * 100))}%`;
+          document.getElementById('hero-carbs-bar').style.width = `${Math.min(100, Math.round((totals.carbs / TARGETS.carbs) * 100))}%`;
+          document.getElementById('hero-fats-bar').style.width = `${Math.min(100, Math.round((totals.fats / TARGETS.fats) * 100))}%`;
+
+          renderMeals(day);
+          renderWater(day);
+        }
+
+        function renderMeals(day) {
+          const listEl = document.getElementById('meals-list');
+          listEl.innerHTML = '';
+
+          day.meals.forEach((meal) => {
+            const totals = computeMealTotals(meal);
+            const isExpanded = state.expandedMealId === meal.id;
+            const countLabel = meal.items.length === 0
+              ? 'Sin alimentos'
+              : meal.items.length === 1
+                ? '1 alimento'
+                : `${meal.items.length} alimentos`;
+
+            const itemsHtml = meal.items.length
+              ? meal.items.map((item) => {
+                  const s = calcScaledValues(item, item.amount);
+                  return `
+                    <div class="food-item-row" data-edit-food="${meal.id}:${item.id}" role="button" tabindex="0" title="Pulsar para modificar cantidad">
+                      <div class="food-item-info">
+                        <div class="food-item-title">
+                          <span>${item.name}</span>
+                          <span class="food-item-qty-pill tabular">${fmtDec(item.amount)} ${item.unit}</span>
+                        </div>
+                        <div class="food-item-macros tabular">
+                          P ${s.prote} g · C ${s.carbs} g · G ${s.fats} g
+                        </div>
+                      </div>
+                      <div class="food-item-right">
+                        <span class="food-item-kcal tabular">${fmtInt(s.kcal)} kcal</span>
+                        <button type="button" class="food-action-icon is-edit" data-edit-food="${meal.id}:${item.id}" aria-label="Editar cantidad de ${item.name}">
+                          <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                        </button>
+                        <button type="button" class="food-action-icon is-delete" data-delete-food="${meal.id}:${item.id}" aria-label="Eliminar ${item.name}">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+              : `<button type="button" class="empty-drawer-cta" data-open-picker="${meal.id}">+ Añadir primer alimento a ${meal.name}</button>`;
+
+            const card = document.createElement('div');
+            card.className = `meal-card${isExpanded ? ' is-expanded' : ''}`;
+            card.innerHTML = `
+              <div class="meal-card-clickzone" data-toggle-meal="${meal.id}" role="button" tabindex="0" aria-expanded="${isExpanded}">
+                <div class="meal-card-top">
+                  <div class="meal-identity">
+                    <span class="meal-chevron-box" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </span>
+                    <div class="meal-title-group">
+                      <h3 class="meal-name">${meal.name}</h3>
+                      <span class="meal-count-hint">${countLabel}</span>
+                    </div>
+                  </div>
+
+                  <div class="meal-right">
+                    <div class="meal-kcal tabular">
+                      <span class="meal-kcal-num">${fmtInt(totals.kcal)}</span>
+                      <span class="meal-kcal-unit">kcal</span>
+                    </div>
+                    <button type="button" class="meal-add-btn" data-open-picker="${meal.id}" aria-label="Añadir alimento a ${meal.name}">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M12 5v14" />
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="meal-macros-row tabular">
+                  <span class="meal-macro-item">
+                    <span class="macro-dot dot-prote" aria-hidden="true"></span>
+                    <span>Prote ${fmtInt(totals.prote)} g</span>
+                  </span>
+                  <span class="meal-macro-item">
+                    <span class="macro-dot dot-carbs" aria-hidden="true"></span>
+                    <span>Carbos ${fmtInt(totals.carbs)} g</span>
+                  </span>
+                  <span class="meal-macro-item">
+                    <span class="macro-dot dot-fats" aria-hidden="true"></span>
+                    <span>Grasas ${fmtInt(totals.fats)} g</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="meal-details-drawer">
+                <div class="meal-details-inner">
+                  <div class="meal-items-list">${itemsHtml}</div>
+                </div>
+              </div>
+            `;
+
+            const clickZone = card.querySelector('[data-toggle-meal]');
+            clickZone.addEventListener('click', (e) => {
+              if (e.target.closest('[data-open-picker]')) return;
+              state.expandedMealId = isExpanded ? null : meal.id;
+              renderMeals(day);
+            });
+
+            clickZone.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                state.expandedMealId = isExpanded ? null : meal.id;
+                renderMeals(day);
+              }
+            });
+
+            card.querySelectorAll('[data-open-picker]').forEach((btn) => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openFoodPicker(meal.id);
+              });
+            });
+
+            card.querySelectorAll('.food-item-row[data-edit-food]').forEach((row) => {
+              row.addEventListener('click', (e) => {
+                if (e.target.closest('[data-delete-food]')) return;
+                const [mealId, itemId] = row.getAttribute('data-edit-food').split(':');
+                openFoodDetailForEdit(mealId, itemId);
+              });
+              row.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  const [mealId, itemId] = row.getAttribute('data-edit-food').split(':');
+                  openFoodDetailForEdit(mealId, itemId);
+                }
+              });
+            });
+
+            card.querySelectorAll('[data-delete-food]').forEach((btn) => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const [mealId, itemId] = btn.getAttribute('data-delete-food').split(':');
+                deleteFoodItem(mealId, itemId);
+              });
+            });
+
+            listEl.appendChild(card);
+          });
+        }
+
+        function deleteFoodItem(mealId, itemId) {
+          const meal = getMealById(mealId);
+          const idx = meal.items.findIndex((i) => i.id === itemId);
+          if (idx === -1) return;
+          const [removed] = meal.items.splice(idx, 1);
+          renderDiary();
+          showToast(`Eliminado: ${removed.name}`);
+        }
+
+        /**
+         * Renderiza la tarjeta de Hidratación renovada: barra continua,
+         * botones − / + ml dinámicos y selector de medidas con opción "Otra".
+         */
+        function renderWater(day) {
+          const current = Math.max(0, day.water);
+          const pctRaw = Math.round((current / TARGETS.water) * 100);
+          const pctBar = Math.min(100, (current / TARGETS.water) * 100);
+          const goalMet = current >= TARGETS.water;
+
+          document.getElementById('water-current-val').textContent = fmtInt(current);
+          document.getElementById('water-target-val').textContent = `/ ${fmtInt(TARGETS.water)} ml`;
+
+          // Píldora de porcentaje
+          const pctPill = document.getElementById('water-pct-pill');
+          pctPill.textContent = goalMet ? `${pctRaw}% ✓` : `${pctRaw}%`;
+          pctPill.classList.toggle('is-goal', goalMet);
+
+          // Barra horizontal continua única
+          document.getElementById('water-progress-fill').style.width = `${pctBar.toFixed(1)}%`;
+          document.getElementById('water-progress-track').setAttribute('aria-valuenow', String(current));
+
+          // Botones de restar y sumar adaptados a la medida activa
+          const stepLabel = `${fmtInt(state.waterStep)} ml`;
+          const subBtn = document.getElementById('btn-sub-water');
+          document.getElementById('btn-sub-water-label').textContent = stepLabel;
+          document.getElementById('btn-add-water-label').textContent = stepLabel;
+          document.getElementById('water-measure-hint').textContent = `Paso: ${stepLabel}`;
+          subBtn.disabled = current <= 0;
+
+          // Estado activo de los chips de medida
+          const isPreset = WATER_PRESETS.includes(state.waterStep);
+          document.querySelectorAll('#water-chips-row .water-chip').forEach((chip) => {
+            const val = chip.getAttribute('data-water-step');
+            if (val === 'other') {
+              const isCustomActive = !isPreset || state.waterCustomOpen;
+              chip.classList.toggle('is-active', isCustomActive);
+              chip.textContent = !isPreset ? `Otra (${fmtInt(state.waterStep)} ml)` : 'Otra';
+            } else {
+              chip.classList.toggle('is-active', Number(val) === state.waterStep && !state.waterCustomOpen);
+            }
+          });
+
+          document.getElementById('water-custom-drawer').classList.toggle('is-open', state.waterCustomOpen);
+        }
+
+        // ===================================================================
+        // VISTA 2: BUSCADOR (MIS ALIMENTOS | MIS RECETAS | BIBLIOTECA)
+        // ===================================================================
+        function openFoodPicker(mealId) {
+          state.activeMealId = mealId;
+          state.pickerSearch = '';
+          document.getElementById('picker-search-input').value = '';
+          updatePickerHeader();
+          renderPickerList();
+          switchView('picker');
+        }
+
+        function updatePickerHeader() {
+          const meal = getMealById(state.activeMealId);
+          const totals = computeMealTotals(meal);
+          document.getElementById('picker-title').textContent = `Añadir a ${meal.name}`;
+          document.getElementById('picker-subtitle').textContent = `Total actual: ${fmtInt(totals.kcal)} kcal · ${meal.items.length} elem.`;
+        }
+
+        function setPickerTab(tabKey) {
+          state.pickerTab = tabKey;
+          document.querySelectorAll('[data-picker-tab]').forEach((btn) => {
+            const isActive = btn.getAttribute('data-picker-tab') === tabKey;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+          });
+          renderPickerList();
+        }
+
+        function renderPickerList() {
+          const listEl = document.getElementById('picker-list');
+          const descEl = document.getElementById('picker-section-desc');
+          const countEl = document.getElementById('picker-section-count');
+          const q = state.pickerSearch.trim().toLowerCase();
+
+          let source = myFoodsCatalog;
+          if (state.pickerTab === 'my-foods') {
+            descEl.textContent = 'Alimentos que ya has usado';
+            source = myFoodsCatalog;
+          } else if (state.pickerTab === 'my-recipes') {
+            descEl.textContent = 'Tus conjuntos de alimentos';
+            source = myRecipesCatalog;
+          } else {
+            descEl.textContent = 'Base de datos general IRON';
+            source = libraryCatalog;
+          }
+
+          const filtered = source.filter((item) => {
+            const haystack = `${item.name} ${item.brand || ''} ${item.ingredientsPreview || ''}`.toLowerCase();
+            return haystack.includes(q);
+          });
+
+          countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'resultado' : 'resultados'}`;
+          listEl.innerHTML = '';
+
+          if (!filtered.length) {
+            listEl.innerHTML = `
+              <div class="picker-empty-box">
+                <div>No encontramos coincidencias en esta pestaña.</div>
+                <button type="button" id="btn-empty-create" class="picker-empty-btn">
+                  + Crear alimento nuevo
+                </button>
+              </div>
+            `;
+            document.getElementById('btn-empty-create').addEventListener('click', openCreateFoodView);
+            return;
+          }
+
+          filtered.forEach((item) => {
+            const preview = calcScaledValues(item, item.defaultAmount);
+            const card = document.createElement('div');
+            card.className = 'catalog-card';
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+
+            const badgeHtml = item.isRecipe
+              ? `<span class="catalog-recipe-pill">${item.ingredientsCount} ingredientes</span>`
+              : item.brand
+                ? `<span class="catalog-brand-pill">${item.brand}</span>`
+                : '';
+
+            const subHtml = item.isRecipe
+              ? `<div class="catalog-sub">${item.ingredientsPreview}</div>`
+              : `<div class="catalog-sub">Ración habitual: ${fmtDec(item.defaultAmount)} ${item.unit}</div>`;
+
+            card.innerHTML = `
+              <div class="catalog-info">
+                <div class="catalog-top-line">
+                  <span class="catalog-name">${item.name}</span>
+                  ${badgeHtml}
+                </div>
+                ${subHtml}
+                <div class="catalog-macros tabular">
+                  <span class="catalog-kcal-badge">${fmtInt(preview.kcal)} kcal</span>
+                  <span>P ${preview.prote} g</span>
+                  <span>C ${preview.carbs} g</span>
+                  <span>G ${preview.fats} g</span>
+                </div>
+              </div>
+              <button type="button" class="catalog-add-btn" aria-label="Elegir cantidad de ${item.name}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+            `;
+
+            const openDetail = () => openFoodDetailForAdd(item, state.pickerTab === 'library');
+            card.addEventListener('click', openDetail);
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDetail();
+              }
+            });
+
+            listEl.appendChild(card);
+          });
+        }
+
+        // ===================================================================
+        // VISTA 3: DETALLE DEL PRODUCTO Y CANTIDAD (AÑADIR / EDITAR)
+        // ===================================================================
+        function openFoodDetailForAdd(catalogItem, promoteToMyFoods) {
+          state.detail = {
+            mode: 'add',
+            returnView: 'picker',
+            promoteToMyFoods,
+            mealId: state.activeMealId,
+            itemId: null,
+            food: catalogItem,
+            amount: catalogItem.defaultAmount || catalogItem.baseAmount || 100,
+          };
+          renderFoodDetailView(true);
+          switchView('detail');
+        }
+
+        function openFoodDetailForEdit(mealId, itemId) {
+          const meal = getMealById(mealId);
+          const item = meal.items.find((i) => i.id === itemId);
+          if (!item) return;
+
+          state.activeMealId = mealId;
+          state.detail = {
+            mode: 'edit',
+            returnView: 'diary',
+            promoteToMyFoods: false,
+            mealId,
+            itemId,
+            food: item,
+            amount: item.amount,
+          };
+          renderFoodDetailView(true);
+          switchView('detail');
+        }
+
+        function getStepForUnit(unit, currentAmount) {
+          if (unit === 'g' || unit === 'ml') {
+            return currentAmount <= 25 ? 5 : 10;
+          }
+          return 0.5;
+        }
+
+        function getPresetsForFood(food) {
+          const unit = food.unit;
+          let list = (unit === 'g' || unit === 'ml')
+            ? [50, 100, 150, 200, 250]
+            : [0.5, 1, 1.5, 2, 3];
+
+          const refVal = food.defaultAmount || food.amount;
+          if (refVal && !list.includes(refVal)) {
+            list = [refVal, ...list.slice(0, 4)].sort((a, b) => a - b);
+          }
+          return list;
+        }
+
+        function renderFoodDetailView(syncInputValue) {
+          const d = state.detail;
+          const food = d.food;
+          const meal = getMealById(d.mealId);
+          const isEdit = d.mode === 'edit';
+
+          document.getElementById('detail-topbar-title').textContent = isEdit ? 'Editar cantidad' : 'Detalle del producto';
+          document.getElementById('detail-topbar-sub').textContent = isEdit ? `En ${meal.name}` : `Añadir a ${meal.name}`;
+
+          document.getElementById('detail-brand-chip').textContent = food.isRecipe ? 'Mi receta' : (food.brand || 'Alimento');
+          document.getElementById('detail-base-hint').textContent = `Base: ${fmtDec(food.baseAmount)} ${food.unit}`;
+          document.getElementById('detail-name').textContent = food.name;
+
+          const ingEl = document.getElementById('detail-ingredients');
+          if (food.ingredientsPreview) {
+            ingEl.textContent = food.ingredientsPreview;
+            ingEl.classList.remove('is-hidden');
+          } else {
+            ingEl.classList.add('is-hidden');
+          }
+
+          document.getElementById('detail-qty-unit').textContent = food.unit;
+          if (syncInputValue) {
+            document.getElementById('detail-qty-input').value = d.amount;
+          }
+          document.getElementById('detail-qty-error').classList.remove('is-visible');
+
+          const delBtn = document.getElementById('btn-detail-delete');
+          delBtn.classList.toggle('is-hidden', !isEdit);
+          document.getElementById('btn-detail-delete-text').textContent = `Eliminar de ${meal.name}`;
+
+          const presetsWrap = document.getElementById('detail-preset-chips');
+          presetsWrap.innerHTML = '';
+          getPresetsForFood(food).forEach((val) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `preset-chip tabular${Math.abs(d.amount - val) < 0.001 ? ' is-active' : ''}`;
+            btn.textContent = `${fmtDec(val)} ${food.unit}`;
+            btn.addEventListener('click', () => {
+              d.amount = val;
+              document.getElementById('detail-qty-input').value = val;
+              updateDetailLiveNumbers();
+              renderPresetActiveState();
+            });
+            presetsWrap.appendChild(btn);
+          });
+
+          updateDetailLiveNumbers();
+        }
+
+        function renderPresetActiveState() {
+          const d = state.detail;
+          const presets = getPresetsForFood(d.food);
+          document.querySelectorAll('#detail-preset-chips .preset-chip').forEach((chip, idx) => {
+            chip.classList.toggle('is-active', Math.abs(d.amount - presets[idx]) < 0.001);
+          });
+        }
+
+        function updateDetailLiveNumbers() {
+          const d = state.detail;
+          const food = d.food;
+          const meal = getMealById(d.mealId);
+          const s = calcScaledValues(food, d.amount);
+
+          document.getElementById('detail-kcal-live').textContent = fmtInt(s.kcal);
+          document.getElementById('detail-qty-badge').textContent = `${fmtDec(s.amount)} ${food.unit}`;
+          document.getElementById('detail-multiplier-pill').textContent = `×${fmtDec(s.factor, 2)} base`;
+          document.getElementById('detail-table-portion').textContent = `Para ${fmtDec(s.amount)} ${food.unit}`;
+
+          const kcalFromP = s.proteExact * 4;
+          const kcalFromC = s.carbsExact * 4;
+          const kcalFromF = s.fatsExact * 9;
+          const totalMacroKcal = kcalFromP + kcalFromC + kcalFromF;
+
+          const pctP = totalMacroKcal > 0 ? Math.round((kcalFromP / totalMacroKcal) * 100) : 0;
+          const pctC = totalMacroKcal > 0 ? Math.round((kcalFromC / totalMacroKcal) * 100) : 0;
+          const pctF = totalMacroKcal > 0 ? Math.max(0, 100 - pctP - pctC) : 0;
+
+          document.getElementById('split-prote').style.width = `${pctP}%`;
+          document.getElementById('split-carbs').style.width = `${pctC}%`;
+          document.getElementById('split-fats').style.width = `${pctF}%`;
+
+          document.getElementById('detail-prote-val').textContent = `${fmtDec(s.proteExact)} g`;
+          document.getElementById('detail-carbs-val').textContent = `${fmtDec(s.carbsExact)} g`;
+          document.getElementById('detail-fats-val').textContent = `${fmtDec(s.fatsExact)} g`;
+
+          document.getElementById('detail-prote-pct').textContent = `${pctP}%`;
+          document.getElementById('detail-carbs-pct').textContent = `${pctC}%`;
+          document.getElementById('detail-fats-pct').textContent = `${pctF}%`;
+
+          document.getElementById('btn-detail-confirm-text').textContent = d.mode === 'edit'
+            ? `Guardar cambios (${fmtInt(s.kcal)} kcal)`
+            : `Añadir a ${meal.name} (${fmtInt(s.kcal)} kcal)`;
+
+          const ex = s.extras || {};
+          const rows = [
+            { label: 'Valor energético', val: `${fmtInt(s.kcal)} kcal` },
+            { label: 'Proteínas', dot: 'dot-prote', val: `${fmtDec(s.proteExact)} g` },
+            { label: 'Carbohidratos', dot: 'dot-carbs', val: `${fmtDec(s.carbsExact)} g` },
+          ];
+
+          let hasExtras = false;
+          if (ex.sugars !== undefined) { hasExtras = true; rows.push({ label: 'de los cuales azúcares', sub: true, val: `${fmtDec(ex.sugars)} g` }); }
+          if (ex.fiber !== undefined)  { hasExtras = true; rows.push({ label: 'Fibra alimentaria', val: `${fmtDec(ex.fiber)} g` }); }
+
+          rows.push({ label: 'Grasas totales', dot: 'dot-fats', val: `${fmtDec(s.fatsExact)} g` });
+
+          if (ex.satFat !== undefined)      { hasExtras = true; rows.push({ label: 'Saturadas', sub: true, val: `${fmtDec(ex.satFat)} g` }); }
+          if (ex.monoFat !== undefined)     { hasExtras = true; rows.push({ label: 'Monoinsaturadas', sub: true, val: `${fmtDec(ex.monoFat)} g` }); }
+          if (ex.polyFat !== undefined)     { hasExtras = true; rows.push({ label: 'Poliinsaturadas', sub: true, val: `${fmtDec(ex.polyFat)} g` }); }
+          if (ex.transFat !== undefined)    { hasExtras = true; rows.push({ label: 'Grasas trans', sub: true, val: `${fmtDec(ex.transFat)} g` }); }
+          if (ex.salt !== undefined)        { hasExtras = true; rows.push({ label: 'Sal', val: `${fmtDec(ex.salt, 2)} g` }); }
+          if (ex.sodium !== undefined)      { hasExtras = true; rows.push({ label: 'Sodio', val: `${fmtInt(ex.sodium)} mg` }); }
+          if (ex.cholesterol !== undefined) { hasExtras = true; rows.push({ label: 'Colesterol', val: `${fmtInt(ex.cholesterol)} mg` }); }
+
+          const tableEl = document.getElementById('detail-nutri-table');
+          tableEl.innerHTML = rows.map((r) => `
+            <div class="nutri-row${r.sub ? ' is-sub' : ''}">
+              <span class="nutri-row-name">
+                ${r.dot ? `<span class="macro-dot ${r.dot}"></span>` : ''}
+                <span>${r.label}</span>
+              </span>
+              <span class="nutri-row-val">${r.val}</span>
+            </div>
+          `).join('') + (!hasExtras ? `<div class="nutri-empty-note">Solo macros principales registrados para este alimento.</div>` : '');
+        }
+
+        function confirmDetailAction() {
+          const d = state.detail;
+          const amount = parseFloat(document.getElementById('detail-qty-input').value);
+          const errEl = document.getElementById('detail-qty-error');
+
+          if (Number.isNaN(amount) || amount <= 0) {
+            errEl.classList.add('is-visible');
+            return;
+          }
+          errEl.classList.remove('is-visible');
+          d.amount = amount;
+
+          const meal = getMealById(d.mealId);
+          const scaled = calcScaledValues(d.food, amount);
+
+          if (d.mode === 'edit') {
+            const targetItem = meal.items.find((i) => i.id === d.itemId);
+            if (targetItem) targetItem.amount = amount;
+            state.expandedMealId = meal.id;
+            renderDiary();
+            switchView('diary');
+            showToast(`${d.food.name} actualizado (${fmtDec(amount)} ${d.food.unit})`);
+          } else {
+            meal.items.push({
+              id: `u-${state.nextId++}`,
+              name: d.food.name,
+              brand: d.food.brand || '',
+              isRecipe: Boolean(d.food.isRecipe),
+              ingredientsPreview: d.food.ingredientsPreview || '',
+              amount,
+              unit: d.food.unit,
+              baseAmount: d.food.baseAmount,
+              baseKcal: d.food.baseKcal,
+              baseProte: d.food.baseProte,
+              baseCarbs: d.food.baseCarbs,
+              baseFats: d.food.baseFats,
+              extras: d.food.extras ? { ...d.food.extras } : {},
+            });
+
+            if (d.promoteToMyFoods && !myFoodsCatalog.some((f) => f.name.toLowerCase() === d.food.name.toLowerCase())) {
+              myFoodsCatalog.unshift({ ...d.food, id: `mf-${state.nextId++}`, defaultAmount: amount });
+            }
+
+            state.expandedMealId = meal.id;
+            renderDiary();
+            switchView('diary');
+            showToast(`Añadido a ${meal.name} (+${fmtInt(scaled.kcal)} kcal)`);
+          }
+        }
+
+        // ===================================================================
+        // VISTA 4: CREAR ALIMENTO
+        // ===================================================================
+        function openCreateFoodView() {
+          const meal = getMealById(state.activeMealId);
+          document.getElementById('create-food-form').reset();
+          document.getElementById('cf-amount').value = '100';
+          document.getElementById('cf-error').classList.remove('is-visible');
+          document.getElementById('btn-save-new-food-text').textContent = `Guardar y añadir a ${meal.name}`;
+          state.kcalManuallyEdited = false;
+          setCreateUnit('g');
+          switchView('create');
+        }
+
+        function setCreateUnit(unit) {
+          state.createUnit = unit;
+          document.getElementById('cf-unit-preview').textContent = unit;
+          document.querySelectorAll('#cf-unit-chips .unit-chip').forEach((chip) => {
+            chip.classList.toggle('is-active', chip.getAttribute('data-unit') === unit);
+          });
+          const amountEl = document.getElementById('cf-amount');
+          if (unit === 'ud' || unit === 'ración' || unit === 'cda' || unit === 'cdta') {
+            if (amountEl.value === '100') amountEl.value = '1';
+          } else if (amountEl.value === '1') {
+            amountEl.value = '100';
+          }
+        }
+
+        function autoCalcKcal() {
+          if (state.kcalManuallyEdited) return;
+          const p = parseFloat(document.getElementById('cf-prote').value) || 0;
+          const c = parseFloat(document.getElementById('cf-carbs').value) || 0;
+          const f = parseFloat(document.getElementById('cf-fats').value) || 0;
+          const kcal = Math.round(p * 4 + c * 4 + f * 9);
+          document.getElementById('cf-kcal').value = kcal > 0 ? kcal : '';
+        }
+
+        // ===================================================================
+        // EVENTOS DEL DIARIO E HIDRATACIÓN
+        // ===================================================================
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          showToast('Volviendo al Hub de IRON...');
+        });
+
+        document.getElementById('btn-prev-day').addEventListener('click', () => {
+          if (state.dayIndex > 0) {
+            state.dayIndex -= 1;
+            state.expandedMealId = null;
+            renderDiary();
+          } else {
+            showToast('No hay días anteriores registrados');
+          }
+        });
+
+        document.getElementById('btn-next-day').addEventListener('click', () => {
+          if (state.dayIndex < daysData.length - 1) {
+            state.dayIndex += 1;
+            state.expandedMealId = null;
+            renderDiary();
+          } else {
+            showToast('Aún no puedes registrar días futuros');
+          }
+        });
+
+        // Restar agua (nunca baja de 0)
+        document.getElementById('btn-sub-water').addEventListener('click', () => {
+          const day = daysData[state.dayIndex];
+          if (day.water <= 0) return;
+          const subtracted = Math.min(day.water, state.waterStep);
+          day.water = Math.max(0, day.water - state.waterStep);
+          renderWater(day);
+          showToast(`−${fmtInt(subtracted)} ml (${fmtInt(day.water)} ml)`);
+        });
+
+        // Sumar agua
+        document.getElementById('btn-add-water').addEventListener('click', () => {
+          const day = daysData[state.dayIndex];
+          const prev = day.water;
+          day.water += state.waterStep;
+          renderWater(day);
+          if (prev < TARGETS.water && day.water >= TARGETS.water) {
+            showToast('¡Objetivo diario de hidratación completado!');
+          } else {
+            showToast(`+${fmtInt(state.waterStep)} ml (${fmtInt(day.water)} ml)`);
+          }
+        });
+
+        // Chips de medida de agua (100, 200, 250, 330, 500, Otra)
+        document.querySelectorAll('#water-chips-row .water-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const val = chip.getAttribute('data-water-step');
+            const errEl = document.getElementById('water-custom-err');
+            errEl.classList.remove('is-visible');
+
+            if (val === 'other') {
+              state.waterCustomOpen = !state.waterCustomOpen;
+              renderWater(daysData[state.dayIndex]);
+              if (state.waterCustomOpen) {
+                const input = document.getElementById('water-custom-input');
+                if (!WATER_PRESETS.includes(state.waterStep)) {
+                  input.value = state.waterStep;
+                }
+                setTimeout(() => input.focus(), 140);
+              }
+            } else {
+              state.waterStep = Number(val);
+              state.waterCustomOpen = false;
+              renderWater(daysData[state.dayIndex]);
+            }
+          });
+        });
+
+        // Aplicar medida personalizada de agua
+        function applyCustomWaterStep() {
+          const input = document.getElementById('water-custom-input');
+          const errEl = document.getElementById('water-custom-err');
+          const parsed = Math.round(parseFloat(input.value));
+
+          if (Number.isNaN(parsed) || parsed < 10 || parsed > 2000) {
+            errEl.classList.add('is-visible');
+            return;
+          }
+
+          errEl.classList.remove('is-visible');
+          state.waterStep = parsed;
+          state.waterCustomOpen = false;
+          renderWater(daysData[state.dayIndex]);
+          showToast(`Medida ajustada a ${fmtInt(parsed)} ml`);
+        }
+
+        document.getElementById('btn-water-custom-apply').addEventListener('click', applyCustomWaterStep);
+        document.getElementById('water-custom-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyCustomWaterStep();
+          }
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            showToast(tab === 'Nutrición' ? 'Ya estás en Tu nutrición' : `Abriendo ${tab}...`);
+          });
+        });
+
+        // ===================================================================
+        // EVENTOS DE VISTAS 2, 3 Y 4
+        // ===================================================================
+        document.getElementById('btn-picker-back').addEventListener('click', () => switchView('diary'));
+        document.getElementById('btn-picker-done').addEventListener('click', () => switchView('diary'));
+        document.getElementById('btn-open-create-food').addEventListener('click', openCreateFoodView);
+
+        document.querySelectorAll('[data-picker-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => setPickerTab(btn.getAttribute('data-picker-tab')));
+        });
+
+        document.getElementById('picker-search-input').addEventListener('input', (e) => {
+          state.pickerSearch = e.target.value;
+          renderPickerList();
+        });
+
+        document.getElementById('btn-detail-back').addEventListener('click', () => {
+          switchView(state.detail.returnView);
+        });
+
+        document.getElementById('detail-qty-input').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.detail.amount = Number.isNaN(val) ? 0 : Math.max(0, val);
+          document.getElementById('detail-qty-error').classList.remove('is-visible');
+          updateDetailLiveNumbers();
+          renderPresetActiveState();
+        });
+
+        document.getElementById('btn-qty-minus').addEventListener('click', () => {
+          const d = state.detail;
+          const step = getStepForUnit(d.food.unit, d.amount);
+          const next = Math.max(step === 0.5 ? 0.5 : 5, Math.round((d.amount - step) * 10) / 10);
+          d.amount = next;
+          document.getElementById('detail-qty-input').value = next;
+          updateDetailLiveNumbers();
+          renderPresetActiveState();
+        });
+
+        document.getElementById('btn-qty-plus').addEventListener('click', () => {
+          const d = state.detail;
+          const step = getStepForUnit(d.food.unit, d.amount);
+          const next = Math.round((d.amount + step) * 10) / 10;
+          d.amount = next;
+          document.getElementById('detail-qty-input').value = next;
+          updateDetailLiveNumbers();
+          renderPresetActiveState();
+        });
+
+        document.getElementById('btn-detail-confirm').addEventListener('click', confirmDetailAction);
+
+        document.getElementById('btn-detail-delete').addEventListener('click', () => {
+          const d = state.detail;
+          if (d.mode === 'edit' && d.itemId) {
+            deleteFoodItem(d.mealId, d.itemId);
+            switchView('diary');
+          }
+        });
+
+        document.getElementById('btn-create-back').addEventListener('click', () => switchView('picker'));
+
+        document.querySelectorAll('#cf-unit-chips .unit-chip').forEach((chip) => {
+          chip.addEventListener('click', () => setCreateUnit(chip.getAttribute('data-unit')));
+        });
+
+        ['cf-prote', 'cf-carbs', 'cf-fats'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', autoCalcKcal);
+        });
+
+        document.getElementById('cf-kcal').addEventListener('input', () => {
+          state.kcalManuallyEdited = document.getElementById('cf-kcal').value.trim() !== '';
+        });
+
+        document.getElementById('btn-toggle-optional').addEventListener('click', () => {
+          const card = document.getElementById('optional-nutrients-card');
+          const isOpen = card.classList.toggle('is-opt-open');
+          document.getElementById('btn-toggle-optional').setAttribute('aria-expanded', String(isOpen));
+        });
+
+        document.getElementById('create-food-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('cf-name').value.trim();
+          const brand = document.getElementById('cf-brand').value.trim();
+          const amount = parseFloat(document.getElementById('cf-amount').value) || 100;
+          const proteRaw = document.getElementById('cf-prote').value.trim();
+          const carbsRaw = document.getElementById('cf-carbs').value.trim();
+          const fatsRaw = document.getElementById('cf-fats').value.trim();
+          const errEl = document.getElementById('cf-error');
+
+          if (!name || proteRaw === '' || carbsRaw === '' || fatsRaw === '') {
+            errEl.classList.add('is-visible');
+            return;
+          }
+          errEl.classList.remove('is-visible');
+
+          const prote = parseFloat(proteRaw) || 0;
+          const carbs = parseFloat(carbsRaw) || 0;
+          const fats = parseFloat(fatsRaw) || 0;
+          const kcalInput = parseFloat(document.getElementById('cf-kcal').value);
+          const kcal = Number.isNaN(kcalInput) ? Math.round(prote * 4 + carbs * 4 + fats * 9) : Math.round(kcalInput);
+
+          const rawExtras = {
+            sugars: parseFloat(document.getElementById('cf-sugars').value),
+            fiber: parseFloat(document.getElementById('cf-fiber').value),
+            satFat: parseFloat(document.getElementById('cf-sat').value),
+            monoFat: parseFloat(document.getElementById('cf-mono').value),
+            polyFat: parseFloat(document.getElementById('cf-poly').value),
+            transFat: parseFloat(document.getElementById('cf-trans').value),
+            salt: parseFloat(document.getElementById('cf-salt').value),
+            sodium: parseFloat(document.getElementById('cf-sodium').value),
+            cholesterol: parseFloat(document.getElementById('cf-chol').value),
+          };
+          const extras = {};
+          Object.keys(rawExtras).forEach((k) => {
+            if (!Number.isNaN(rawExtras[k])) extras[k] = rawExtras[k];
+          });
+
+          const newCatalogFood = {
+            id: `mf-${state.nextId++}`,
+            name,
+            brand: brand || 'Personalizado',
+            baseAmount: amount,
+            defaultAmount: amount,
+            unit: state.createUnit,
+            baseKcal: kcal,
+            baseProte: prote,
+            baseCarbs: carbs,
+            baseFats: fats,
+            extras,
+          };
+
+          myFoodsCatalog.unshift(newCatalogFood);
+          const meal = getMealById(state.activeMealId);
+          meal.items.push({
+            id: `u-${state.nextId++}`,
+            name: newCatalogFood.name,
+            brand: newCatalogFood.brand,
+            amount,
+            unit: newCatalogFood.unit,
+            baseAmount: newCatalogFood.baseAmount,
+            baseKcal: newCatalogFood.baseKcal,
+            baseProte: newCatalogFood.baseProte,
+            baseCarbs: newCatalogFood.baseCarbs,
+            baseFats: newCatalogFood.baseFats,
+            extras: { ...extras },
+          });
+
+          state.expandedMealId = meal.id;
+          renderDiary();
+          switchView('diary');
+          showToast(`${name} guardado y añadido a ${meal.name}`);
+        });
+
+        // Inicialización
+        initSegmentedRing();
+        renderDiary();
+      } catch (error) {
+        console.error('Error al inicializar Tu nutrición de IRON:', error);
+      }
+    })();
+  </script>
+</body>
+</html>

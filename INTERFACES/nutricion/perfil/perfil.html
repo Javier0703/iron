@@ -1,0 +1,3197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Nutrición · Peso y Mi perfil</title>
+
+  <!-- Tipografía Inter para mantener la identidad limpia y tabular de IRON -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS OFICIALES DEL SISTEMA DE DISEÑO IRON                        */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #ECEFE9;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --brand-black: #000000;
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E4E9D7;
+      --tint-lavender: #F2EFF9;
+      --tint-warm: #FDF2E9;
+      --text-warm: #B86B2B;
+      --border-subtle: #ECEEE9;
+      --divider-subtle: #F0F2ED;
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+      --danger: #C93B3B;
+      --danger-bg: #FDF1F1;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-card-sm: 18px;
+      --radius-input: 16px;
+      --radius-pill: 999px;
+
+      --shadow-phone: 0 28px 68px -20px rgba(20, 27, 23, 0.22), 0 0 0 1px rgba(20, 27, 23, 0.08);
+      --shadow-card: 0 4px 14px rgba(20, 27, 23, 0.03);
+      --shadow-modal: 0 24px 60px -12px rgba(20, 27, 23, 0.34);
+    }
+
+    /* ===================================================================== */
+    /* 2. RESET Y BASE DE PRESENTACIÓN (SIN SCROLL INTERNO EN ARTBOARDS)     */
+    /* ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      min-height: 100vh;
+      padding: 24px 14px 56px;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA SUPERIOR DISCRETA DE MODOS (FUERA DEL MARCO MÓVIL)           */
+    /* ===================================================================== */
+    .preview-toolbar {
+      max-width: 820px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid #DFE3DA;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 4px 14px rgba(20, 27, 23, 0.05);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .view-switcher-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.14s ease;
+    }
+
+    .view-switcher-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .view-switcher-btn.is-active {
+      background: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 2px 8px rgba(20, 27, 23, 0.18);
+    }
+
+    /* ===================================================================== */
+    /* 4. ESCENARIO Y ARTBOARD MÓVIL (390px ANCHO, ALTURA 100% AUTOMÁTICA)   */
+    /* ===================================================================== */
+    .artboards-stage {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+    }
+
+    .phone-artboard {
+      width: 100%;
+      max-width: 390px;
+      height: auto; /* Crecimiento vertical natural sin scroll interno */
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 6px solid rgba(27, 34, 30, 0.9);
+      box-shadow: var(--shadow-phone);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      animation: artboardFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .phone-artboard.is-hidden {
+      display: none;
+    }
+
+    @keyframes artboardFade {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 430px) {
+      body {
+        padding: 12px 8px 40px;
+      }
+      .phone-artboard {
+        border-width: 4px;
+        border-radius: 34px;
+      }
+    }
+
+    /* ===================================================================== */
+    /* 5. BARRA DE ESTADO iOS Y CABECERA COMÚN DE IRON                       */
+    /* ===================================================================== */
+    .ios-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 26px 8px;
+      user-select: none;
+    }
+
+    .ios-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .ios-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 20px 10px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 40px;
+      padding: 0 17px 0 13px;
+      background-color: var(--brand-black);
+      border-radius: var(--radius-pill);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+
+    .brand-pill:hover {
+      background-color: #161616;
+    }
+
+    .brand-pill:active {
+      transform: scale(0.96);
+    }
+
+    .module-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      padding: 0 20px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      user-select: none;
+    }
+
+    /* ===================================================================== */
+    /* 6. CUERPO INTERNO DE CADA ARTBOARD                                    */
+    /* ===================================================================== */
+    .screen-body {
+      padding: 6px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Fila de título principal */
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .back-circle-btn {
+      width: 36px;
+      height: 36px;
+      margin-left: -6px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .back-circle-btn:hover {
+      background-color: var(--tint-olive);
+    }
+
+    .back-circle-btn:active {
+      transform: scale(0.92);
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .subtitle-right {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* ===================================================================== */
+    /* 7. HERO CARD OSCURA (#141B17)                                         */
+    /* ===================================================================== */
+    .hero-card {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 20px;
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px -10px rgba(20, 27, 23, 0.35);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-kicker {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.085em;
+      text-transform: uppercase;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-weight-row {
+      margin-top: 6px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .hero-weight-value {
+      font-size: 42px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: #FFFFFF;
+    }
+
+    .hero-weight-unit {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-dark-muted);
+    }
+
+    .hero-timestamp {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: var(--text-dark-muted);
+    }
+
+    .delta-box {
+      background-color: var(--surface-hero-sub);
+      border-radius: 16px;
+      padding: 12px 14px;
+      min-width: 124px;
+      flex-shrink: 0;
+    }
+
+    .delta-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent-lime);
+    }
+
+    .delta-value {
+      font-size: 19px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .delta-since {
+      margin: 7px 0 0;
+      font-size: 11px;
+      color: var(--text-dark-muted);
+      white-space: nowrap;
+    }
+
+    /* Franja inferior integrada dentro de la Hero Card (Peso) */
+    .hero-footer-strip {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-goal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-goal-btn {
+      text-align: left;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.92);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.16s ease;
+    }
+
+    .hero-goal-btn:hover {
+      opacity: 0.85;
+    }
+
+    .hero-goal-btn strong {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .hero-goal-btn .muted-part {
+      color: var(--text-dark-muted);
+      font-weight: 500;
+    }
+
+    .imc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface-hero-sub);
+      color: #FFFFFF;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .imc-pill:hover {
+      background-color: #2B3630;
+    }
+
+    .imc-pill:active {
+      transform: scale(0.96);
+    }
+
+    .imc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Columna derecha de Hero Card en Mi perfil */
+    .profile-hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .evol-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface-hero-sub);
+      color: var(--accent-lime);
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .evol-pill-btn:hover {
+      background-color: #2B3630;
+    }
+
+    .evol-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ===================================================================== */
+    /* 8. TARJETA DE EVOLUCIÓN Y GRÁFICA SVG INTERACTIVA                     */
+    /* ===================================================================== */
+    .white-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .period-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .goal-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+
+    .goal-toggle-pill:hover {
+      color: var(--text-primary);
+    }
+
+    .goal-toggle-pill.is-active {
+      background-color: var(--tint-olive);
+      border-color: rgba(93, 122, 40, 0.35);
+      color: var(--accent-olive);
+    }
+
+    .goal-dash-icon {
+      width: 10px;
+      height: 0;
+      border-top: 2px dashed currentColor;
+    }
+
+    .segmented-control {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      background-color: var(--tint-olive);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .seg-btn {
+      padding: 7px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 2px 6px rgba(20, 27, 23, 0.16);
+    }
+
+    .chart-stage {
+      position: relative;
+      margin-top: 14px;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      background-color: var(--surface-hero);
+      color: #FFFFFF;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(20, 27, 23, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, left 0.18s ease;
+    }
+
+    .chart-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    .tooltip-weight {
+      color: var(--accent-lime);
+      font-weight: 700;
+    }
+
+    .tooltip-sep {
+      color: rgba(255, 255, 255, 0.28);
+    }
+
+    .tooltip-diff-good {
+      color: var(--accent-lime);
+    }
+
+    .tooltip-diff-up {
+      color: #F6B47B;
+    }
+
+    .tooltip-diff-neutral {
+      color: var(--text-dark-muted);
+    }
+
+    .evolution-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-stats-strip {
+      margin-top: 10px;
+      background-color: var(--bg-canvas);
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 10px 0;
+      text-align: center;
+    }
+
+    .chart-stat-cell {
+      padding: 0 8px;
+      position: relative;
+    }
+
+    .chart-stat-cell + .chart-stat-cell::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+      background-color: var(--border-subtle);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .stat-val {
+      display: block;
+      margin-top: 3px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-val.is-min {
+      color: var(--accent-olive);
+    }
+
+    /* ===================================================================== */
+    /* 9. SECCIONES Y FORMULARIO "REGISTRAR PESO"                            */
+    /* ===================================================================== */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .section-sub {
+      margin: -6px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .sync-health-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .sync-health-btn:hover {
+      background-color: var(--tint-olive);
+    }
+
+    .sync-health-btn:active {
+      transform: scale(0.96);
+    }
+
+    .log-inputs-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr 0.85fr;
+      gap: 10px;
+    }
+
+    .input-card {
+      position: relative;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-input);
+      padding: 11px 12px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input-card:focus-within {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .input-card-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .weight-text-input {
+      width: 100%;
+      margin-top: 4px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 0;
+    }
+
+    .stepper-mini-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .stepper-mini-btn {
+      flex: 1;
+      height: 25px;
+      border-radius: 8px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .stepper-mini-btn:hover {
+      background-color: var(--tint-olive-hover);
+    }
+
+    .stepper-mini-btn:active {
+      transform: scale(0.94);
+    }
+
+    .native-picker-display {
+      margin-top: 5px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .native-picker-hint {
+      margin-top: 8px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .native-picker-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .context-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .context-chip {
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+
+    .context-chip:hover {
+      color: var(--text-primary);
+      border-color: #D8DDD1;
+    }
+
+    .context-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .primary-cta-btn {
+      width: 100%;
+      height: 52px;
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px -6px rgba(93, 122, 40, 0.35);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .primary-cta-btn:hover {
+      background-color: var(--accent-lime-hover);
+    }
+
+    .primary-cta-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* ===================================================================== */
+    /* 10. HISTORIAL "ÚLTIMOS REGISTROS"                                     */
+    /* ===================================================================== */
+    .link-olive-btn {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-olive);
+      transition: opacity 0.16s ease;
+    }
+
+    .link-olive-btn:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .link-olive-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      text-decoration: none;
+    }
+
+    .history-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .history-row {
+      width: 100%;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .history-row + .history-row {
+      border-top: 1px solid var(--divider-subtle);
+    }
+
+    .history-row:hover {
+      background-color: #FAFBF8;
+    }
+
+    .history-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icon-box-olive {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+    }
+
+    .icon-box-olive-dark {
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+    }
+
+    .icon-box-lavender {
+      background-color: var(--tint-lavender);
+      color: var(--text-primary);
+    }
+
+    .history-date {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .history-meta {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .history-row-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .history-weight {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .delta-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .delta-chip-down {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+    }
+
+    .delta-chip-up {
+      background-color: var(--tint-warm);
+      color: var(--text-warm);
+    }
+
+    .delta-chip-flat {
+      background-color: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* ===================================================================== */
+    /* 11. PANTALLA "MI PERFIL": DATOS PERSONALES, COMIDAS Y BIBLIOTECA      */
+    /* ===================================================================== */
+    .personal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .editable-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card-sm);
+      padding: 14px 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .editable-card:hover {
+      border-color: #D7DDD0;
+    }
+
+    .editable-card:active {
+      transform: scale(0.985);
+    }
+
+    .editable-card.is-full {
+      grid-column: span 2;
+    }
+
+    .editable-card-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .editable-card-val {
+      display: block;
+      margin-top: 3px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .editable-card-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .imc-inline-badge {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    /* Barra contadora de comidas diarias */
+    .meals-counter-bar {
+      background-color: var(--tint-olive);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .meals-counter-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .meals-counter-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .counter-btn-light {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background-color: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.12s ease, opacity 0.16s ease;
+    }
+
+    .counter-btn-dark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 18px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(20, 27, 23, 0.2);
+      transition: transform 0.12s ease, opacity 0.16s ease;
+    }
+
+    .counter-btn-light:active,
+    .counter-btn-dark:active {
+      transform: scale(0.93);
+    }
+
+    .counter-btn-light:disabled,
+    .counter-btn-dark:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .meals-count-num {
+      font-size: 17px;
+      font-weight: 800;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .meals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meal-row-btn {
+      width: 100%;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 15px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .meal-row-btn:hover {
+      border-color: #D7DDD0;
+    }
+
+    .meal-row-btn:active {
+      transform: scale(0.99);
+    }
+
+    .meal-row-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .meal-index {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .meal-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .autosave-note {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Mi biblioteca */
+    .library-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .library-card-btn {
+      width: 100%;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      text-align: left;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .library-card-btn:hover {
+      border-color: #D7DDD0;
+    }
+
+    .library-card-btn:active {
+      transform: scale(0.985);
+    }
+
+    .library-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .library-title {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .library-desc {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .plus-square {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ===================================================================== */
+    /* 12. BOTTOM TAB BAR + iOS HOME INDICATOR (AL FINAL DEL ARTBOARD)       */
+    /* ===================================================================== */
+    .bottom-nav {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-subtle);
+      padding: 10px 12px 10px;
+    }
+
+    .bottom-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+    }
+
+    .nav-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+    }
+
+    .nav-tab-pill {
+      width: 54px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .nav-tab-btn:hover .nav-tab-pill {
+      background-color: var(--bg-canvas);
+    }
+
+    .nav-tab-btn.is-active .nav-tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .nav-tab-btn:active .nav-tab-pill {
+      transform: scale(0.94);
+    }
+
+    .nav-tab-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1;
+    }
+
+    .nav-tab-btn.is-active .nav-tab-label {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 12px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 13. MODALES Y TOAST CON POSITION: FIXED (SIEMPRE VISIBLES EN VIEWPORT)*/
+    /* ===================================================================== */
+    .fixed-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      background-color: var(--surface-hero);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 14px 32px rgba(20, 27, 23, 0.3);
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 32px);
+    }
+
+    .fixed-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: rgba(20, 27, 23, 0.48);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background-color: var(--bg-canvas);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: var(--shadow-modal);
+      transform: translateY(16px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .modal-subtitle {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease;
+    }
+
+    .modal-close-btn:hover {
+      background-color: var(--tint-olive-hover);
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .modal-field {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .modal-field:focus-within {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .modal-field input {
+      width: 100%;
+      margin-top: 4px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 0;
+    }
+
+    .modal-actions-split {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+    }
+
+    .btn-danger {
+      height: 48px;
+      border-radius: 15px;
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: background-color 0.16s ease;
+    }
+
+    .btn-danger:hover {
+      background-color: #FADEDE;
+    }
+
+    .btn-modal-primary {
+      height: 48px;
+      width: 100%;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .btn-modal-primary:hover {
+      background-color: var(--accent-lime-hover);
+    }
+
+    .btn-modal-primary:active {
+      transform: scale(0.985);
+    }
+
+    .sex-options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .sex-option-btn {
+      padding: 12px 8px;
+      border-radius: 14px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .sex-option-btn.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .is-hidden-field {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- BARRA SUPERIOR DISCRETA: ALTERNAR PESO / MI PERFIL / AMBAS              -->
+  <!-- ======================================================================= -->
+  <div class="preview-toolbar">
+    <div class="view-switcher" role="tablist" aria-label="Modo de visualización de pantallas">
+      <button type="button" class="view-switcher-btn is-active" data-view-mode="peso" role="tab" aria-selected="true">
+        Peso
+      </button>
+      <button type="button" class="view-switcher-btn" data-view-mode="perfil" role="tab" aria-selected="false">
+        Mi perfil
+      </button>
+      <button type="button" class="view-switcher-btn" data-view-mode="both" role="tab" aria-selected="false">
+        Ambas (2 pantallas)
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- ESCENARIO DE ARTBOARDS MÓVILES (390px ANCHO, ALTURA AUTOMÁTICA)         -->
+  <!-- ======================================================================= -->
+  <div class="artboards-stage">
+
+    <!-- ===================================================================== -->
+    <!-- ARTBOARD 1: PANTALLA "PESO" (ACTIVA POR DEFECTO)                      -->
+    <!-- ===================================================================== -->
+    <article id="artboard-peso" class="phone-artboard" aria-label="Pantalla Peso">
+      <!-- Barra de estado iOS -->
+      <div class="ios-status-bar" aria-hidden="true">
+        <span class="ios-time tabular">9:41</span>
+        <div class="ios-icons">
+          <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+            <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+            <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+            <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+          </svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+            <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+            <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          </svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+            <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+            <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+            <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Cabecera común: ← IRON (logo oficial) + Nutrición -->
+      <header class="app-header">
+        <button type="button" class="brand-pill" data-action="home" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo oficial IRON: mancuerna vertical pixelada en #D2F85E + RON geométrico achaflanado -->
+          <svg width="70" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+        <div class="module-pill">Nutrición</div>
+      </header>
+
+      <!-- Contenido completo de Peso -->
+      <main class="screen-body">
+        <!-- 1. Título de navegación: ← Peso -->
+        <div class="title-row">
+          <div class="title-left">
+            <button type="button" id="btn-back-to-profile" class="back-circle-btn" aria-label="Volver a Mi perfil">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+            </button>
+            <h1 class="screen-title">Peso</h1>
+          </div>
+        </div>
+
+        <!-- 2. Hero Card oscura (#141B17) -->
+        <section class="hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-kicker">PESO ACTUAL</span>
+              <div class="hero-weight-row tabular">
+                <span id="hero-weight-val" class="hero-weight-value">78,4</span>
+                <span class="hero-weight-unit">kg</span>
+              </div>
+              <p id="hero-timestamp" class="hero-timestamp tabular">Hoy, 23 nov · 08:30</p>
+            </div>
+
+            <div class="delta-box">
+              <div class="delta-main tabular">
+                <span id="hero-delta-icon" aria-hidden="true"></span>
+                <span id="hero-delta-val" class="delta-value">−1,6 kg</span>
+              </div>
+              <p id="hero-delta-since" class="delta-since">Desde el 1 de nov</p>
+            </div>
+          </div>
+
+          <!-- Franja inferior integrada: Objetivo + Barra + Pill IMC -->
+          <div class="hero-footer-strip">
+            <div class="hero-goal-row">
+              <button type="button" id="btn-edit-goal-hero" class="hero-goal-btn tabular" title="Pulsar para editar objetivo">
+                <span id="hero-goal-text"><strong>Objetivo: 75,0 kg</strong> <span class="muted-part">· Te faltan 3,4 kg</span></span>
+              </button>
+              <button type="button" id="btn-imc-pill" class="imc-pill tabular" title="Pulsar para editar altura u objetivo">
+                <span id="hero-imc-dot" class="imc-dot"></span>
+                <span id="hero-imc-label">IMC 24,5 · Normal</span>
+              </button>
+            </div>
+            <div class="progress-track">
+              <div id="hero-progress-bar" class="progress-fill" style="width: 32%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Tarjeta blanca "Tu evolución" -->
+        <section class="white-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Tu evolución</h2>
+            <div class="card-header-right">
+              <span id="chart-period-text" class="period-label tabular">Noviembre 2026</span>
+              <button type="button" id="btn-goal-line" class="goal-toggle-pill" aria-pressed="false">
+                <span class="goal-dash-icon" aria-hidden="true"></span>
+                <span>Objetivo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Control segmentado 4 rangos -->
+          <div class="segmented-control" role="tablist" aria-label="Rango de evolución">
+            <button type="button" class="seg-btn" data-range="7d" role="tab" aria-selected="false">7 días</button>
+            <button type="button" class="seg-btn is-active" data-range="1m" role="tab" aria-selected="true">1 mes</button>
+            <button type="button" class="seg-btn" data-range="3m" role="tab" aria-selected="false">3 meses</button>
+            <button type="button" class="seg-btn" data-range="1y" role="tab" aria-selected="false">1 año</button>
+          </div>
+
+          <!-- Gráfica evolutiva en SVG con tooltip flotante -->
+          <div class="chart-stage">
+            <div id="chart-tooltip" class="chart-tooltip tabular">
+              <span id="tooltip-weight" class="tooltip-weight">78,4 kg</span>
+              <span class="tooltip-sep">·</span>
+              <span id="tooltip-date">23 nov</span>
+              <span id="tooltip-diff" class="tooltip-diff-good">−0,3</span>
+            </div>
+
+            <svg id="evolution-svg" class="evolution-svg" viewBox="0 0 314 176" role="img" aria-label="Gráfica de evolución de peso"></svg>
+          </div>
+
+          <!-- Tira compacta de 3 métricas: Mínimo, Media, Máximo -->
+          <div class="chart-stats-strip tabular">
+            <div class="chart-stat-cell">
+              <span class="stat-label">Mínimo</span>
+              <span id="stat-min" class="stat-val is-min">78,4 kg</span>
+            </div>
+            <div class="chart-stat-cell">
+              <span class="stat-label">Media</span>
+              <span id="stat-avg" class="stat-val">79,3 kg</span>
+            </div>
+            <div class="chart-stat-cell">
+              <span class="stat-label">Máximo</span>
+              <span id="stat-max" class="stat-val">80,0 kg</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Sección "Registrar peso" -->
+        <section class="section-block">
+          <div class="section-header">
+            <h2 class="section-title">Registrar peso</h2>
+            <button type="button" id="btn-sync-salud" class="sync-health-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#E14B5A" aria-hidden="true">
+                <path d="M12 20.5s-7-4.4-9.2-8.4C1.2 9.1 2.7 5.5 6.3 5.5c2 0 3.4 1.1 4.2 2.3.8-1.2 2.2-2.3 4.2-2.3 3.6 0 5.1 3.6 3.5 6.6-2.2 4-9.2 8.4-9.2 8.4Z" />
+              </svg>
+              <span>Sincr. Salud</span>
+            </button>
+          </div>
+
+          <form id="weight-form" class="section-block" novalidate>
+            <!-- Fila de 3 tarjetas de entrada -->
+            <div class="log-inputs-grid">
+              <!-- Peso (kg) con botones − y + (±0,1 kg) -->
+              <div class="input-card">
+                <label for="input-weight" class="input-card-label">Peso (kg)</label>
+                <input id="input-weight" type="text" inputmode="decimal" value="78,4" class="weight-text-input tabular" />
+                <div class="stepper-mini-row">
+                  <button type="button" id="btn-weight-minus" class="stepper-mini-btn" aria-label="Restar 0,1 kg">−</button>
+                  <button type="button" id="btn-weight-plus" class="stepper-mini-btn" aria-label="Sumar 0,1 kg">+</button>
+                </div>
+              </div>
+
+              <!-- Fecha con selector nativo -->
+              <div class="input-card">
+                <span class="input-card-label">Fecha</span>
+                <div class="native-picker-display tabular">
+                  <span id="display-date">23 nov 2026</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#737A75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="3" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                </div>
+                <span class="native-picker-hint">Cambiar fecha</span>
+                <input id="input-date" type="date" value="2026-11-23" class="native-picker-overlay" aria-label="Fecha del pesaje" />
+              </div>
+
+              <!-- Hora editable -->
+              <div class="input-card">
+                <span class="input-card-label">Hora</span>
+                <div class="native-picker-display tabular">
+                  <span id="display-time">08:30</span>
+                </div>
+                <span class="native-picker-hint">Ajustar</span>
+                <input id="input-time" type="time" value="08:30" class="native-picker-overlay" aria-label="Hora del pesaje" />
+              </div>
+            </div>
+
+            <!-- Chips seleccionables de contexto -->
+            <div class="context-chips-row" role="group" aria-label="Contexto del pesaje">
+              <button type="button" class="context-chip is-active" data-context="En ayunas">En ayunas</button>
+              <button type="button" class="context-chip" data-context="Post-entreno">Post-entreno</button>
+              <button type="button" class="context-chip" data-context="Noche">Noche</button>
+            </div>
+
+            <!-- CTA principal en lima volt -->
+            <button type="submit" class="primary-cta-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Guardar registro</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- 5. Sección "Últimos registros" -->
+        <section class="section-block">
+          <div class="section-header">
+            <h2 class="section-title">Últimos registros</h2>
+            <button type="button" id="btn-toggle-history" class="link-olive-btn tabular">Ver todos (7)</button>
+          </div>
+          <div id="history-list" class="history-card">
+            <!-- Filas generadas dinámicamente -->
+          </div>
+        </section>
+      </main>
+
+      <!-- 6. Bottom Tab Bar + iOS Home Indicator -->
+      <nav class="bottom-nav" aria-label="Navegación inferior de Nutrición">
+        <div class="bottom-nav-grid">
+          <button type="button" class="nav-tab-btn is-active" data-nav="perfil">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Perfil</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Objetivos">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Objetivos</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Nutrición">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 3v6a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V3" />
+                <path d="M7.5 3v18" />
+                <path d="M17 3v18" />
+                <path d="M17 3c2.4 0 3.5 2.1 3.5 5.2 0 2.1-.9 3.8-3.5 4.3" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Nutrición</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Ajustes">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="10" cy="18" r="2" fill="#FFFFFF" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Ajustes</span>
+          </button>
+        </div>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </article>
+
+    <!-- ===================================================================== -->
+    <!-- ARTBOARD 2: PANTALLA "MI PERFIL" (SINCRONIZADA EN TIEMPO REAL)        -->
+    <!-- ===================================================================== -->
+    <article id="artboard-perfil" class="phone-artboard is-hidden" aria-label="Pantalla Mi perfil">
+      <!-- Barra de estado iOS -->
+      <div class="ios-status-bar" aria-hidden="true">
+        <span class="ios-time tabular">9:41</span>
+        <div class="ios-icons">
+          <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+            <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+            <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+            <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+          </svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+            <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+            <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          </svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+            <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+            <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+            <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Cabecera común: ← IRON (logo oficial) + Nutrición -->
+      <header class="app-header">
+        <button type="button" class="brand-pill" data-action="home" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m11 6-6 6 6 6" />
+          </svg>
+          <svg width="70" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+        <div class="module-pill">Nutrición</div>
+      </header>
+
+      <!-- Contenido completo de Mi perfil -->
+      <main class="screen-body">
+        <!-- 1. Título Mi perfil + A tu medida -->
+        <div class="title-row">
+          <h1 class="screen-title">Mi perfil</h1>
+          <span class="subtitle-right">A tu medida</span>
+        </div>
+
+        <!-- 2. Hero Card oscura con Sparkline sincronizado + Ver evolución > -->
+        <section class="hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-kicker">PESO ACTUAL</span>
+              <div class="hero-weight-row tabular">
+                <span id="profile-weight-val" class="hero-weight-value">78,4</span>
+                <span class="hero-weight-unit">kg</span>
+              </div>
+              <p id="profile-timestamp" class="hero-timestamp tabular">Último registro · Hoy, 08:30</p>
+            </div>
+
+            <div class="profile-hero-right">
+              <button type="button" id="btn-go-evolution" class="evol-pill-btn">
+                <span>Ver evolución</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+
+              <!-- Mini sparkline dinámico en lima volt -->
+              <svg id="profile-sparkline" width="114" height="36" viewBox="0 0 114 36" fill="none" aria-label="Tendencia de peso reciente"></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Datos personales (Edad, Sexo, Altura editable) -->
+        <section class="section-block">
+          <h2 class="section-title">Datos personales</h2>
+          <div class="personal-grid">
+            <button type="button" class="editable-card" data-edit-profile="age">
+              <div>
+                <span class="editable-card-label">Edad</span>
+                <span id="profile-age-val" class="editable-card-val tabular">29 años</span>
+              </div>
+              <span class="editable-card-right">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+              </span>
+            </button>
+
+            <button type="button" class="editable-card" data-edit-profile="sex">
+              <div>
+                <span class="editable-card-label">Sexo</span>
+                <span id="profile-sex-val" class="editable-card-val">Mujer</span>
+              </div>
+              <span class="editable-card-right">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+              </span>
+            </button>
+
+            <button type="button" class="editable-card is-full" data-edit-profile="height">
+              <div>
+                <span class="editable-card-label">Altura</span>
+                <span id="profile-height-val" class="editable-card-val tabular">179 cm</span>
+              </div>
+              <span class="editable-card-right">
+                <span id="profile-imc-badge" class="imc-inline-badge tabular">IMC 24,5</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. Mis comidas diarias -->
+        <section class="section-block">
+          <h2 class="section-title">Mis comidas diarias</h2>
+          <p class="section-sub">Elige cuántas haces y cómo se llaman.</p>
+
+          <div class="meals-counter-bar">
+            <span class="meals-counter-label">Comidas al día</span>
+            <div class="meals-counter-controls">
+              <button type="button" id="btn-meals-minus" class="counter-btn-light" aria-label="Restar una comida">−</button>
+              <span id="meals-count-val" class="meals-count-num tabular">4</span>
+              <button type="button" id="btn-meals-plus" class="counter-btn-dark" aria-label="Añadir una comida">+</button>
+            </div>
+          </div>
+
+          <div id="meals-list" class="meals-list">
+            <!-- Filas numeradas generadas dinámicamente -->
+          </div>
+
+          <p class="autosave-note">Los cambios se guardan automáticamente.</p>
+        </section>
+      </main>
+
+      <!-- 6. Bottom Tab Bar + iOS Home Indicator -->
+      <nav class="bottom-nav" aria-label="Navegación inferior de Perfil">
+        <div class="bottom-nav-grid">
+          <button type="button" class="nav-tab-btn is-active" data-nav="perfil">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Perfil</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Objetivos">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Objetivos</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Nutrición">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 3v6a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V3" />
+                <path d="M7.5 3v18" />
+                <path d="M17 3v18" />
+                <path d="M17 3c2.4 0 3.5 2.1 3.5 5.2 0 2.1-.9 3.8-3.5 4.3" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Nutrición</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-nav="Ajustes">
+            <span class="nav-tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" fill="#FFFFFF" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="10" cy="18" r="2" fill="#FFFFFF" />
+              </svg>
+            </span>
+            <span class="nav-tab-label">Ajustes</span>
+          </button>
+        </div>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </article>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- TOAST FIJO EN EL VIEWPORT                                               -->
+  <!-- ======================================================================= -->
+  <div id="app-toast" class="fixed-toast" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="app-toast-msg">Registro guardado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL FIJO 1: EDITAR OBJETIVO DE PESO Y ALTURA                          -->
+  <!-- ======================================================================= -->
+  <div id="modal-goal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-goal-title" class="modal-title">Objetivo y altura</h3>
+          <p class="modal-subtitle">Recalcula tu progreso y tu IMC en tiempo real.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="modal-goal" aria-label="Cerrar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="form-goal" class="modal-form" novalidate>
+        <div class="modal-grid-2">
+          <div class="modal-field">
+            <label for="modal-goal-weight">Peso objetivo (kg)</label>
+            <input id="modal-goal-weight" type="text" inputmode="decimal" class="tabular" />
+          </div>
+          <div class="modal-field">
+            <label for="modal-goal-height">Altura (cm)</label>
+            <input id="modal-goal-height" type="number" min="120" max="230" class="tabular" />
+          </div>
+        </div>
+        <button type="submit" class="btn-modal-primary">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL FIJO 2: EDITAR O ELIMINAR REGISTRO DEL HISTORIAL                  -->
+  <!-- ======================================================================= -->
+  <div id="modal-entry" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-entry-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-entry-title" class="modal-title">Editar registro</h3>
+          <p id="modal-entry-date" class="modal-subtitle tabular">23 nov 2026</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="modal-entry" aria-label="Cerrar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="form-entry" class="modal-form" novalidate>
+        <div class="modal-grid-2">
+          <div class="modal-field">
+            <label for="modal-entry-weight">Peso (kg)</label>
+            <input id="modal-entry-weight" type="text" inputmode="decimal" class="tabular" />
+          </div>
+          <div class="modal-field">
+            <label for="modal-entry-time">Hora</label>
+            <input id="modal-entry-time" type="time" class="tabular" />
+          </div>
+        </div>
+
+        <div>
+          <span class="input-card-label" style="margin-bottom: 8px;">Momento del pesaje</span>
+          <div class="context-chips-row">
+            <button type="button" class="context-chip modal-ctx-chip" data-modal-ctx="En ayunas">En ayunas</button>
+            <button type="button" class="context-chip modal-ctx-chip" data-modal-ctx="Post-entreno">Post-entreno</button>
+            <button type="button" class="context-chip modal-ctx-chip" data-modal-ctx="Noche">Noche</button>
+          </div>
+        </div>
+
+        <div class="modal-actions-split">
+          <button type="button" id="btn-delete-entry" class="btn-danger">Eliminar</button>
+          <button type="submit" class="btn-modal-primary">Actualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL FIJO 3: EDITAR DATOS PERSONALES O COMIDA EN MI PERFIL             -->
+  <!-- ======================================================================= -->
+  <div id="modal-profile" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-profile-title" class="modal-title">Editar dato</h3>
+          <p id="modal-profile-sub" class="modal-subtitle">Se actualiza automáticamente en toda la app.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="modal-profile" aria-label="Cerrar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="form-profile" class="modal-form" novalidate>
+        <div id="modal-profile-input-wrap" class="modal-field">
+          <label id="modal-profile-label" for="modal-profile-input">Valor</label>
+          <input id="modal-profile-input" type="text" />
+        </div>
+
+        <div id="modal-profile-sex-wrap" class="sex-options-grid is-hidden-field">
+          <button type="button" class="sex-option-btn" data-sex="Mujer">Mujer</button>
+          <button type="button" class="sex-option-btn" data-sex="Hombre">Hombre</button>
+          <button type="button" class="sex-option-btn" data-sex="Otro">Otro</button>
+        </div>
+
+        <button type="submit" class="btn-modal-primary">Guardar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT PURO: ESTADO SINCRONIZADO, GRÁFICA SVG Y MODALES FIJOS       -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronWeightAndProfile() {
+      try {
+        // =====================================================================
+        // 1. ESTADO CENTRALIZADO Y DATOS DE EJEMPLO (NOVIEMBRE 2026)
+        // =====================================================================
+        const TODAY_ISO = '2026-11-23';
+        const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        const EXTRA_MEAL_NAMES = ['Desayuno', 'Media mañana', 'Comida', 'Merienda', 'Pre-entreno', 'Cena', 'Recena', 'Snack'];
+
+        const state = {
+          viewMode: 'peso',       // 'peso' | 'perfil' | 'both'
+          activeRange: '1m',      // '7d' | '1m' | '3m' | '1y'
+          showGoalLine: false,
+          showAllHistory: false,
+          selectedPointIdx: null,
+          formContext: 'En ayunas',
+
+          editingEntryId: null,
+          editingEntryCtx: 'En ayunas',
+          profileEditTarget: null,
+          profileSexTemp: 'Mujer',
+
+          profile: {
+            age: 29,
+            sex: 'Mujer',
+            heightCm: 179,        // 78,4 / 1,79^2 = 24,5 (Normal)
+            goalWeight: 75.0,
+            startWeight: 80.0,
+            meals: ['Desayuno', 'Comida', 'Merienda', 'Cena'],
+          },
+
+          // 7 registros iniciales para coincidir exactamente con "Ver todos (7)" y la evolución de noviembre
+          entries: [
+            { id: 'w7', date: '2026-11-23', time: '08:30', weight: 78.4, context: 'En ayunas' },
+            { id: 'w6', date: '2026-11-20', time: '08:15', weight: 78.7, context: 'En ayunas' },
+            { id: 'w5', date: '2026-11-17', time: '08:20', weight: 79.0, context: 'En ayunas' },
+            { id: 'w4', date: '2026-11-13', time: '08:10', weight: 79.2, context: 'En ayunas' },
+            { id: 'w3', date: '2026-11-09', time: '08:25', weight: 79.8, context: 'Post-entreno' },
+            { id: 'w2', date: '2026-11-05', time: '08:15', weight: 79.7, context: 'En ayunas' },
+            { id: 'w1', date: '2026-11-01', time: '08:30', weight: 80.0, context: 'En ayunas' },
+          ],
+
+          archive3m: [
+            { label: '1 sep', weight: 82.4 },
+            { label: '16 sep', weight: 81.8 },
+            { label: '2 oct', weight: 81.2 },
+            { label: '18 oct', weight: 80.6 },
+          ],
+          archive1y: [
+            { label: 'Ene', weight: 85.1 },
+            { label: 'Mar', weight: 83.9 },
+            { label: 'May', weight: 83.0 },
+            { label: 'Jul', weight: 82.3 },
+            { label: 'Sep', weight: 81.6 },
+            { label: 'Oct', weight: 80.5 },
+          ],
+        };
+
+        // =====================================================================
+        // 2. UTILIDADES DE FORMATO ESPAÑOL Y FECHAS
+        // =====================================================================
+        function fmtKg(val) {
+          return Number(val).toLocaleString('es-ES', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          });
+        }
+
+        function parseDecimal(raw) {
+          const norm = String(raw).replace(',', '.').replace(/[^0-9.]/g, '');
+          const n = parseFloat(norm);
+          return Number.isFinite(n) ? Math.round(n * 10) / 10 : NaN;
+        }
+
+        function splitIso(iso) {
+          const parts = iso.split('-').map(Number);
+          return { y: parts[0], m: parts[1], d: parts[2] };
+        }
+
+        function fmtShortDate(iso) {
+          const { d, m } = splitIso(iso);
+          return `${d} ${MONTHS[m - 1]}`;
+        }
+
+        function fmtFullDate(iso) {
+          const { y, m, d } = splitIso(iso);
+          return `${d} ${MONTHS[m - 1]} ${y}`;
+        }
+
+        function fmtHistoryDate(iso) {
+          return iso === TODAY_ISO ? `Hoy, ${fmtShortDate(iso)}` : fmtFullDate(iso);
+        }
+
+        function getSortedDesc() {
+          return [...state.entries].sort((a, b) =>
+            `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
+          );
+        }
+
+        function getLatestEntry() {
+          return getSortedDesc()[0];
+        }
+
+        function computeIMC(weightKg, heightCm) {
+          const h = heightCm / 100;
+          const imc = weightKg / (h * h);
+          let category = 'Normal';
+          let dotColor = '#D2F85E';
+          if (imc < 18.5) {
+            category = 'Bajo peso';
+            dotColor = '#60A5FA';
+          } else if (imc < 25) {
+            category = 'Normal';
+            dotColor = '#D2F85E';
+          } else if (imc < 30) {
+            category = 'Sobrepeso';
+            dotColor = '#E5A067';
+          } else {
+            category = 'Alto';
+            dotColor = '#F87171';
+          }
+          return { value: imc, text: fmtKg(imc), category, dotColor };
+        }
+
+        // Toast fijo
+        let toastTimer = null;
+        function showToast(msg) {
+          const el = document.getElementById('app-toast');
+          const txt = document.getElementById('app-toast-msg');
+          if (!el || !txt) return;
+          clearTimeout(toastTimer);
+          txt.textContent = msg;
+          el.classList.add('is-visible');
+          toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2300);
+        }
+
+        // Modales fijos
+        function setModalOpen(id, open) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.toggle('is-open', open);
+        }
+
+        // =====================================================================
+        // 3. MODO DE VISUALIZACIÓN (PESO / MI PERFIL / AMBAS)
+        // =====================================================================
+        function setViewMode(mode) {
+          state.viewMode = mode;
+          const artPeso = document.getElementById('artboard-peso');
+          const artPerfil = document.getElementById('artboard-perfil');
+
+          artPeso.classList.toggle('is-hidden', mode === 'perfil');
+          artPerfil.classList.toggle('is-hidden', mode === 'peso');
+
+          document.querySelectorAll('.view-switcher-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-view-mode') === mode;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          });
+        }
+
+        // =====================================================================
+        // 4. SERIES DE DATOS PARA LA GRÁFICA SEGÚN RANGO ACTIVO
+        // =====================================================================
+        function buildChartDataset(range) {
+          const asc = getSortedDesc().reverse();
+          const latest = asc[asc.length - 1];
+
+          if (range === '7d') {
+            const latestMs = new Date(`${latest.date}T12:00:00`).getTime();
+            let subset = asc.filter((e) => {
+              const diffDays = (latestMs - new Date(`${e.date}T12:00:00`).getTime()) / 86400000;
+              return diffDays <= 7;
+            });
+            if (subset.length < 2) subset = asc.slice(-3);
+            return {
+              periodLabel: 'Últimos 7 días',
+              sinceLabel: `Desde el ${fmtShortDate(subset[0].date)}`,
+              points: subset.map((e) => ({ label: fmtShortDate(e.date), weight: e.weight })),
+            };
+          }
+
+          if (range === '1m') {
+            return {
+              periodLabel: 'Noviembre 2026',
+              sinceLabel: `Desde el ${fmtShortDate(asc[0].date)}`,
+              points: asc.map((e) => ({ label: fmtShortDate(e.date), weight: e.weight })),
+            };
+          }
+
+          if (range === '3m') {
+            const novPicks = asc.length <= 3
+              ? asc
+              : [asc[0], asc[Math.floor(asc.length / 2)], latest];
+            return {
+              periodLabel: 'Sep – Nov 2026',
+              sinceLabel: 'Desde el 1 de sep',
+              points: [
+                ...state.archive3m,
+                ...novPicks.map((e) => ({ label: fmtShortDate(e.date), weight: e.weight })),
+              ],
+            };
+          }
+
+          return {
+            periodLabel: 'Año 2026',
+            sinceLabel: 'Desde enero 2026',
+            points: [
+              ...state.archive1y,
+              { label: 'Nov', weight: latest.weight },
+            ],
+          };
+        }
+
+        // =====================================================================
+        // 5. RENDERIZADO DE PANTALLA 1 ("PESO")
+        // =====================================================================
+        function renderPesoHero(dataset) {
+          const latest = getLatestEntry();
+          const first = dataset.points[0];
+          const delta = Math.round((latest.weight - first.weight) * 10) / 10;
+
+          // Peso actual y fecha
+          document.getElementById('hero-weight-val').textContent = fmtKg(latest.weight);
+          const datePrefix = latest.date === TODAY_ISO
+            ? `Hoy, ${fmtShortDate(latest.date)}`
+            : fmtShortDate(latest.date);
+          document.getElementById('hero-timestamp').textContent = `${datePrefix} · ${latest.time}`;
+
+          // Sub-tarjeta de variación
+          const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+          document.getElementById('hero-delta-val').textContent = `${sign}${fmtKg(Math.abs(delta))} kg`;
+          document.getElementById('hero-delta-since').textContent = dataset.sinceLabel;
+
+          const iconWrap = document.getElementById('hero-delta-icon');
+          iconWrap.innerHTML = delta <= 0
+            ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7" /><polyline points="16 17 22 17 22 11" /></svg>`
+            : `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" /></svg>`;
+
+          // Objetivo y barra de progreso
+          const goal = state.profile.goalWeight;
+          const start = state.profile.startWeight;
+          const totalDiff = Math.abs(start - goal);
+          let pct = 0;
+          let remStr = '';
+
+          if (totalDiff < 0.1) {
+            pct = 100;
+            remStr = '· ¡Objetivo alcanzado!';
+          } else if (goal < start) {
+            pct = Math.max(0, Math.min(100, Math.round(((start - latest.weight) / totalDiff) * 100)));
+            const rem = Math.round((latest.weight - goal) * 10) / 10;
+            remStr = rem <= 0 ? '· ¡Objetivo alcanzado!' : `· Te faltan ${fmtKg(rem)} kg`;
+          } else {
+            pct = Math.max(0, Math.min(100, Math.round(((latest.weight - start) / totalDiff) * 100)));
+            const rem = Math.round((goal - latest.weight) * 10) / 10;
+            remStr = rem <= 0 ? '· ¡Objetivo alcanzado!' : `· Te faltan ${fmtKg(rem)} kg`;
+          }
+
+          document.getElementById('hero-goal-text').innerHTML =
+            `<strong>Objetivo: ${fmtKg(goal)} kg</strong> <span class="muted-part">${remStr}</span>`;
+          document.getElementById('hero-progress-bar').style.width = `${pct}%`;
+
+          // Pill de IMC dinámico
+          const imc = computeIMC(latest.weight, state.profile.heightCm);
+          document.getElementById('hero-imc-label').textContent = `IMC ${imc.text} · ${imc.category}`;
+          document.getElementById('hero-imc-dot').style.backgroundColor = imc.dotColor;
+        }
+
+        function renderEvolutionChart(dataset) {
+          document.getElementById('chart-period-text').textContent = dataset.periodLabel;
+          const pts = dataset.points;
+          if (!pts.length) return;
+
+          // Mínimo, Media, Máximo
+          const weights = pts.map((p) => p.weight);
+          const minW = Math.min(...weights);
+          const maxW = Math.max(...weights);
+          const avgW = weights.reduce((a, b) => a + b, 0) / weights.length;
+
+          document.getElementById('stat-min').textContent = `${fmtKg(minW)} kg`;
+          document.getElementById('stat-avg').textContent = `${fmtKg(avgW)} kg`;
+          document.getElementById('stat-max').textContent = `${fmtKg(maxW)} kg`;
+
+          // Escalado del dominio Y
+          let dMin = Math.floor(minW);
+          let dMax = Math.ceil(maxW);
+          if (state.showGoalLine) {
+            dMin = Math.min(dMin, Math.floor(state.profile.goalWeight));
+            dMax = Math.max(dMax, Math.ceil(state.profile.goalWeight));
+          }
+          if (dMax - dMin < 1) {
+            dMin -= 0.5;
+            dMax += 0.5;
+          }
+
+          const yMid = (dMin + dMax) / 2;
+          const yTicks = [dMax, yMid, dMin];
+
+          const W = 314;
+          const H = 176;
+          const padL = 30;
+          const padR = 12;
+          const padT = 30;
+          const padB = 26;
+          const plotW = W - padL - padR;
+          const plotH = H - padT - padB;
+
+          const xFor = (i) => (pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW);
+          const yFor = (val) => padT + plotH - ((val - dMin) / (dMax - dMin)) * plotH;
+
+          const coords = pts.map((p, i) => ({
+            ...p,
+            idx: i,
+            x: xFor(i),
+            y: yFor(p.weight),
+          }));
+
+          if (state.selectedPointIdx === null || state.selectedPointIdx >= coords.length) {
+            state.selectedPointIdx = coords.length - 1;
+          }
+
+          const linePath = coords
+            .map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+            .join(' ');
+          const baseY = padT + plotH;
+          const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baseY} L ${coords[0].x.toFixed(1)} ${baseY} Z`;
+
+          // Rejilla horizontal sutil y etiquetas Y
+          const gridSvg = yTicks
+            .map((tick) => {
+              const y = yFor(tick);
+              const lbl = Number.isInteger(tick) ? String(tick) : fmtKg(tick);
+              return `
+                <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#ECEEE9" stroke-width="1" />
+                <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#8C938E" font-size="10.5" font-weight="500">${lbl}</text>
+              `;
+            })
+            .join('');
+
+          // Línea punteada de peso objetivo opcional
+          let goalSvg = '';
+          if (state.showGoalLine) {
+            const gy = yFor(state.profile.goalWeight);
+            goalSvg = `
+              <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}"
+                    stroke="#5D7A28" stroke-width="1.4" stroke-dasharray="4 4" stroke-opacity="0.72" />
+              <rect x="${W - padR - 64}" y="${(gy - 16).toFixed(1)}" width="64" height="14" rx="7" fill="#EFF2E6" />
+              <text x="${W - padR - 32}" y="${(gy - 6.5).toFixed(1)}" text-anchor="middle" fill="#5D7A28" font-size="9" font-weight="700">
+                Obj. ${fmtKg(state.profile.goalWeight)}
+              </text>
+            `;
+          }
+
+          // Etiquetas eje X (primera, central, última)
+          const midIdx = Math.floor((coords.length - 1) / 2);
+          const xIdxs = coords.length <= 2 ? coords.map((_, i) => i) : [...new Set([0, midIdx, coords.length - 1])];
+          const xLabelsSvg = xIdxs
+            .map((idx) => {
+              const c = coords[idx];
+              const anchor = idx === 0 ? 'start' : idx === coords.length - 1 ? 'end' : 'middle';
+              return `<text x="${c.x.toFixed(1)}" y="${H - 5}" text-anchor="${anchor}" fill="#8C938E" font-size="10.5" font-weight="500">${c.label}</text>`;
+            })
+            .join('');
+
+          // Línea guía vertical en punto activo
+          const sel = coords[state.selectedPointIdx];
+          const guideSvg = `
+            <line x1="${sel.x.toFixed(1)}" y1="${sel.y.toFixed(1)}" x2="${sel.x.toFixed(1)}" y2="${baseY}"
+                  stroke="#5D7A28" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.35" />
+          `;
+
+          // Nodos circulares interactivos (último oscuro con borde lima; seleccionados destacados)
+          const nodesSvg = coords
+            .map((c) => {
+              const isSelected = c.idx === state.selectedPointIdx;
+              const isLast = c.idx === coords.length - 1;
+              let nodeMarkup = '';
+              if (isSelected) {
+                nodeMarkup = `
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="10" fill="#D2F85E" fill-opacity="0.45" />
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5.5" fill="#141B17" stroke="${isLast ? '#D2F85E' : '#5D7A28'}" stroke-width="2.1" />
+                `;
+              } else if (isLast) {
+                nodeMarkup = `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5" fill="#141B17" stroke="#D2F85E" stroke-width="2" />`;
+              } else {
+                nodeMarkup = `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#FFFFFF" stroke="#5D7A28" stroke-width="2.1" />`;
+              }
+              return `
+                <g style="cursor:pointer;" data-point-idx="${c.idx}">
+                  ${nodeMarkup}
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="15" fill="transparent" />
+                </g>
+              `;
+            })
+            .join('');
+
+          const svg = document.getElementById('evolution-svg');
+          svg.innerHTML = `
+            <defs>
+              <linearGradient id="ironLimeArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#D2F85E" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#D2F85E" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${gridSvg}
+            ${goalSvg}
+            <path d="${areaPath}" fill="url(#ironLimeArea)" />
+            <path d="${linePath}" fill="none" stroke="#5D7A28" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            ${guideSvg}
+            ${nodesSvg}
+            ${xLabelsSvg}
+          `;
+
+          // Actualizar tooltip oscuro flotante
+          const tooltip = document.getElementById('chart-tooltip');
+          const prev = state.selectedPointIdx > 0 ? coords[state.selectedPointIdx - 1] : null;
+          const stepDiff = prev ? Math.round((sel.weight - prev.weight) * 10) / 10 : null;
+
+          document.getElementById('tooltip-weight').textContent = `${fmtKg(sel.weight)} kg`;
+          document.getElementById('tooltip-date').textContent = sel.label;
+
+          const diffEl = document.getElementById('tooltip-diff');
+          if (stepDiff === null) {
+            diffEl.textContent = 'Inicio';
+            diffEl.className = 'tooltip-diff-neutral';
+          } else if (stepDiff < 0) {
+            diffEl.textContent = `−${fmtKg(Math.abs(stepDiff))} kg`;
+            diffEl.className = 'tooltip-diff-good';
+          } else if (stepDiff > 0) {
+            diffEl.textContent = `+${fmtKg(stepDiff)} kg`;
+            diffEl.className = 'tooltip-diff-up';
+          } else {
+            diffEl.textContent = '0,0 kg';
+            diffEl.className = 'tooltip-diff-neutral';
+          }
+
+          const xPct = (sel.x / W) * 100;
+          tooltip.style.left = `${Math.max(24, Math.min(76, xPct))}%`;
+          tooltip.classList.add('is-visible');
+
+          // Interacción hover / click en nodos
+          svg.querySelectorAll('[data-point-idx]').forEach((node) => {
+            const onSelect = () => {
+              const idx = Number(node.getAttribute('data-point-idx'));
+              if (state.selectedPointIdx !== idx) {
+                state.selectedPointIdx = idx;
+                renderEvolutionChart(dataset);
+              }
+            };
+            node.addEventListener('click', onSelect);
+            node.addEventListener('mouseenter', onSelect);
+          });
+        }
+
+        function renderHistoryList() {
+          const sorted = getSortedDesc();
+          const total = sorted.length;
+          const btnToggle = document.getElementById('btn-toggle-history');
+
+          if (total <= 3) {
+            btnToggle.textContent = `${total} registros`;
+            btnToggle.disabled = true;
+          } else {
+            btnToggle.disabled = false;
+            btnToggle.textContent = state.showAllHistory ? 'Ver menos' : `Ver todos (${total})`;
+          }
+
+          const visible = state.showAllHistory ? sorted : sorted.slice(0, 3);
+          const listEl = document.getElementById('history-list');
+          listEl.innerHTML = '';
+
+          visible.forEach((entry, idx) => {
+            const prev = sorted[idx + 1];
+            let chipHtml = `<span class="delta-chip delta-chip-flat">Inicio</span>`;
+            if (prev) {
+              const diff = Math.round((entry.weight - prev.weight) * 10) / 10;
+              if (diff < 0) {
+                chipHtml = `<span class="delta-chip delta-chip-down tabular">−${fmtKg(Math.abs(diff))} kg</span>`;
+              } else if (diff > 0) {
+                chipHtml = `<span class="delta-chip delta-chip-up tabular">+${fmtKg(diff)} kg</span>`;
+              } else {
+                chipHtml = `<span class="delta-chip delta-chip-flat tabular">0,0 kg</span>`;
+              }
+            }
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'history-row';
+            btn.innerHTML = `
+              <span class="history-row-left">
+                <span class="icon-box icon-box-olive" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <path d="M8 10.5a4 4 0 0 1 8 0" />
+                    <path d="M12 10.5 14 8" />
+                    <path d="M7.5 16h9" />
+                  </svg>
+                </span>
+                <span>
+                  <span class="history-date">${fmtHistoryDate(entry.date)}</span>
+                  <span class="history-meta tabular">${entry.time} · ${entry.context}</span>
+                </span>
+              </span>
+              <span class="history-row-right">
+                <span class="history-weight tabular">${fmtKg(entry.weight)} kg</span>
+                ${chipHtml}
+              </span>
+            `;
+
+            btn.addEventListener('click', () => openEntryModal(entry.id));
+            listEl.appendChild(btn);
+          });
+        }
+
+        // =====================================================================
+        // 6. RENDERIZADO DE PANTALLA 2 ("MI PERFIL")
+        // =====================================================================
+        function renderProfileArtboard() {
+          const latest = getLatestEntry();
+          const imc = computeIMC(latest.weight, state.profile.heightCm);
+
+          document.getElementById('profile-weight-val').textContent = fmtKg(latest.weight);
+          const dayShort = latest.date === TODAY_ISO ? 'Hoy' : fmtShortDate(latest.date);
+          document.getElementById('profile-timestamp').textContent = `Último registro · ${dayShort}, ${latest.time}`;
+
+          document.getElementById('profile-age-val').textContent = `${state.profile.age} años`;
+          document.getElementById('profile-sex-val').textContent = state.profile.sex;
+          document.getElementById('profile-height-val').textContent = `${state.profile.heightCm} cm`;
+          document.getElementById('profile-imc-badge').textContent = `IMC ${imc.text}`;
+
+          // Sparkline dinámico en lima volt
+          const asc = getSortedDesc().reverse().slice(-7);
+          const spark = document.getElementById('profile-sparkline');
+          if (asc.length >= 2) {
+            const vals = asc.map((e) => e.weight);
+            const minV = Math.min(...vals);
+            const maxV = Math.max(...vals);
+            const span = Math.max(0.4, maxV - minV);
+            const pts = asc.map((e, i) => ({
+              x: 4 + (i / (asc.length - 1)) * 104,
+              y: 30 - ((e.weight - minV) / span) * 22,
+            }));
+            const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            const last = pts[pts.length - 1];
+            spark.innerHTML = `
+              <path d="${d}" stroke="#D2F85E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+              <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.6" fill="#D2F85E" />
+            `;
+          }
+
+          // Comidas diarias
+          const count = state.profile.meals.length;
+          document.getElementById('meals-count-val').textContent = String(count);
+          document.getElementById('btn-meals-minus').disabled = count <= 1;
+          document.getElementById('btn-meals-plus').disabled = count >= 8;
+
+          const mealsList = document.getElementById('meals-list');
+          mealsList.innerHTML = '';
+
+          state.profile.meals.forEach((name, idx) => {
+            const num = String(idx + 1).padStart(2, '0');
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'meal-row-btn';
+            row.innerHTML = `
+              <span class="meal-row-left">
+                <span class="meal-index tabular">${num}</span>
+                <span class="meal-name">${name}</span>
+              </span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#737A75" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+              </svg>
+            `;
+            row.addEventListener('click', () => openProfileModal({ type: 'meal', index: idx }));
+            mealsList.appendChild(row);
+          });
+        }
+
+        // Render completo sincronizado entre ambos artboards
+        function renderAll() {
+          const dataset = buildChartDataset(state.activeRange);
+          renderPesoHero(dataset);
+          renderEvolutionChart(dataset);
+          renderHistoryList();
+          renderProfileArtboard();
+        }
+
+        // =====================================================================
+        // 7. MODALES DE EDICIÓN (OBJETIVO, REGISTRO HISTORIAL, DATOS PERFIL)
+        // =====================================================================
+        function openGoalModal() {
+          document.getElementById('modal-goal-weight').value = fmtKg(state.profile.goalWeight);
+          document.getElementById('modal-goal-height').value = String(state.profile.heightCm);
+          setModalOpen('modal-goal', true);
+        }
+
+        function syncModalEntryChips() {
+          document.querySelectorAll('.modal-ctx-chip').forEach((chip) => {
+            chip.classList.toggle('is-active', chip.getAttribute('data-modal-ctx') === state.editingEntryCtx);
+          });
+        }
+
+        function openEntryModal(id) {
+          const entry = state.entries.find((e) => e.id === id);
+          if (!entry) return;
+          state.editingEntryId = id;
+          state.editingEntryCtx = entry.context;
+
+          document.getElementById('modal-entry-date').textContent = fmtHistoryDate(entry.date);
+          document.getElementById('modal-entry-weight').value = fmtKg(entry.weight);
+          document.getElementById('modal-entry-time').value = entry.time;
+          syncModalEntryChips();
+          setModalOpen('modal-entry', true);
+        }
+
+        function syncSexButtons() {
+          document.querySelectorAll('.sex-option-btn').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-sex') === state.profileSexTemp);
+          });
+        }
+
+        function openProfileModal(target) {
+          state.profileEditTarget = target;
+          const title = document.getElementById('modal-profile-title');
+          const inputWrap = document.getElementById('modal-profile-input-wrap');
+          const sexWrap = document.getElementById('modal-profile-sex-wrap');
+          const label = document.getElementById('modal-profile-label');
+          const input = document.getElementById('modal-profile-input');
+
+          if (target.type === 'sex') {
+            title.textContent = 'Editar sexo';
+            inputWrap.classList.add('is-hidden-field');
+            sexWrap.classList.remove('is-hidden-field');
+            state.profileSexTemp = state.profile.sex;
+            syncSexButtons();
+          } else {
+            sexWrap.classList.add('is-hidden-field');
+            inputWrap.classList.remove('is-hidden-field');
+            if (target.type === 'age') {
+              title.textContent = 'Editar edad';
+              label.textContent = 'Edad (años)';
+              input.type = 'number';
+              input.value = String(state.profile.age);
+            } else if (target.type === 'height') {
+              title.textContent = 'Editar altura';
+              label.textContent = 'Altura (cm)';
+              input.type = 'number';
+              input.value = String(state.profile.heightCm);
+            } else if (target.type === 'meal') {
+              title.textContent = `Comida ${String(target.index + 1).padStart(2, '0')}`;
+              label.textContent = 'Nombre de la comida';
+              input.type = 'text';
+              input.value = state.profile.meals[target.index];
+            }
+          }
+
+          setModalOpen('modal-profile', true);
+          if (target.type !== 'sex') {
+            setTimeout(() => input.focus(), 160);
+          }
+        }
+
+        // =====================================================================
+        // 8. CONEXIÓN DE EVENTOS
+        // =====================================================================
+        // Barra superior de modos (Peso / Mi perfil / Ambas)
+        document.querySelectorAll('.view-switcher-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setViewMode(btn.getAttribute('data-view-mode')));
+        });
+
+        // Navegación entre Peso y Mi perfil dentro de los artboards
+        document.getElementById('btn-back-to-profile').addEventListener('click', () => {
+          if (state.viewMode === 'both') {
+            document.getElementById('artboard-perfil').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            setViewMode('perfil');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+
+        document.getElementById('btn-go-evolution').addEventListener('click', () => {
+          if (state.viewMode === 'both') {
+            document.getElementById('artboard-peso').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            setViewMode('peso');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+
+        // Píldora ← IRON
+        document.querySelectorAll('[data-action="home"]').forEach((btn) => {
+          btn.addEventListener('click', () => showToast('Volviendo al espacio principal de IRON'));
+        });
+
+        // Tabs inferiores
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-nav');
+            if (target === 'perfil') {
+              if (state.viewMode === 'peso') {
+                setViewMode('perfil');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                showToast('Estás en la sección Perfil');
+              }
+            } else {
+              showToast(`Abriendo sección ${target}...`);
+            }
+          });
+        });
+
+        // Rango de evolución (7 días / 1 mes / 3 meses / 1 año)
+        document.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const range = btn.getAttribute('data-range');
+            state.activeRange = range;
+            state.selectedPointIdx = null;
+            document.querySelectorAll('.seg-btn').forEach((b) => {
+              const active = b.getAttribute('data-range') === range;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-selected', String(active));
+            });
+            renderAll();
+          });
+        });
+
+        // Toggle línea objetivo en la gráfica
+        document.getElementById('btn-goal-line').addEventListener('click', () => {
+          state.showGoalLine = !state.showGoalLine;
+          const btn = document.getElementById('btn-goal-line');
+          btn.classList.toggle('is-active', state.showGoalLine);
+          btn.setAttribute('aria-pressed', String(state.showGoalLine));
+          renderEvolutionChart(buildChartDataset(state.activeRange));
+        });
+
+        // Abrir modal de Objetivo y Altura
+        document.getElementById('btn-edit-goal-hero').addEventListener('click', openGoalModal);
+        document.getElementById('btn-imc-pill').addEventListener('click', openGoalModal);
+
+        document.getElementById('form-goal').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newGoal = parseDecimal(document.getElementById('modal-goal-weight').value);
+          const newHeight = parseInt(document.getElementById('modal-goal-height').value, 10);
+          if (!Number.isFinite(newGoal) || newGoal < 30 || newGoal > 250) {
+            showToast('Introduce un peso objetivo válido');
+            return;
+          }
+          if (!Number.isFinite(newHeight) || newHeight < 120 || newHeight > 230) {
+            showToast('Introduce una altura entre 120 y 230 cm');
+            return;
+          }
+          state.profile.goalWeight = newGoal;
+          state.profile.heightCm = newHeight;
+          setModalOpen('modal-goal', false);
+          renderAll();
+          showToast(`Objetivo actualizado: ${fmtKg(newGoal)} kg`);
+        });
+
+        // Formulario "Registrar peso"
+        const weightInput = document.getElementById('input-weight');
+        const dateInput = document.getElementById('input-date');
+        const timeInput = document.getElementById('input-time');
+
+        function stepWeight(delta) {
+          const cur = parseDecimal(weightInput.value);
+          const base = Number.isFinite(cur) ? cur : getLatestEntry().weight;
+          const next = Math.max(30, Math.min(250, Math.round((base + delta) * 10) / 10));
+          weightInput.value = fmtKg(next);
+        }
+
+        document.getElementById('btn-weight-minus').addEventListener('click', () => stepWeight(-0.1));
+        document.getElementById('btn-weight-plus').addEventListener('click', () => stepWeight(0.1));
+
+        dateInput.addEventListener('change', () => {
+          if (dateInput.value) {
+            document.getElementById('display-date').textContent = fmtFullDate(dateInput.value);
+          }
+        });
+
+        timeInput.addEventListener('change', () => {
+          if (timeInput.value) {
+            document.getElementById('display-time').textContent = timeInput.value;
+          }
+        });
+
+        // Chips de contexto
+        document.querySelectorAll('.context-chip[data-context]').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.formContext = chip.getAttribute('data-context');
+            document.querySelectorAll('.context-chip[data-context]').forEach((c) => {
+              c.classList.toggle('is-active', c.getAttribute('data-context') === state.formContext);
+            });
+          });
+        });
+
+        // Botón "Sincr. Salud"
+        document.getElementById('btn-sync-salud').addEventListener('click', () => {
+          const latest = getLatestEntry();
+          const imported = Math.round((latest.weight - 0.1) * 10) / 10;
+          weightInput.value = fmtKg(imported);
+          dateInput.value = '2026-11-24';
+          document.getElementById('display-date').textContent = fmtFullDate('2026-11-24');
+          timeInput.value = '08:15';
+          document.getElementById('display-time').textContent = '08:15';
+          showToast(`Lectura importada de Salud: ${fmtKg(imported)} kg`);
+        });
+
+        // Guardar nuevo registro
+        document.getElementById('weight-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const w = parseDecimal(weightInput.value);
+          if (!Number.isFinite(w) || w < 30 || w > 250) {
+            showToast('Introduce un peso válido entre 30 y 250 kg');
+            return;
+          }
+          state.entries.push({
+            id: `w-${Date.now()}`,
+            date: dateInput.value || TODAY_ISO,
+            time: timeInput.value || '08:30',
+            weight: w,
+            context: state.formContext,
+          });
+          state.selectedPointIdx = null;
+          weightInput.value = fmtKg(w);
+          renderAll();
+          showToast(`Registro guardado: ${fmtKg(w)} kg`);
+        });
+
+        // Expandir / contraer historial (alarga el artboard naturalmente)
+        document.getElementById('btn-toggle-history').addEventListener('click', () => {
+          state.showAllHistory = !state.showAllHistory;
+          renderHistoryList();
+        });
+
+        // Modal editar / eliminar registro
+        document.querySelectorAll('.modal-ctx-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.editingEntryCtx = chip.getAttribute('data-modal-ctx');
+            syncModalEntryChips();
+          });
+        });
+
+        document.getElementById('form-entry').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const entry = state.entries.find((item) => item.id === state.editingEntryId);
+          if (!entry) return;
+          const w = parseDecimal(document.getElementById('modal-entry-weight').value);
+          if (!Number.isFinite(w) || w < 30 || w > 250) {
+            showToast('Introduce un peso válido');
+            return;
+          }
+          entry.weight = w;
+          entry.time = document.getElementById('modal-entry-time').value || entry.time;
+          entry.context = state.editingEntryCtx;
+          setModalOpen('modal-entry', false);
+          renderAll();
+          showToast(`Registro actualizado a ${fmtKg(w)} kg`);
+        });
+
+        document.getElementById('btn-delete-entry').addEventListener('click', () => {
+          if (state.entries.length <= 1) {
+            showToast('Debe quedar al menos un registro');
+            return;
+          }
+          state.entries = state.entries.filter((item) => item.id !== state.editingEntryId);
+          state.selectedPointIdx = null;
+          setModalOpen('modal-entry', false);
+          renderAll();
+          showToast('Registro eliminado');
+        });
+
+        // Mi perfil: editar datos personales
+        document.querySelectorAll('[data-edit-profile]').forEach((btn) => {
+          btn.addEventListener('click', () => openProfileModal({ type: btn.getAttribute('data-edit-profile') }));
+        });
+
+        document.querySelectorAll('.sex-option-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.profileSexTemp = btn.getAttribute('data-sex');
+            syncSexButtons();
+          });
+        });
+
+        document.getElementById('form-profile').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = state.profileEditTarget;
+          if (!t) return;
+
+          if (t.type === 'sex') {
+            state.profile.sex = state.profileSexTemp;
+          } else if (t.type === 'age') {
+            const val = parseInt(document.getElementById('modal-profile-input').value, 10);
+            if (!Number.isFinite(val) || val < 12 || val > 110) {
+              showToast('Introduce una edad válida');
+              return;
+            }
+            state.profile.age = val;
+          } else if (t.type === 'height') {
+            const val = parseInt(document.getElementById('modal-profile-input').value, 10);
+            if (!Number.isFinite(val) || val < 120 || val > 230) {
+              showToast('Introduce una altura entre 120 y 230 cm');
+              return;
+            }
+            state.profile.heightCm = val;
+          } else if (t.type === 'meal') {
+            const txt = document.getElementById('modal-profile-input').value.trim();
+            if (!txt) {
+              showToast('Escribe un nombre para la comida');
+              return;
+            }
+            state.profile.meals[t.index] = txt;
+          }
+
+          setModalOpen('modal-profile', false);
+          renderAll();
+          showToast('Cambios guardados automáticamente');
+        });
+
+        // Mi perfil: contador de comidas diarias
+        document.getElementById('btn-meals-minus').addEventListener('click', () => {
+          if (state.profile.meals.length > 1) {
+            state.profile.meals.pop();
+            renderProfileArtboard();
+            showToast(`${state.profile.meals.length} comidas al día configuradas`);
+          }
+        });
+
+        document.getElementById('btn-meals-plus').addEventListener('click', () => {
+          if (state.profile.meals.length < 8) {
+            const name = EXTRA_MEAL_NAMES[state.profile.meals.length] || `Comida ${state.profile.meals.length + 1}`;
+            state.profile.meals.push(name);
+            renderProfileArtboard();
+            showToast(`Añadida comida: ${name}`);
+          }
+        });
+
+        // Mi biblioteca
+        document.querySelectorAll('[data-library]').forEach((btn) => {
+          btn.addEventListener('click', () => showToast(`Abriendo ${btn.getAttribute('data-library')}...`));
+        });
+
+        // Cierre de modales (botón ×, clic fuera y tecla Escape)
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => setModalOpen(btn.getAttribute('data-close-modal'), false));
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('is-open');
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            ['modal-goal', 'modal-entry', 'modal-profile'].forEach((id) => setModalOpen(id, false));
+          }
+        });
+
+        // Inicialización
+        setViewMode('peso');
+        renderAll();
+      } catch (err) {
+        console.error('Error al inicializar Peso / Mi perfil de IRON:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON — Gym · Explorar</title>
+
+  <!-- Tipografía Inter con fallback nativo inmediato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. TOKENS OFICIALES DEL SISTEMA DE DISEÑO IRON                        */
+    /* ===================================================================== */
+    :root {
+      --bg-stage: #EAECE7;
+      --bg-canvas: #F6F7F4;
+      --surface-card: #FFFFFF;
+      --border-card: #ECEEE9;
+      --shadow-card: 0 2px 10px rgba(20, 27, 23, 0.03);
+
+      --surface-hero: #141B17;
+      --surface-hero-sub: #222B26;
+      --pill-brand: #000000;
+
+      --accent-lime: #D2F85E;
+      --accent-lime-hover: #C6EE4C;
+      --accent-olive: #5D7A28;
+
+      --tint-olive: #EFF2E6;
+      --tint-olive-hover: #E3E8D6;
+      --tint-lavender: #F2EFF9;
+
+      --text-primary: #141B17;
+      --text-secondary: #737A75;
+      --text-dark-muted: #9CA49F;
+
+      --like-coral: #E04F5F;
+      --like-bg: #FDEEEF;
+
+      /* Niveles de intensidad del mapa de constancia (estilo GitHub IRON) */
+      --hm-0: #222B26;
+      --hm-1: #3B5122;
+      --hm-2: #678F2A;
+      --hm-3: #9FD63E;
+      --hm-4: #D2F85E;
+
+      --radius-phone: 42px;
+      --radius-hero: 24px;
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    /* ===================================================================== */
+    /* 2. BASE Y ARTBOARD MÓVIL (390px, ALTURA AUTOMÁTICA)                   */
+    /* ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 14px 48px;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Marco móvil realista de 390px sin scroll vertical interno forzado */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 844px;
+      background-color: var(--bg-canvas);
+      border-radius: var(--radius-phone);
+      border: 1.5px solid rgba(20, 27, 23, 0.14);
+      box-shadow:
+        0 26px 64px -20px rgba(20, 27, 23, 0.24),
+        0 4px 16px rgba(20, 27, 23, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      animation: viewFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===================================================================== */
+    /* 3. BARRA DE ESTADO iOS COMPARTIDA                                     */
+    /* ===================================================================== */
+    .status-bar {
+      height: 44px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .status-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    /* ===================================================================== */
+    /* 4. HEADER DE MÓDULO (← IRON CON MANCUERNA LIMA + GYM)                 */
+    /* ===================================================================== */
+    .module-header {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-back-pill {
+      height: 40px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--pill-brand);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+
+    .brand-back-pill:hover { background-color: #1A1A1A; }
+    .brand-back-pill:active { transform: scale(0.96); }
+
+    .module-context-pill {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px #E9ECE4;
+      user-select: none;
+    }
+
+    .back-pill-btn {
+      height: 38px;
+      padding: 0 14px 0 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .back-pill-btn:hover { background-color: var(--tint-olive); }
+    .back-pill-btn:active { transform: scale(0.95); }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .icon-circle-btn:hover { background-color: var(--tint-olive); }
+    .icon-circle-btn:active { transform: scale(0.94); }
+
+    .icon-circle-btn.is-saved {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    /* ===================================================================== */
+    /* 5. PANTALLA 1 — CABECERA Y BUSCADOR INSTANTÁNEO                       */
+    /* ===================================================================== */
+    .screen-heading-row {
+      padding: 4px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.14;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--text-primary);
+    }
+
+    .following-count-pill {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .search-section {
+      padding: 0 20px 14px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 46px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 0 42px 0 40px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: var(--tint-olive);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .search-clear-btn:hover { background-color: var(--tint-olive-hover); }
+    .search-clear-btn:active { transform: scale(0.9); }
+
+    /* ===================================================================== */
+    /* 6. MODO BÚSQUEDA INSTANTÁNEO                                          */
+    /* ===================================================================== */
+    .search-results-wrap {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover { border-color: #CFD6C6; color: var(--text-primary); }
+
+    .filter-chip.is-active {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    .athlete-results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .athlete-row-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .athlete-row-card:hover { border-color: #D7DDD0; }
+    .athlete-row-card:active { transform: scale(0.99); }
+
+    .athlete-row-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .avatar-sm {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      flex-shrink: 0;
+    }
+
+    .av-dark { background-color: var(--surface-hero); color: var(--accent-lime); }
+    .av-olive { background-color: var(--tint-olive); color: var(--accent-olive); }
+    .av-lav { background-color: var(--tint-lavender); color: #5C469C; }
+    .av-lime { background-color: var(--accent-lime); color: var(--surface-hero); }
+
+    .athlete-row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .athlete-row-name {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .athlete-row-sub {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Botones Seguir / Siguiendo */
+    .btn-follow {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 11px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-follow:hover { background-color: var(--accent-lime-hover); }
+    .btn-follow:active { transform: scale(0.95); }
+
+    .btn-follow.is-following {
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-weight: 700;
+    }
+
+    .btn-follow.is-following:hover { background-color: var(--tint-olive-hover); }
+
+    .empty-state-box {
+      background-color: var(--surface-card);
+      border: 1px dashed #D3DACB;
+      border-radius: var(--radius-card);
+      padding: 26px 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* ===================================================================== */
+    /* 7. MODO REPOSO — SUGERIDOS PARA TI (TIRA HORIZONTAL ARRASTRABLE)      */
+    /* ===================================================================== */
+    .suggested-section {
+      padding-bottom: 18px;
+    }
+
+    .section-mini-header {
+      padding: 0 20px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-mini-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.25px;
+      color: var(--text-primary);
+    }
+
+    .section-mini-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .suggested-rail {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 2px 20px 6px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .suggested-rail::-webkit-scrollbar { display: none; }
+    .suggested-rail.is-dragging { cursor: grabbing; }
+
+    .suggested-card {
+      flex: 0 0 142px;
+      width: 142px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 11px 12px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .suggested-card:hover {
+      border-color: #D7DDD0;
+      box-shadow: 0 6px 16px rgba(20, 27, 23, 0.05);
+    }
+
+    .sug-profile-trigger {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .sug-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .sug-name {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sug-handle {
+      margin: 1px 0 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sug-tag {
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 2px 0 4px;
+    }
+
+    .sug-follow-btn {
+      width: 100%;
+      height: 31px;
+      border-radius: 10px;
+      font-size: 11.5px;
+    }
+
+    /* ===================================================================== */
+    /* 8. SELECTOR SEGMENTADO DE FEED Y TARJETAS DE PUBLICACIÓN              */
+    /* ===================================================================== */
+    .feed-section {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seg-tabs-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background-color: var(--tint-olive);
+      padding: 4px;
+      border-radius: 15px;
+    }
+
+    .seg-tab-btn {
+      height: 38px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seg-tab-btn:hover { color: var(--text-primary); }
+
+    .seg-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px -4px rgba(20, 27, 23, 0.35);
+    }
+
+    .feed-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Tarjeta de publicación */
+    .post-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .post-card:hover {
+      border-color: #D9DFD2;
+      box-shadow: 0 6px 18px rgba(20, 27, 23, 0.05);
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .post-author-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      text-align: left;
+    }
+
+    .post-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .post-author-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .post-author-name {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .post-author-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .post-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pr-badge-dark {
+      padding: 3.5px 8px;
+      border-radius: 8px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .post-follow-mini {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11px;
+    }
+
+    /* Cuerpo clicable del post */
+    .post-body-trigger {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .post-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.35px;
+      color: var(--text-primary);
+      line-height: 1.22;
+    }
+
+    .post-note {
+      margin: 4px 0 0;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.42;
+      color: #464E49;
+    }
+
+    /* Tarjeta visual 16:9 SVG arquitectónica estilo IRON */
+    .post-media-card {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background-color: var(--surface-hero);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+
+    .post-media-card svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Banda de 3 métricas */
+    .post-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .post-metric-box {
+      background-color: var(--bg-canvas);
+      border-radius: 13px;
+      padding: 9px 10px;
+    }
+
+    .post-metric-lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+
+    .post-metric-val {
+      display: block;
+      margin-top: 3px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    /* Resumen de ejercicios principales */
+    .post-ex-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .post-ex-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .post-ex-name {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .post-ex-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .mini-pr-pill {
+      padding: 1.5px 5.5px;
+      border-radius: 6px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    /* Pie de interacciones */
+    .post-footer {
+      padding-top: 10px;
+      border-top: 1px solid #F1F3EE;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .post-actions-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-pill-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 11px;
+      background-color: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .action-pill-btn:hover { background-color: var(--tint-olive); color: var(--text-primary); }
+    .action-pill-btn:active { transform: scale(0.94); }
+
+    .action-pill-btn.is-liked {
+      background-color: var(--like-bg);
+      color: var(--like-coral);
+    }
+
+    .action-pill-btn.is-saved {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    /* ===================================================================== */
+    /* 9. BARRA DE NAVEGACIÓN INFERIOR (5 DESTINOS — EXPLORAR ACTIVA)        */
+    /* ===================================================================== */
+    .bottom-tabbar {
+      margin-top: auto;
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--border-card);
+      padding: 10px 6px 10px;
+    }
+
+    .tabbar-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .tab-pill {
+      width: 46px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:hover .tab-pill { background-color: var(--bg-canvas); }
+
+    .tab-btn.is-active .tab-pill {
+      background-color: var(--accent-lime);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.is-quick-new .tab-pill {
+      width: 44px;
+      height: 30px;
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      box-shadow: 0 4px 12px rgba(20, 27, 23, 0.22);
+    }
+
+    .tab-btn.is-quick-new:hover .tab-pill { background-color: #202A24; }
+    .tab-btn:active .tab-pill { transform: scale(0.92); }
+
+    .tab-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active .tab-label,
+    .tab-btn.is-quick-new .tab-label {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-primary);
+      margin: 14px auto 0;
+    }
+
+    /* ===================================================================== */
+    /* 10. PANTALLA 2 — DETALLE DE PUBLICACIÓN Y COMENTARIOS                 */
+    /* ===================================================================== */
+    .subview-pad {
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .detail-author-top {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .detail-author-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .detail-author-handle {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .hero-card {
+      background-color: var(--surface-hero);
+      border-radius: var(--radius-hero);
+      padding: 18px;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 14px 28px -16px rgba(20, 27, 23, 0.45);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-pill-sub {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-hero-sub);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .hero-pr-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+    }
+
+    .hero-title {
+      margin: 12px 0 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .hero-note {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #C4CDC8;
+    }
+
+    .hero-stats-3 {
+      margin-top: 15px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hero-stat-box {
+      background-color: var(--surface-hero-sub);
+      border-radius: 14px;
+      padding: 10px 9px;
+    }
+
+    .hero-stat-lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      text-transform: uppercase;
+    }
+
+    .hero-stat-val {
+      display: block;
+      margin-top: 4px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .ex-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ex-detail-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ex-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ex-detail-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .sets-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .set-pill {
+      padding: 5px 9px;
+      border-radius: 9px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-card);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .set-pill.is-pr {
+      background-color: var(--surface-hero);
+      border-color: var(--surface-hero);
+      color: var(--accent-lime);
+      font-weight: 700;
+    }
+
+    .cta-wide-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 15px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      font-size: 14.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .cta-wide-btn:hover { background-color: var(--accent-lime-hover); }
+    .cta-wide-btn:active { transform: scale(0.98); }
+
+    .cta-wide-btn.is-dark {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    /* Comentarios */
+    .comments-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comment-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .comment-av {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .comment-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .comment-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .comment-author {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .comment-time {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .comment-text {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #464E49;
+    }
+
+    .comment-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .comment-input {
+      flex: 1;
+      height: 44px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .comment-input:focus {
+      border-color: var(--surface-hero);
+      box-shadow: 0 0 0 3px rgba(210, 248, 94, 0.45);
+    }
+
+    .comment-send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background-color: var(--accent-lime);
+      color: var(--surface-hero);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .comment-send-btn:hover { background-color: var(--accent-lime-hover); }
+    .comment-send-btn:active { transform: scale(0.94); }
+
+    /* ===================================================================== */
+    /* 11. PANTALLA 3 — PERFIL DE OTRO ATLETA                                */
+    /* ===================================================================== */
+    .ath-profile-header {
+      padding: 2px 20px 16px;
+    }
+
+    .ath-main-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ath-avatar-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      padding: 3px;
+      background: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    .ath-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2.5px solid var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      font-weight: 800;
+    }
+
+    .ath-counters {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      text-align: center;
+    }
+
+    .ath-counter-num {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+    }
+
+    .ath-counter-lbl {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .ath-bio-block {
+      margin-top: 13px;
+    }
+
+    .ath-fullname {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .ath-bio {
+      margin: 4px 0 0;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #464E49;
+    }
+
+    .ath-spec-pill {
+      margin-top: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--tint-olive);
+      color: var(--accent-olive);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .ath-follow-wrap {
+      margin-top: 14px;
+    }
+
+    /* Pestañas Mancuerna / Estadísticas */
+    .profile-tabs-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      padding: 5px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      margin: 0 20px 14px;
+    }
+
+    .profile-tab-btn {
+      height: 42px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+
+    .profile-tab-btn.is-active {
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+    }
+
+    /* Cuadrícula 3 por fila del atleta */
+    .ath-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .grid-tile {
+      aspect-ratio: 1 / 1.08;
+      border-radius: 16px;
+      padding: 10px 9px 9px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.14s ease;
+    }
+
+    .grid-tile.is-normal {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-card);
+      color: var(--text-primary);
+    }
+
+    .grid-tile.is-pr {
+      background-color: var(--surface-hero);
+      color: #FFFFFF;
+    }
+
+    .grid-tile:active { transform: scale(0.96); }
+
+    /* Heatmap 7x14 del atleta */
+    .hm-layout {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .hm-day-labels {
+      display: grid;
+      grid-template-rows: repeat(7, 13px);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .hm-day-lbl {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      line-height: 13px;
+      width: 11px;
+    }
+
+    .hm-scroll {
+      flex: 1;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .hm-scroll::-webkit-scrollbar { display: none; }
+
+    .hm-grid-14 {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 13px);
+      grid-auto-columns: 13px;
+      gap: 3px;
+    }
+
+    .hm-cell {
+      width: 13px;
+      height: 13px;
+      border-radius: 3.5px;
+      background-color: var(--hm-0);
+    }
+
+    .hm-cell.lvl-1 { background-color: var(--hm-1); }
+    .hm-cell.lvl-2 { background-color: var(--hm-2); }
+    .hm-cell.lvl-3 { background-color: var(--hm-3); }
+    .hm-cell.lvl-4 { background-color: var(--hm-4); }
+
+    .ath-kpi-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 14px 12px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+
+    .kpi-val {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .kpi-lbl {
+      display: block;
+      margin-top: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* ===================================================================== */
+    /* 12. TOAST FLOTANTE FIJO (#141B17 + #D2F85E)                           */
+    /* ===================================================================== */
+    .toast-fixed {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px) scale(0.96);
+      z-index: 90;
+      max-width: calc(min(390px, 100vw) - 28px);
+      background-color: var(--surface-hero);
+      color: var(--accent-lime);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(20, 27, 23, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast-fixed.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-lime);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 10px 6px 28px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- ARTBOARD MÓVIL IRON (390px ANCHO, ALTURA AUTOMÁTICA)                    -->
+  <!-- ======================================================================= -->
+  <article class="phone-frame" aria-label="IRON Gym · Explorar">
+
+    <!-- 1. BARRA DE ESTADO iOS COMPARTIDA -->
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-time tabular">9:41</span>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+          <rect x="0.5" y="7.5" width="3" height="4" rx="1" fill="currentColor" />
+          <rect x="4.8" y="5.2" width="3" height="6.3" rx="1" fill="currentColor" />
+          <rect x="9.1" y="2.8" width="3" height="8.7" rx="1" fill="currentColor" />
+          <rect x="13.4" y="0.5" width="3" height="11" rx="1" fill="currentColor" />
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <circle cx="8" cy="9.9" r="1.45" fill="currentColor" />
+          <path d="M4.9 7.4C5.75 6.55 6.83 6.1 8 6.1C9.17 6.1 10.25 6.55 11.1 7.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+          <path d="M2.3 4.8C3.82 3.28 5.83 2.45 8 2.45C10.17 2.45 12.18 3.28 13.7 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.75" y="0.75" width="20.5" height="10.5" rx="3" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.9" />
+          <rect x="2.6" y="2.6" width="16.8" height="6.8" rx="1.6" fill="currentColor" />
+          <path d="M23 4.2V7.8C23.75 7.5 24.25 6.8 24.25 6C24.25 5.2 23.75 4.5 23 4.2Z" fill="currentColor" fill-opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: EXPLORAR (BUSCADOR + SUGERIDOS + FEED)                    -->
+    <!-- ===================================================================== -->
+    <div id="screen-explore" class="screen-view">
+      <!-- Header de módulo (← IRON con mancuerna lima + Gym) -->
+      <header class="module-header">
+        <button type="button" id="btn-back-hub" class="brand-back-pill" aria-label="Volver al inicio de IRON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <!-- Logotipo oficial IRON en SVG vectorial -->
+          <svg width="68" height="18" viewBox="0 0 116 30" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IRON">
+            <!-- I: Mancuerna vertical pixelada en lima volt (#D2F85E) -->
+            <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+            <!-- R -->
+            <path d="M28.5 1H47.5L53 6.5L51.8 14.8L46.8 18.8L51.8 29H42.5L38.2 19.6H35.2L33.9 29H25.2L28.5 1ZM36.7 8L35.9 13.5H42L44.2 11.7L44.5 9.6L42.8 8H36.7Z" fill="#FFFFFF" />
+            <!-- O -->
+            <path d="M62.5 1H78.8L84.2 6.5L81.8 23.5L75.2 29H59L53.8 23.5L56.2 6.5L62.5 1ZM65 8.2L63.5 10.2L62.1 20.1L63.8 21.8H71.8L73.6 20.1L75 10.2L73.4 8.2H65Z" fill="#FFFFFF" />
+            <!-- N -->
+            <path d="M89.2 1H97.8L104.2 16.4L106.4 1H114.6L110.7 29H102.2L95.7 13.4L93.5 29H85.3L89.2 1Z" fill="#FFFFFF" />
+          </svg>
+        </button>
+
+        <div class="module-context-pill">Gym</div>
+      </header>
+
+      <!-- Cabecera de pantalla -->
+      <div class="screen-heading-row">
+        <h1 class="screen-title">Explorar</h1>
+        <span id="explore-following-pill" class="following-count-pill tabular">3 siguiendo</span>
+      </div>
+
+      <!-- Barra de búsqueda prominente -->
+      <div class="search-section">
+        <div class="search-box">
+          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input type="text" id="explore-search-input" class="search-input" placeholder="Buscar @usuario o nombre..." autocomplete="off" />
+          <button type="button" id="btn-clear-search" class="search-clear-btn is-hidden" aria-label="Limpiar búsqueda">×</button>
+        </div>
+      </div>
+
+      <!-- MODO BÚSQUEDA INSTANTÁNEO (visible cuando hay texto) -->
+      <section id="search-mode-container" class="search-results-wrap is-hidden" aria-label="Resultados de búsqueda">
+        <div id="search-spec-filters" class="filter-row" role="tablist" aria-label="Filtrar por especialidad"></div>
+        <div id="search-results-list" class="athlete-results-list"></div>
+      </section>
+
+      <!-- MODO REPOSO (Sugeridos + Feed) -->
+      <div id="idle-mode-container">
+        <!-- Tira horizontal: Sugeridos para ti -->
+        <section class="suggested-section" aria-label="Sugeridos para ti">
+          <div class="section-mini-header">
+            <h2 class="section-mini-title">Sugeridos para ti</h2>
+            <span class="section-mini-sub">Comunidad IRON</span>
+          </div>
+          <div id="suggested-rail" class="suggested-rail"></div>
+        </section>
+
+        <!-- Feed de publicaciones -->
+        <section class="feed-section" aria-label="Publicaciones de entrenamientos">
+          <div class="seg-tabs-2" role="tablist" aria-label="Tipo de feed">
+            <button type="button" id="feed-tab-following" class="seg-tab-btn" role="tab" aria-selected="false">Siguiendo</button>
+            <button type="button" id="feed-tab-discover" class="seg-tab-btn is-active" role="tab" aria-selected="true">Descubrir</button>
+          </div>
+
+          <div id="feed-list" class="feed-stack"></div>
+        </section>
+      </div>
+
+      <!-- Barra inferior de 5 destinos (Explorar ACTIVA) -->
+      <nav class="bottom-tabbar" aria-label="Navegación principal del módulo Gym">
+        <div class="tabbar-grid-5">
+          <button type="button" class="tab-btn" data-gym-tab="Plan">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M8 3v4" /><path d="M16 3v4" />
+                <path d="M3 10h18" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </span>
+            <span class="tab-label">Plan</span>
+          </button>
+
+          <button type="button" class="tab-btn is-active" data-gym-tab="Explorar" aria-current="page">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <span class="tab-label">Explorar</span>
+          </button>
+
+          <button type="button" class="tab-btn is-quick-new" data-gym-tab="Libre">
+            <span class="tab-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="tab-label">Libre</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Biblioteca">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                <path d="M9 7h6" /><path d="M9 11h4" />
+              </svg>
+            </span>
+            <span class="tab-label">Biblioteca</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-gym-tab="Perfil">
+            <span class="tab-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: DETALLE DE PUBLICACIÓN Y COMENTARIOS                      -->
+    <!-- ===================================================================== -->
+    <div id="screen-post-detail" class="screen-view is-hidden" aria-label="Detalle de publicación">
+      <header class="module-header">
+        <button type="button" id="btn-pd-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+
+        <button type="button" id="btn-pd-author" class="detail-author-top">
+          <span id="pd-author-name" class="detail-author-name">Marcos Ruiz</span>
+          <span id="pd-author-handle" class="detail-author-handle">@marcos.lift</span>
+        </button>
+
+        <button type="button" id="btn-pd-save-icon" class="icon-circle-btn" aria-label="Guardar rutina">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+        </button>
+      </header>
+
+      <main class="subview-pad">
+        <!-- Hero oscura de la publicación -->
+        <section id="pd-hero" class="hero-card"></section>
+
+        <!-- Ejercicios completos -->
+        <div>
+          <h3 style="margin:0 0 10px; font-size:15.5px; font-weight:800; letter-spacing:-0.25px;">Ejercicios de la sesión</h3>
+          <div id="pd-exercises-list" class="ex-detail-list"></div>
+        </div>
+
+        <!-- Botón ancho Guardar rutina -->
+        <button type="button" id="btn-pd-save-wide" class="cta-wide-btn">Guardar rutina en mis entrenos</button>
+
+        <!-- Comentarios -->
+        <section class="comments-section" aria-label="Comentarios">
+          <h3 id="pd-comments-heading" style="margin:4px 0 0; font-size:15.5px; font-weight:800; letter-spacing:-0.25px;">Comentarios</h3>
+          <div id="pd-comments-list" class="comments-list"></div>
+
+          <form id="pd-comment-form" class="comment-form">
+            <input type="text" id="pd-comment-input" class="comment-input" placeholder="Añade un comentario como @javier456..." autocomplete="off" maxlength="160" />
+            <button type="submit" class="comment-send-btn" aria-label="Enviar comentario">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+        </section>
+
+        <div style="margin-top:auto; padding-top:8px;">
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 3: PERFIL DE OTRO ATLETA                                     -->
+    <!-- ===================================================================== -->
+    <div id="screen-athlete-profile" class="screen-view is-hidden" aria-label="Perfil del atleta">
+      <header class="module-header">
+        <button type="button" id="btn-ap-back" class="back-pill-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+
+        <span id="ap-top-handle" style="font-size:15px; font-weight:800; letter-spacing:-0.3px;">@marcos.lift</span>
+
+        <button type="button" id="btn-ap-copy" class="icon-circle-btn" aria-label="Copiar enlace de perfil">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Cabecera del atleta -->
+      <section id="ap-header-block" class="ath-profile-header"></section>
+
+      <!-- 2 pestañas: Mancuerna / Estadísticas -->
+      <div class="profile-tabs-box" role="tablist">
+        <button type="button" id="ap-tab-workouts" class="profile-tab-btn is-active" role="tab" aria-selected="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5v11" /><path d="M17.5 6.5v11" />
+            <path d="M3.5 9v6" /><path d="M20.5 9v6" />
+            <path d="M6.5 12h11" />
+          </svg>
+          <span>Entrenos</span>
+        </button>
+        <button type="button" id="ap-tab-stats" class="profile-tab-btn" role="tab" aria-selected="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" /><path d="M7 15v2" />
+            <path d="M11 11v6" /><path d="M15 13v4" /><path d="M19 7v10" />
+          </svg>
+          <span>Estadísticas</span>
+        </button>
+      </div>
+
+      <main class="subview-pad">
+        <!-- Zona 1: Cuadrícula 3 por fila -->
+        <div id="ap-zone-workouts">
+          <div id="ap-workouts-grid" class="ath-grid-3"></div>
+        </div>
+
+        <!-- Zona 2: Estadísticas (Heatmap GitHub 7x14 + 2 KPIs) -->
+        <div id="ap-zone-stats" class="is-hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="hero-card">
+            <div class="hero-top">
+              <span style="font-size:15px; font-weight:800;">Actividad reciente</span>
+              <span style="font-size:11px; color:var(--text-dark-muted);">Últimas 14 semanas</span>
+            </div>
+            <div class="hm-layout">
+              <div class="hm-day-labels" aria-hidden="true">
+                <span class="hm-day-lbl">L</span><span class="hm-day-lbl"></span>
+                <span class="hm-day-lbl">X</span><span class="hm-day-lbl"></span>
+                <span class="hm-day-lbl">V</span><span class="hm-day-lbl"></span>
+                <span class="hm-day-lbl"></span>
+              </div>
+              <div class="hm-scroll">
+                <div id="ap-heatmap-grid" class="hm-grid-14"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="ap-kpi-row" class="ath-kpi-2 tabular"></div>
+        </div>
+
+        <div style="margin-top:auto; padding-top:8px;">
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </main>
+    </div>
+
+  </article>
+
+  <!-- Toast flotante -->
+  <div id="toast-el" class="toast-fixed" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-msg">Actualizado</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA INTERACTIVA EN JAVASCRIPT PURO                                   -->
+  <!-- ======================================================================= -->
+  <script>
+    (function initIronGymExplore() {
+      try {
+        const SPEC_FILTERS = ['Todos', 'Hipertrofia', 'Fuerza', 'Híbrido'];
+
+        // =====================================================================
+        // 1. ATLETAS DE LA COMUNIDAD IRON
+        // =====================================================================
+        const athletes = [
+          {
+            id: 'ath-1',
+            name: 'Lucía Morales',
+            handle: 'lucia_fit',
+            initials: 'LM',
+            avClass: 'av-dark',
+            specialty: 'Hipertrofia',
+            bio: 'PPL 5 días · Glúteo y espalda fuerte · Madrid',
+            workoutsCount: 64,
+            followers: 312,
+            following: 94,
+            isFollowing: true,
+            streak: 6,
+            monthCount: 19,
+            recentTiles: [
+              { title: 'Pierna', date: 'Hoy', muscles: 'Glút. · Fem.', dur: '58m', isPR: true },
+              { title: 'Empuje', date: '28 nov', muscles: 'Pecho · Homb.', dur: '52m', isPR: false },
+              { title: 'Tirón', date: '26 nov', muscles: 'Espalda · Bíc.', dur: '49m', isPR: false },
+              { title: 'Glúteo', date: '24 nov', muscles: 'Hip thrust', dur: '55m', isPR: true },
+              { title: 'Torso', date: '21 nov', muscles: 'Hombro · Esp.', dur: '50m', isPR: false },
+              { title: 'Pierna', date: '19 nov', muscles: 'Sentadilla', dur: '60m', isPR: false },
+            ],
+          },
+          {
+            id: 'ath-2',
+            name: 'Marcos Ruiz',
+            handle: 'marcos.lift',
+            initials: 'MR',
+            avClass: 'av-olive',
+            specialty: 'Fuerza',
+            bio: 'Powerbuilding · Objetivo 180 kg peso muerto · Valladolid',
+            workoutsCount: 92,
+            followers: 428,
+            following: 112,
+            isFollowing: true,
+            streak: 9,
+            monthCount: 21,
+            recentTiles: [
+              { title: 'Empuje', date: 'Hoy', muscles: 'Banca 105kg', dur: '64m', isPR: true },
+              { title: 'Fuerza', date: '27 nov', muscles: 'Peso muerto', dur: '70m', isPR: true },
+              { title: 'Tirón', date: '25 nov', muscles: 'Remo · Dom.', dur: '55m', isPR: false },
+              { title: 'Pierna', date: '23 nov', muscles: 'Sentadilla', dur: '62m', isPR: false },
+              { title: 'Torso', date: '20 nov', muscles: 'Militar · Pecho', dur: '54m', isPR: false },
+              { title: 'Brazos', date: '18 nov', muscles: 'Bíc. · Tríc.', dur: '40m', isPR: false },
+            ],
+          },
+          {
+            id: 'ath-3',
+            name: 'Dani Navarro',
+            handle: 'dani_strength',
+            initials: 'DN',
+            avClass: 'av-lav',
+            specialty: 'Fuerza',
+            bio: 'Básicos pesados 4 días/sem · Técnica antes que ego',
+            workoutsCount: 51,
+            followers: 185,
+            following: 76,
+            isFollowing: false,
+            streak: 3,
+            monthCount: 15,
+            recentTiles: [
+              { title: 'Sentadilla', date: 'Ayer', muscles: 'Cuád. · Core', dur: '66m', isPR: true },
+              { title: 'Banca', date: '27 nov', muscles: 'Pecho · Tríc.', dur: '54m', isPR: false },
+              { title: 'Tirón', date: '25 nov', muscles: 'Peso muerto', dur: '61m', isPR: false },
+              { title: 'Accesorios', date: '22 nov', muscles: 'Hombro · Esp.', dur: '45m', isPR: false },
+              { title: 'Pierna', date: '19 nov', muscles: 'Prensa · Fem.', dur: '56m', isPR: false },
+              { title: 'Empuje', date: '17 nov', muscles: 'Militar', dur: '50m', isPR: false },
+            ],
+          },
+          {
+            id: 'ath-4',
+            name: 'Sofía Vidal',
+            handle: 'sofia.hybrid',
+            initials: 'SV',
+            avClass: 'av-lime',
+            specialty: 'Híbrido',
+            bio: 'Fuerza + 10K · Preparando Hyrox 2027 · Valencia',
+            workoutsCount: 77,
+            followers: 509,
+            following: 140,
+            isFollowing: true,
+            streak: 5,
+            monthCount: 20,
+            recentTiles: [
+              { title: 'Full Body', date: 'Ayer', muscles: 'Híbrido · Core', dur: '48m', isPR: false },
+              { title: 'Pierna', date: '28 nov', muscles: 'Zancadas', dur: '52m', isPR: false },
+              { title: 'Empuje', date: '26 nov', muscles: 'Hombro · Pecho', dur: '46m', isPR: true },
+              { title: 'Tirón', date: '24 nov', muscles: 'Remo · Dom.', dur: '44m', isPR: false },
+              { title: 'Core', date: '22 nov', muscles: 'Plancha · Abs', dur: '35m', isPR: false },
+              { title: 'Full Body', date: '20 nov', muscles: 'Kettlebell', dur: '50m', isPR: false },
+            ],
+          },
+          {
+            id: 'ath-5',
+            name: 'Carlos Gómez',
+            handle: 'carlos_gym',
+            initials: 'CG',
+            avClass: 'av-dark',
+            specialty: 'Hipertrofia',
+            bio: 'Torso / Pierna 4D · Constancia diaria con IRON',
+            workoutsCount: 39,
+            followers: 142,
+            following: 88,
+            isFollowing: false,
+            streak: 4,
+            monthCount: 14,
+            recentTiles: [
+              { title: 'Torso A', date: 'Hace 2d', muscles: 'Pecho · Esp.', dur: '55m', isPR: false },
+              { title: 'Pierna A', date: '26 nov', muscles: 'Cuád. · Gem.', dur: '58m', isPR: true },
+              { title: 'Torso B', date: '24 nov', muscles: 'Hombro · Bíc.', dur: '51m', isPR: false },
+              { title: 'Pierna B', date: '21 nov', muscles: 'Fem. · Glút.', dur: '54m', isPR: false },
+              { title: 'Brazos', date: '19 nov', muscles: 'Bíc. · Tríc.', dur: '38m', isPR: false },
+              { title: 'Torso A', date: '16 nov', muscles: 'Pecho · Esp.', dur: '56m', isPR: false },
+            ],
+          },
+        ];
+
+        // =====================================================================
+        // 2. PUBLICACIONES DEL FEED (5 POSTS REALISTAS, 2 CON MEDIA SVG 16:9)
+        // =====================================================================
+        const posts = [
+          {
+            id: 'p-1',
+            athleteId: 'ath-2',
+            timeAgo: 'Hace 42 min',
+            dateFull: 'Hoy · 19:55',
+            title: 'Empuje pesado · Pecho y Hombro',
+            note: 'Por fin cayeron los 105 kg en banca con pausa limpia. Buenas sensaciones en todo el bloque de empuje.',
+            hasPR: true,
+            duration: '64 min',
+            volume: '13.480 kg',
+            setsTotal: 19,
+            likes: 28,
+            liked: false,
+            saved: false,
+            mediaCard: {
+              city: 'IRON CLUB · VALLADOLID',
+              badge: 'NUEVO RÉCORD PERSONAL',
+              highlight: '105 kg × 5',
+              exercise: 'Press banca plano con barra',
+            },
+            exercises: [
+              {
+                name: 'Press banca con barra',
+                summary: '4×5 · 105 kg',
+                isPR: true,
+                sets: [
+                  { label: 'S1: 95 kg × 6', isPR: false },
+                  { label: 'S2: 100 kg × 5', isPR: false },
+                  { label: 'S3: 105 kg × 5 PR', isPR: true },
+                  { label: 'S4: 100 kg × 5', isPR: false },
+                ],
+              },
+              {
+                name: 'Press inclinado mancuernas',
+                summary: '4×10 · 34 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 32 kg × 10', isPR: false },
+                  { label: 'S2: 34 kg × 10', isPR: false },
+                  { label: 'S3: 34 kg × 9', isPR: false },
+                  { label: 'S4: 32 kg × 10', isPR: false },
+                ],
+              },
+              {
+                name: 'Elevaciones laterales polea',
+                summary: '4×14 · 12,5 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 12,5 kg × 14', isPR: false },
+                  { label: 'S2: 12,5 kg × 14', isPR: false },
+                  { label: 'S3: 12,5 kg × 13', isPR: false },
+                  { label: 'S4: 10 kg × 15', isPR: false },
+                ],
+              },
+              {
+                name: 'Extensión tríceps cuerda',
+                summary: '4×12 · 30 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 30 kg × 12', isPR: false },
+                  { label: 'S2: 30 kg × 12', isPR: false },
+                  { label: 'S3: 30 kg × 11', isPR: false },
+                  { label: 'S4: 27,5 kg × 13', isPR: false },
+                ],
+              },
+            ],
+            comments: [
+              { author: 'Lucía Morales', handle: '@lucia_fit', initials: 'LM', avClass: 'av-dark', time: 'Hace 25 min', text: '¡Brutal esa marca en banca! A por los 110 kg 🔥' },
+              { author: 'Sofía Vidal', handle: '@sofia.hybrid', initials: 'SV', avClass: 'av-lime', time: 'Hace 12 min', text: 'Me guardo la estructura de empuje para el lunes.' },
+            ],
+          },
+          {
+            id: 'p-2',
+            athleteId: 'ath-1',
+            timeAgo: 'Hace 3 h',
+            dateFull: 'Hoy · 17:10',
+            title: 'Tren inferior · Enfoque Glúteo y Femoral',
+            note: 'Subiendo carga en hip thrust y manteniendo descansos de 2 minutos exactos.',
+            hasPR: true,
+            duration: '58 min',
+            volume: '14.920 kg',
+            setsTotal: 17,
+            likes: 41,
+            liked: true,
+            saved: false,
+            mediaCard: null,
+            exercises: [
+              {
+                name: 'Hip thrust con barra',
+                summary: '4×8 · 140 kg',
+                isPR: true,
+                sets: [
+                  { label: 'S1: 120 kg × 10', isPR: false },
+                  { label: 'S2: 135 kg × 8', isPR: false },
+                  { label: 'S3: 140 kg × 8 PR', isPR: true },
+                  { label: 'S4: 140 kg × 7', isPR: false },
+                ],
+              },
+              {
+                name: 'Peso muerto rumano',
+                summary: '4×10 · 80 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 75 kg × 10', isPR: false },
+                  { label: 'S2: 80 kg × 10', isPR: false },
+                  { label: 'S3: 80 kg × 10', isPR: false },
+                  { label: 'S4: 80 kg × 9', isPR: false },
+                ],
+              },
+              {
+                name: 'Sentadilla búlgara',
+                summary: '3×10 · 22 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 22 kg × 10', isPR: false },
+                  { label: 'S2: 22 kg × 10', isPR: false },
+                  { label: 'S3: 22 kg × 9', isPR: false },
+                ],
+              },
+              {
+                name: 'Curl femoral sentado',
+                summary: '3×12 · 50 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 50 kg × 12', isPR: false },
+                  { label: 'S2: 50 kg × 12', isPR: false },
+                  { label: 'S3: 45 kg × 14', isPR: false },
+                ],
+              },
+            ],
+            comments: [
+              { author: 'Marcos Ruiz', handle: '@marcos.lift', initials: 'MR', avClass: 'av-olive', time: 'Hace 2 h', text: '140 kg en hip thrust ya son palabras mayores 💪' },
+            ],
+          },
+          {
+            id: 'p-3',
+            athleteId: 'ath-3',
+            timeAgo: 'Hace 6 h',
+            dateFull: 'Hoy · 14:20',
+            title: 'Sentadilla pesada + Core',
+            note: 'Bloque de fuerza semana 4. Profundidad clavada en todas las series efectivas.',
+            hasPR: true,
+            duration: '66 min',
+            volume: '12.640 kg',
+            setsTotal: 16,
+            likes: 19,
+            liked: false,
+            saved: false,
+            mediaCard: {
+              city: 'STRENGTH LAB · MADRID',
+              badge: 'BLOQUE DE FUERZA · SEM 4',
+              highlight: '145 kg × 5',
+              exercise: 'Sentadilla trasera libre',
+            },
+            exercises: [
+              {
+                name: 'Sentadilla trasera',
+                summary: '4×5 · 145 kg',
+                isPR: true,
+                sets: [
+                  { label: 'S1: 135 kg × 5', isPR: false },
+                  { label: 'S2: 140 kg × 5', isPR: false },
+                  { label: 'S3: 145 kg × 5 PR', isPR: true },
+                  { label: 'S4: 140 kg × 5', isPR: false },
+                ],
+              },
+              {
+                name: 'Prensa inclinada',
+                summary: '4×10 · 200 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 190 kg × 10', isPR: false },
+                  { label: 'S2: 200 kg × 10', isPR: false },
+                  { label: 'S3: 200 kg × 10', isPR: false },
+                  { label: 'S4: 200 kg × 9', isPR: false },
+                ],
+              },
+              {
+                name: 'Elevación piernas colgado',
+                summary: '4×14 · PC',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 14 reps', isPR: false },
+                  { label: 'S2: 14 reps', isPR: false },
+                  { label: 'S3: 13 reps', isPR: false },
+                  { label: 'S4: 12 reps', isPR: false },
+                ],
+              },
+            ],
+            comments: [],
+          },
+          {
+            id: 'p-4',
+            athleteId: 'ath-4',
+            timeAgo: 'Ayer',
+            dateFull: 'Ayer · 18:45',
+            title: 'Full Body Híbrido · Ritmo alto',
+            note: 'Sesión corta pero intensa combinando dominadas, zancadas y kettlebell antes de rodar 6 km.',
+            hasPR: false,
+            duration: '48 min',
+            volume: '8.750 kg',
+            setsTotal: 15,
+            likes: 34,
+            liked: false,
+            saved: false,
+            mediaCard: null,
+            exercises: [
+              {
+                name: 'Dominadas pronas',
+                summary: '4×10 · PC',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 10 reps', isPR: false },
+                  { label: 'S2: 10 reps', isPR: false },
+                  { label: 'S3: 9 reps', isPR: false },
+                  { label: 'S4: 9 reps', isPR: false },
+                ],
+              },
+              {
+                name: 'Zancadas caminando',
+                summary: '4×16 · 16 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 16 kg × 16', isPR: false },
+                  { label: 'S2: 16 kg × 16', isPR: false },
+                  { label: 'S3: 16 kg × 16', isPR: false },
+                  { label: 'S4: 16 kg × 14', isPR: false },
+                ],
+              },
+              {
+                name: 'Kettlebell swing',
+                summary: '4×20 · 20 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 20 kg × 20', isPR: false },
+                  { label: 'S2: 20 kg × 20', isPR: false },
+                  { label: 'S3: 20 kg × 20', isPR: false },
+                  { label: 'S4: 20 kg × 20', isPR: false },
+                ],
+              },
+            ],
+            comments: [
+              { author: 'Carlos Gómez', handle: '@carlos_gym', initials: 'CG', avClass: 'av-dark', time: 'Ayer', text: 'Qué buena combinación para días con poco tiempo.' },
+            ],
+          },
+          {
+            id: 'p-5',
+            athleteId: 'ath-5',
+            timeAgo: 'Hace 2 días',
+            dateFull: '28 nov · 11:30',
+            title: 'Torso A · Hipertrofia controlada',
+            note: 'Bajando el ritmo en la excéntrica de remo y jalón. Congestión brutal.',
+            hasPR: false,
+            duration: '55 min',
+            volume: '10.320 kg',
+            setsTotal: 18,
+            likes: 14,
+            liked: false,
+            saved: false,
+            mediaCard: null,
+            exercises: [
+              {
+                name: 'Remo en máquina Hammer',
+                summary: '4×10 · 75 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 70 kg × 10', isPR: false },
+                  { label: 'S2: 75 kg × 10', isPR: false },
+                  { label: 'S3: 75 kg × 10', isPR: false },
+                  { label: 'S4: 75 kg × 9', isPR: false },
+                ],
+              },
+              {
+                name: 'Press inclinado Multipower',
+                summary: '4×10 · 70 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 70 kg × 10', isPR: false },
+                  { label: 'S2: 70 kg × 10', isPR: false },
+                  { label: 'S3: 70 kg × 9', isPR: false },
+                  { label: 'S4: 65 kg × 11', isPR: false },
+                ],
+              },
+              {
+                name: 'Jalón agarre neutro',
+                summary: '4×12 · 60 kg',
+                isPR: false,
+                sets: [
+                  { label: 'S1: 60 kg × 12', isPR: false },
+                  { label: 'S2: 60 kg × 12', isPR: false },
+                  { label: 'S3: 60 kg × 11', isPR: false },
+                  { label: 'S4: 55 kg × 12', isPR: false },
+                ],
+              },
+            ],
+            comments: [],
+          },
+        ];
+
+        // =====================================================================
+        // 3. ESTADO DE LA APLICACIÓN
+        // =====================================================================
+        const state = {
+          activeScreen: 'explore', // 'explore' | 'post-detail' | 'athlete-profile'
+          profileReturnScreen: 'explore',
+          searchQuery: '',
+          searchSpec: 'Todos',
+          feedTab: 'discover', // 'following' | 'discover'
+          activePostId: null,
+          activeAthleteId: null,
+          athleteProfileTab: 'workouts', // 'workouts' | 'stats'
+        };
+
+        let toastTimer = null;
+
+        // =====================================================================
+        // 4. UTILIDADES
+        // =====================================================================
+        function showToast(message) {
+          const el = document.getElementById('toast-el');
+          const msg = document.getElementById('toast-msg');
+          if (!el || !msg) return;
+          clearTimeout(toastTimer);
+          msg.textContent = message;
+          el.classList.add('is-visible');
+          toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+        }
+
+        function copyTextFallback(text) {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(temp);
+        }
+
+        function getAthlete(id) {
+          return athletes.find((a) => a.id === id);
+        }
+
+        function getPost(id) {
+          return posts.find((p) => p.id === id);
+        }
+
+        function switchScreen(screenName) {
+          state.activeScreen = screenName;
+          document.getElementById('screen-explore').classList.toggle('is-hidden', screenName !== 'explore');
+          document.getElementById('screen-post-detail').classList.toggle('is-hidden', screenName !== 'post-detail');
+          document.getElementById('screen-athlete-profile').classList.toggle('is-hidden', screenName !== 'athlete-profile');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleFollow(athleteId) {
+          const ath = getAthlete(athleteId);
+          if (!ath) return;
+          ath.isFollowing = !ath.isFollowing;
+          ath.followers += ath.isFollowing ? 1 : -1;
+
+          renderExploreScreen();
+          if (state.activeScreen === 'athlete-profile' && state.activeAthleteId === athleteId) {
+            renderAthleteProfileScreen();
+          }
+          showToast(ath.isFollowing ? `Ahora sigues a @${ath.handle}` : `Dejaste de seguir a @${ath.handle}`);
+        }
+
+        function toggleSaveRoutine(postId) {
+          const post = getPost(postId);
+          if (!post) return;
+          post.saved = !post.saved;
+          renderFeed();
+          if (state.activeScreen === 'post-detail' && state.activePostId === postId) {
+            renderPostDetailScreen();
+          }
+          showToast(post.saved ? 'Rutina guardada en tus Entrenos personalizados' : 'Rutina quitada de guardados');
+        }
+
+        // Tarjeta visual 16:9 SVG arquitectónica estilo IRON (sin imágenes externas)
+        function buildMediaSvg(media) {
+          return `
+            <div class="post-media-card" aria-label="${media.exercise} ${media.highlight}">
+              <svg viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="ironBgGrad" x1="0" y1="0" x2="320" y2="180" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#141B17" />
+                    <stop offset="65%" stop-color="#1B251F" />
+                    <stop offset="100%" stop-color="#243326" />
+                  </linearGradient>
+                  <pattern id="ironGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(210,248,94,0.08)" stroke-width="1" />
+                  </pattern>
+                </defs>
+                <rect width="320" height="180" fill="url(#ironBgGrad)" />
+                <rect width="320" height="180" fill="url(#ironGrid)" />
+                <!-- Destello sutil lima -->
+                <circle cx="280" cy="30" r="78" fill="#D2F85E" fill-opacity="0.08" />
+                <!-- Etiqueta superior -->
+                <rect x="16" y="16" width="164" height="22" rx="11" fill="#222B26" />
+                <circle cx="28" cy="27" r="3.5" fill="#D2F85E" />
+                <text x="38" y="30.5" fill="#D9E0DC" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="700" letter-spacing="0.6">${media.city}</text>
+                <!-- Badge PR -->
+                <text x="18" y="82" fill="#D2F85E" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="800" letter-spacing="0.9">${media.badge}</text>
+                <!-- Marca principal -->
+                <text x="18" y="124" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="800" letter-spacing="-1">${media.highlight}</text>
+                <!-- Ejercicio -->
+                <text x="18" y="148" fill="#9CA49F" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">${media.exercise}</text>
+                <!-- Isotipo mancuerna discreto -->
+                <g transform="translate(274, 134) scale(0.9)" opacity="0.9">
+                  <path d="M5 1H17V3.5H20.5V10.5H16.5V12.5H14V17.5H16.5V19.5H20.5V26.5H17V29H5V26.5H1.5V19.5H5.5V17.5H8V12.5H5.5V10.5H1.5V3.5H5V1Z" fill="#D2F85E" />
+                </g>
+              </svg>
+            </div>
+          `;
+        }
+
+        // =====================================================================
+        // 5. RENDERIZADO DE PANTALLA 1: EXPLORAR
+        // =====================================================================
+        function renderExploreScreen() {
+          const followingCount = athletes.filter((a) => a.isFollowing).length;
+          document.getElementById('explore-following-pill').textContent = `${followingCount} siguiendo`;
+
+          const hasQuery = state.searchQuery.trim().length > 0;
+          document.getElementById('btn-clear-search').classList.toggle('is-hidden', !hasQuery);
+          document.getElementById('search-mode-container').classList.toggle('is-hidden', !hasQuery);
+          document.getElementById('idle-mode-container').classList.toggle('is-hidden', hasQuery);
+
+          if (hasQuery) {
+            renderSearchResults();
+          } else {
+            renderSuggestedRail();
+            renderFeed();
+          }
+        }
+
+        function renderSearchResults() {
+          // Filtros de especialidad
+          const filtersEl = document.getElementById('search-spec-filters');
+          filtersEl.innerHTML = '';
+          SPEC_FILTERS.forEach((spec) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `filter-chip${state.searchSpec === spec ? ' is-active' : ''}`;
+            btn.textContent = spec;
+            btn.addEventListener('click', () => {
+              state.searchSpec = spec;
+              renderSearchResults();
+            });
+            filtersEl.appendChild(btn);
+          });
+
+          const q = state.searchQuery.trim().toLowerCase().replace(/^@/, '');
+          const filtered = athletes.filter((a) => {
+            const matchSpec = state.searchSpec === 'Todos' || a.specialty === state.searchSpec;
+            const hay = `${a.name} ${a.handle} ${a.specialty}`.toLowerCase();
+            return matchSpec && hay.includes(q);
+          });
+
+          const listEl = document.getElementById('search-results-list');
+          listEl.innerHTML = '';
+
+          if (!filtered.length) {
+            listEl.innerHTML = `<div class="empty-state-box">No encontramos atletas con "<strong>${state.searchQuery}</strong>".<br/>Prueba con otro @usuario o especialidad.</div>`;
+            return;
+          }
+
+          filtered.forEach((ath) => {
+            const row = document.createElement('div');
+            row.className = 'athlete-row-card';
+            row.setAttribute('role', 'button');
+            row.setAttribute('tabindex', '0');
+
+            row.innerHTML = `
+              <div class="athlete-row-left">
+                <span class="avatar-sm ${ath.avClass}">${ath.initials}</span>
+                <div class="athlete-row-info">
+                  <h3 class="athlete-row-name">${ath.name}</h3>
+                  <p class="athlete-row-sub tabular">@${ath.handle} · ${ath.specialty} · ${ath.workoutsCount} entrenos</p>
+                </div>
+              </div>
+              <button type="button" class="btn-follow${ath.isFollowing ? ' is-following' : ''}" data-follow-id="${ath.id}">
+                ${ath.isFollowing ? 'Siguiendo' : 'Seguir'}
+              </button>
+            `;
+
+            row.querySelector('[data-follow-id]').addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleFollow(ath.id);
+            });
+
+            row.addEventListener('click', () => openAthleteProfile(ath.id, 'explore'));
+            listEl.appendChild(row);
+          });
+        }
+
+        function renderSuggestedRail() {
+          const rail = document.getElementById('suggested-rail');
+          rail.innerHTML = '';
+
+          athletes.forEach((ath) => {
+            const card = document.createElement('div');
+            card.className = 'suggested-card';
+
+            card.innerHTML = `
+              <button type="button" class="sug-profile-trigger" data-open-ath="${ath.id}">
+                <span class="sug-avatar ${ath.avClass}">${ath.initials}</span>
+                <h3 class="sug-name">${ath.name}</h3>
+                <p class="sug-handle">@${ath.handle}</p>
+              </button>
+              <span class="sug-tag">${ath.specialty}</span>
+              <button type="button" class="btn-follow sug-follow-btn${ath.isFollowing ? ' is-following' : ''}" data-sug-follow="${ath.id}">
+                ${ath.isFollowing ? 'Siguiendo' : 'Seguir'}
+              </button>
+            `;
+
+            card.querySelector('[data-open-ath]').addEventListener('click', () => openAthleteProfile(ath.id, 'explore'));
+            card.querySelector('[data-sug-follow]').addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleFollow(ath.id);
+            });
+
+            rail.appendChild(card);
+          });
+        }
+
+        function renderFeed() {
+          const tabFol = document.getElementById('feed-tab-following');
+          const tabDis = document.getElementById('feed-tab-discover');
+          tabFol.classList.toggle('is-active', state.feedTab === 'following');
+          tabDis.classList.toggle('is-active', state.feedTab === 'discover');
+          tabFol.setAttribute('aria-selected', String(state.feedTab === 'following'));
+          tabDis.setAttribute('aria-selected', String(state.feedTab === 'discover'));
+
+          const visiblePosts = state.feedTab === 'following'
+            ? posts.filter((p) => {
+                const a = getAthlete(p.athleteId);
+                return a && a.isFollowing;
+              })
+            : posts;
+
+          const feedEl = document.getElementById('feed-list');
+          feedEl.innerHTML = '';
+
+          if (!visiblePosts.length) {
+            feedEl.innerHTML = `<div class="empty-state-box">Aún no sigues a ningún atleta.<br/>Explora en <strong>Descubrir</strong> o sigue a alguien arriba para ver sus entrenos aquí.</div>`;
+            return;
+          }
+
+          visiblePosts.forEach((post) => {
+            const ath = getAthlete(post.athleteId);
+            if (!ath) return;
+
+            const card = document.createElement('article');
+            card.className = 'post-card';
+
+            const showMiniFollow = state.feedTab === 'discover' && !ath.isFollowing;
+
+            card.innerHTML = `
+              <div class="post-header">
+                <button type="button" class="post-author-btn" data-post-ath="${ath.id}">
+                  <span class="post-avatar ${ath.avClass}">${ath.initials}</span>
+                  <div class="post-author-meta">
+                    <h3 class="post-author-name">${ath.name}</h3>
+                    <p class="post-author-sub">@${ath.handle} · ${post.timeAgo}</p>
+                  </div>
+                </button>
+                <div class="post-header-right">
+                  ${post.hasPR ? '<span class="pr-badge-dark">PR</span>' : ''}
+                  ${showMiniFollow ? `<button type="button" class="btn-follow post-follow-mini" data-post-follow="${ath.id}">Seguir</button>` : ''}
+                </div>
+              </div>
+
+              <button type="button" class="post-body-trigger" data-open-post="${post.id}">
+                <div>
+                  <h4 class="post-title">${post.title}</h4>
+                  <p class="post-note">${post.note}</p>
+                </div>
+
+                ${post.mediaCard ? buildMediaSvg(post.mediaCard) : ''}
+
+                <div class="post-metrics-grid tabular">
+                  <div class="post-metric-box">
+                    <span class="post-metric-lbl">Duración</span>
+                    <span class="post-metric-val">${post.duration}</span>
+                  </div>
+                  <div class="post-metric-box">
+                    <span class="post-metric-lbl">Volumen</span>
+                    <span class="post-metric-val">${post.volume}</span>
+                  </div>
+                  <div class="post-metric-box">
+                    <span class="post-metric-lbl">Series</span>
+                    <span class="post-metric-val">${post.setsTotal}</span>
+                  </div>
+                </div>
+
+                <div class="post-ex-list tabular">
+                  ${post.exercises.slice(0, 3).map((ex) => `
+                    <div class="post-ex-row">
+                      <span class="post-ex-name">${ex.name}</span>
+                      <span class="post-ex-right">
+                        <span>${ex.summary}</span>
+                        ${ex.isPR ? '<span class="mini-pr-pill">PR</span>' : ''}
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>
+              </button>
+
+              <div class="post-footer tabular">
+                <div class="post-actions-left">
+                  <button type="button" class="action-pill-btn${post.liked ? ' is-liked' : ''}" data-like-post="${post.id}" aria-pressed="${post.liked}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="${post.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                    <span>${post.likes}</span>
+                  </button>
+
+                  <button type="button" class="action-pill-btn" data-comment-post="${post.id}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>${post.comments.length}</span>
+                  </button>
+                </div>
+
+                <button type="button" class="action-pill-btn${post.saved ? ' is-saved' : ''}" data-save-post="${post.id}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="${post.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                  </svg>
+                  <span>${post.saved ? 'Guardada' : 'Guardar'}</span>
+                </button>
+              </div>
+            `;
+
+            card.querySelector('[data-post-ath]').addEventListener('click', () => openAthleteProfile(ath.id, 'explore'));
+            const folBtn = card.querySelector('[data-post-follow]');
+            if (folBtn) {
+              folBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFollow(ath.id);
+              });
+            }
+
+            card.querySelector('[data-open-post]').addEventListener('click', () => openPostDetail(post.id, false));
+            card.querySelector('[data-comment-post]').addEventListener('click', () => openPostDetail(post.id, true));
+
+            card.querySelector('[data-like-post]').addEventListener('click', () => {
+              post.liked = !post.liked;
+              post.likes += post.liked ? 1 : -1;
+              renderFeed();
+            });
+
+            card.querySelector('[data-save-post]').addEventListener('click', () => toggleSaveRoutine(post.id));
+
+            feedEl.appendChild(card);
+          });
+        }
+
+        // =====================================================================
+        // 6. PANTALLA 2: DETALLE DE PUBLICACIÓN Y COMENTARIOS
+        // =====================================================================
+        function openPostDetail(postId, focusComment) {
+          state.activePostId = postId;
+          renderPostDetailScreen();
+          switchScreen('post-detail');
+          if (focusComment) {
+            setTimeout(() => {
+              const inp = document.getElementById('pd-comment-input');
+              if (inp) inp.focus();
+            }, 220);
+          }
+        }
+
+        function renderPostDetailScreen() {
+          const post = getPost(state.activePostId);
+          if (!post) return;
+          const ath = getAthlete(post.athleteId);
+
+          document.getElementById('pd-author-name').textContent = ath.name;
+          document.getElementById('pd-author-handle').textContent = `@${ath.handle}`;
+
+          const saveIcon = document.getElementById('btn-pd-save-icon');
+          saveIcon.classList.toggle('is-saved', post.saved);
+
+          document.getElementById('pd-hero').innerHTML = `
+            <div class="hero-top">
+              <span class="hero-pill-sub">${post.dateFull}</span>
+              ${post.hasPR ? '<span class="hero-pr-pill">NUEVO PR</span>' : ''}
+            </div>
+            <h2 class="hero-title">${post.title}</h2>
+            <p class="hero-note">${post.note}</p>
+            <div class="hero-stats-3 tabular">
+              <div class="hero-stat-box">
+                <span class="hero-stat-lbl">Duración</span>
+                <span class="hero-stat-val">${post.duration}</span>
+              </div>
+              <div class="hero-stat-box">
+                <span class="hero-stat-lbl">Volumen</span>
+                <span class="hero-stat-val">${post.volume}</span>
+              </div>
+              <div class="hero-stat-box">
+                <span class="hero-stat-lbl">Series</span>
+                <span class="hero-stat-val">${post.setsTotal}</span>
+              </div>
+            </div>
+          `;
+
+          const exList = document.getElementById('pd-exercises-list');
+          exList.innerHTML = post.exercises.map((ex) => `
+            <div class="ex-detail-card">
+              <div class="ex-detail-head">
+                <h4 class="ex-detail-title">${ex.name}</h4>
+                ${ex.isPR ? '<span class="mini-pr-pill">PR</span>' : ''}
+              </div>
+              <div class="sets-pills-wrap tabular">
+                ${ex.sets.map((s) => `<span class="set-pill${s.isPR ? ' is-pr' : ''}">${s.label}</span>`).join('')}
+              </div>
+            </div>
+          `).join('');
+
+          const saveWide = document.getElementById('btn-pd-save-wide');
+          saveWide.classList.toggle('is-dark', post.saved);
+          saveWide.textContent = post.saved ? 'Rutina guardada ✓' : 'Guardar rutina en mis entrenos';
+
+          // Comentarios
+          document.getElementById('pd-comments-heading').textContent = `Comentarios (${post.comments.length})`;
+          const comList = document.getElementById('pd-comments-list');
+          if (!post.comments.length) {
+            comList.innerHTML = `<div class="empty-state-box" style="padding:16px;">Sé el primero en comentar este entreno.</div>`;
+          } else {
+            comList.innerHTML = post.comments.map((c) => `
+              <div class="comment-card">
+                <span class="comment-av ${c.avClass}">${c.initials}</span>
+                <div class="comment-body">
+                  <div class="comment-meta">
+                    <span class="comment-author">${c.author} <span style="font-weight:500;color:var(--text-secondary);">${c.handle}</span></span>
+                    <span class="comment-time">${c.time}</span>
+                  </div>
+                  <p class="comment-text">${c.text}</p>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+
+        // =====================================================================
+        // 7. PANTALLA 3: PERFIL DE OTRO ATLETA
+        // =====================================================================
+        function openAthleteProfile(athleteId, returnTo) {
+          state.activeAthleteId = athleteId;
+          state.profileReturnScreen = returnTo || 'explore';
+          state.athleteProfileTab = 'workouts';
+          renderAthleteProfileScreen();
+          switchScreen('athlete-profile');
+        }
+
+        function renderAthleteProfileScreen() {
+          const ath = getAthlete(state.activeAthleteId);
+          if (!ath) return;
+
+          document.getElementById('ap-top-handle').textContent = `@${ath.handle}`;
+
+          document.getElementById('ap-header-block').innerHTML = `
+            <div class="ath-main-row">
+              <div class="ath-avatar-ring">
+                <div class="ath-avatar-inner ${ath.avClass}">${ath.initials}</div>
+              </div>
+              <div class="ath-counters tabular">
+                <div>
+                  <span class="ath-counter-num">${ath.workoutsCount}</span>
+                  <span class="ath-counter-lbl">Entrenos</span>
+                </div>
+                <div>
+                  <span class="ath-counter-num">${ath.followers}</span>
+                  <span class="ath-counter-lbl">Seguidores</span>
+                </div>
+                <div>
+                  <span class="ath-counter-num">${ath.following}</span>
+                  <span class="ath-counter-lbl">Siguiendo</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ath-bio-block">
+              <h2 class="ath-fullname">${ath.name}</h2>
+              <p class="ath-bio">${ath.bio}</p>
+              <span class="ath-spec-pill">${ath.specialty}</span>
+            </div>
+
+            <div class="ath-follow-wrap">
+              <button type="button" id="btn-ap-follow" class="cta-wide-btn${ath.isFollowing ? ' is-dark' : ''}">
+                ${ath.isFollowing ? 'Siguiendo ✓' : 'Seguir'}
+              </button>
+            </div>
+          `;
+
+          document.getElementById('btn-ap-follow').addEventListener('click', () => toggleFollow(ath.id));
+
+          // Pestañas
+          const isW = state.athleteProfileTab === 'workouts';
+          document.getElementById('ap-tab-workouts').classList.toggle('is-active', isW);
+          document.getElementById('ap-tab-stats').classList.toggle('is-active', !isW);
+          document.getElementById('ap-zone-workouts').classList.toggle('is-hidden', !isW);
+          document.getElementById('ap-zone-stats').classList.toggle('is-hidden', isW);
+
+          // Zona 1: Cuadrícula 3 por fila
+          const grid = document.getElementById('ap-workouts-grid');
+          grid.innerHTML = '';
+          ath.recentTiles.forEach((t) => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = `grid-tile ${t.isPR ? 'is-pr' : 'is-normal'}`;
+            tile.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                <span style="font-size:10px;font-weight:700;opacity:0.75;" class="tabular">${t.date}</span>
+                ${t.isPR ? '<span class="mini-pr-pill">PR</span>' : ''}
+              </div>
+              <div style="margin:auto 0;">
+                <div style="font-size:13.5px;font-weight:800;letter-spacing:-0.3px;">${t.title}</div>
+                <div style="font-size:10.5px;opacity:0.72;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.muscles}</div>
+              </div>
+              <div style="font-size:10.5px;font-weight:700;color:${t.isPR ? 'var(--accent-lime)' : 'var(--accent-olive)'};" class="tabular">${t.dur}</div>
+            `;
+            tile.addEventListener('click', () => {
+              const matchingPost = posts.find((p) => p.athleteId === ath.id);
+              if (matchingPost) {
+                openPostDetail(matchingPost.id, false);
+              } else {
+                showToast(`${t.title} · ${t.muscles} (${t.dur})`);
+              }
+            });
+            grid.appendChild(tile);
+          });
+
+          // Zona 2: Heatmap 7x14 determinista por atleta
+          const hmGrid = document.getElementById('ap-heatmap-grid');
+          hmGrid.innerHTML = '';
+          const seedBase = ath.id.charCodeAt(ath.id.length - 1);
+          for (let i = 0; i < 98; i++) {
+            const cell = document.createElement('span');
+            const val = (i * 13 + seedBase * 19) % 100;
+            const dow = i % 7;
+            const activeDay = dow === 0 || dow === 1 || dow === 3 || dow === 4 || dow === 5;
+            let lvl = 0;
+            if (activeDay ? val < 68 : val < 20) {
+              lvl = val < 14 ? 4 : val < 34 ? 3 : val < 54 ? 2 : 1;
+            }
+            cell.className = `hm-cell${lvl > 0 ? ` lvl-${lvl}` : ''}`;
+            hmGrid.appendChild(cell);
+          }
+
+          document.getElementById('ap-kpi-row').innerHTML = `
+            <div class="kpi-card">
+              <span class="kpi-val">${ath.streak} días</span>
+              <span class="kpi-lbl">Racha actual</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-val">${ath.monthCount}</span>
+              <span class="kpi-lbl">Entrenos este mes</span>
+            </div>
+          `;
+        }
+
+        // =====================================================================
+        // 8. ARRASTRE CON RATÓN PARA TIRA DE SUGERIDOS Y EVENTOS GLOBALES
+        // =====================================================================
+        (function initRailDrag() {
+          const rail = document.getElementById('suggested-rail');
+          let isDown = false;
+          let startX = 0;
+          let scrollLeft = 0;
+
+          rail.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button')) return;
+            isDown = true;
+            rail.classList.add('is-dragging');
+            startX = e.pageX - rail.offsetLeft;
+            scrollLeft = rail.scrollLeft;
+          });
+          window.addEventListener('mouseup', () => {
+            isDown = false;
+            rail.classList.remove('is-dragging');
+          });
+          window.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            const x = e.pageX - rail.offsetLeft;
+            rail.scrollLeft = scrollLeft - (x - startX);
+          });
+        })();
+
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          showToast('Volviendo al inicio de IRON...');
+        });
+
+        // Buscador
+        const searchInput = document.getElementById('explore-search-input');
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderExploreScreen();
+        });
+
+        document.getElementById('btn-clear-search').addEventListener('click', () => {
+          state.searchQuery = '';
+          searchInput.value = '';
+          renderExploreScreen();
+          searchInput.focus();
+        });
+
+        // Pestañas Feed
+        document.getElementById('feed-tab-following').addEventListener('click', () => {
+          state.feedTab = 'following';
+          renderFeed();
+        });
+        document.getElementById('feed-tab-discover').addEventListener('click', () => {
+          state.feedTab = 'discover';
+          renderFeed();
+        });
+
+        // Pantalla 2: Detalle publicación
+        document.getElementById('btn-pd-back').addEventListener('click', () => switchScreen('explore'));
+        document.getElementById('btn-pd-author').addEventListener('click', () => {
+          const post = getPost(state.activePostId);
+          if (post) openAthleteProfile(post.athleteId, 'post-detail');
+        });
+        document.getElementById('btn-pd-save-icon').addEventListener('click', () => toggleSaveRoutine(state.activePostId));
+        document.getElementById('btn-pd-save-wide').addEventListener('click', () => toggleSaveRoutine(state.activePostId));
+
+        document.getElementById('pd-comment-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('pd-comment-input');
+          const text = inp.value.trim();
+          const post = getPost(state.activePostId);
+          if (!text || !post) return;
+
+          post.comments.push({
+            author: 'Javier',
+            handle: '@javier456',
+            initials: 'JC',
+            avClass: 'av-dark',
+            time: 'Ahora',
+            text,
+          });
+          inp.value = '';
+          renderPostDetailScreen();
+          renderFeed();
+          showToast('Comentario publicado');
+        });
+
+        // Pantalla 3: Perfil de otro atleta
+        document.getElementById('btn-ap-back').addEventListener('click', () => switchScreen(state.profileReturnScreen));
+        document.getElementById('btn-ap-copy').addEventListener('click', () => {
+          const ath = getAthlete(state.activeAthleteId);
+          if (!ath) return;
+          const link = `iron.app/@${ath.handle}`;
+          copyTextFallback(link);
+          showToast(`Copiado: ${link}`);
+        });
+
+        document.getElementById('ap-tab-workouts').addEventListener('click', () => {
+          state.athleteProfileTab = 'workouts';
+          renderAthleteProfileScreen();
+        });
+        document.getElementById('ap-tab-stats').addEventListener('click', () => {
+          state.athleteProfileTab = 'stats';
+          renderAthleteProfileScreen();
+        });
+
+        // Barra inferior de 5 destinos
+        document.querySelectorAll('[data-gym-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-gym-tab');
+            if (tab === 'Explorar') {
+              showToast('Ya estás en Explorar');
+            } else {
+              showToast(`Abriendo ${tab}...`);
+            }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.activeScreen !== 'explore') {
+            switchScreen(state.activeScreen === 'athlete-profile' ? state.profileReturnScreen : 'explore');
+          }
+        });
+
+        // Render inicial
+        renderExploreScreen();
+      } catch (err) {
+        console.error('Error al inicializar Explorar de IRON:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
