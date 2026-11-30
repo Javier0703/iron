@@ -17,7 +17,7 @@ Aplicable a todo código bajo `/mobile/` y referencias en `/design/` (actualment
 - **Prohibido modificar, sobrescribir, formatear o eliminar** cualquiera de los archivos HTML/CSS/JS o `logo.svg` originales de diseño (`/INTERFACES` -> `/design`). Son artefactos históricos de solo lectura.
 
 ## 3. Fidelidad Visual Estricta a `/docs/DESIGN_TOKENS.md`
-- **Prohibido usar `Color(0xFF...)` mágicos o estilos `TextStyle` inline arbitrarios** fuera de `lib/core/design_system/`.
+- **Prohibido usar `Color(0xFF...)` mágicos o estilos `TextStyle` inline arbitrarios** fuera de `lib/core/theme/` y `lib/core/design_system/`.
 - Todo componente debe consumir exclusivamente los tokens centralizados en `IronColors`, `IronTypography`, `IronRadii`, `IronSpacing`, `IronShadows` e `IronMotion` derivados de `/docs/DESIGN_TOKENS.md`:
   - Fondo general `#F6F7F4` (`canvas`), tarjetas `#FFFFFF` con borde `#ECEEE9`, Hero Cards `#141B17` con sub-bloques `#222B26` y acento primario `#D2F85E` (`accentLime`).
   - Tipografía local `Inter` empaquetada en assets (cero peticiones de fuentes por red en runtime).

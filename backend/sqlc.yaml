@@ -1,0 +1,107 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "sql/queries/auth.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/auth/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/users.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/users/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/nutrition.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/nutrition/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/training.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/training/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/social.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/social/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/sync.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/sync/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"
+  - engine: "postgresql"
+    queries: "sql/queries/summary.sql"
+    schema: "sql/migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/modules/summary/internal/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: "uuid"
+            go_type:
+              import: "github.com/google/uuid"
+              type: "UUID"

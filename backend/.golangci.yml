@@ -1,0 +1,52 @@
+run:
+  timeout: 3m
+  tests: true
+
+linters:
+  disable-all: true
+  enable:
+    - bodyclose
+    - errcheck
+    - errorlint
+    - gosec
+    - gosimple
+    - govet
+    - ineffassign
+    - misspell
+    - noctx
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+  revive:
+    rules:
+      - name: blank-imports
+      - name: context-as-argument
+      - name: dot-imports
+      - name: error-return
+      - name: error-strings
+      - name: exported
+      - name: increment-decrement
+      - name: indent-error-flow
+      - name: receiver-naming
+      - name: superfluous-else
+      - name: unreachable-code
+      - name: var-declaration
+
+issues:
+  exclude-dirs:
+    - internal/modules/auth/internal/db
+    - internal/modules/users/internal/db
+    - internal/modules/nutrition/internal/db
+    - internal/modules/training/internal/db
+    - internal/modules/social/internal/db
+    - internal/modules/sync/internal/db
+    - internal/modules/summary/internal/db
+  max-issues-per-linter: 0
+  max-same-issues: 0

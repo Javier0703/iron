@@ -17,6 +17,9 @@
 ```text
 /
 ├── .agent/                         # Gobernanza Antigravity (rules, skills, workflows)
+├── .github/workflows/              # Pipelines CI (ci-backend.yml, ci-mobile.yml)
+├── .gitattributes                  # Normalización multiplataforma LF (design/** intacto)
+├── Makefile                        # Orquestación unificada de desarrollo, migraciones y CI
 ├── contracts/
 │   └── openapi.yaml                # Contrato único OpenAPI 3.1 (fuente de verdad API)
 ├── design/                         # Prototipos HTML/CSS/JS originales (solo lectura; migrados desde /INTERFACES)
@@ -25,6 +28,8 @@
 │   ├── DESIGN_TOKENS.md            # Sistema de diseño e inventario de pantallas
 │   ├── SPRINTS.md                  # Hoja de ruta Sprints 0–6 y Definition of Done
 │   └── adr/                        # Architecture Decision Records (ADR-001..004+)
+├── infra/
+│   └── docker-compose.yml          # PostgreSQL 16 + API Go reproducible local
 ├── backend/                        # Go 1.23+ Modular Monolith
 │   ├── cmd/
 │   │   ├── api/main.go             # Servidor HTTP principal
@@ -33,27 +38,30 @@
 │   │   ├── platform/               # Infra transversal: config, logger (slog), db pool (pgx/v5), http middleware, jwt, clock
 │   │   └── modules/
 │   │       ├── auth/               # Registro, login, refresh tokens rotativos, OAuth Apple/Google, password reset
-│   │       ├── users/              # Perfil físico, @handle único, preferencias/unidades, comidas diarias, peso e IMC, entitlements
+│   │       ├── users/              # Perfil físico (SI), comidas diarias 2..6+, peso e IMC, preferencias/unidades, entitlements
 │   │       ├── nutrition/          # Catálogo propio + caché OFF, recetas, diario de ingestas, hidratación, objetivos Mifflin-St Jeor
-│   │       ├── training/           # Catálogo wger + ejercicios propios, planes, entrenos en vivo/libres, series, PRs, feed social
-│   │       ├── sync/               # Orquestador idempotente /api/v1/sync/push y /api/v1/sync/pull
+│   │       ├── training/           # Catálogo wger + ejercicios propios, planes 7d, entrenos personalizados, sesiones/series, PRs, heatmap
+│   │       ├── social/             # @handle público, perfiles de atletas, seguidores, feed (workout_posts), likes, comentarios, clonar rutina
+│   │       ├── sync/               # Orquestador idempotente /api/v1/sync/push y /api/v1/sync/pull (cursores TIMESTAMPTZ(3))
 │   │       └── summary/            # Proyecciones agregadas Día/Semana (Hub, Balance Basal+Deporte+Pasos)
-│   ├── db/
+│   ├── sql/
 │   │   ├── migrations/             # Migraciones SQL secuenciales gestionadas con goose
-│   │   └── sqlc.yaml               # Configuración global de generación tipada sqlc
-│   └── docker-compose.yml          # PostgreSQL 16 + API local reproducible
+│   │   └── queries/                # Consultas anotadas compiladas por sqlc
+│   ├── sqlc.yaml                   # Configuración global de generación tipada sqlc
+│   └── Dockerfile                  # Imagen multi-stage mínima para capa gratuita
 └── mobile/                         # Aplicación Flutter (iOS / Android)
     ├── assets/
     │   ├── fonts/Inter/            # Pesos 400, 500, 600, 700, 800 empaquetados offline
     │   └── svg/                    # Logotipo IRON, anatomía muscular frontal/trasera, avatares preset
     └── lib/
-        ├── core/                   # Design system (IronTheme), Drift DB central, SyncEngine, Dio client, GoRouter, UUIDv7, Clock
+        ├── core/                   # IronTheme (core/theme/iron_theme.dart), Drift DB, SyncEngine, Dio, GoRouter
         └── features/
             ├── auth/               # Login, Registro, Recuperación, Bloqueo biométrico (Face ID / Huella)
             ├── hub/                # Pantalla Principal + Bottom Sheet de Cuenta
             ├── summary/            # Resumen Día/Semana + Puerto abstracto de Salud
             ├── nutrition/          # Diario, Buscador/Escáner, Detalle/Escalado, Crear Alimento, Recetas, Objetivos, Peso/Perfil, Ajustes
-            └── training/           # Tu Plan, Más Planes, Sesión en Vivo/Libre, Biblioteca + Mapa SVG, Explorar Comunidad, Perfil Gym
+            ├── training/           # Tu Plan, Más Planes, Sesión en Vivo/Libre, Biblioteca + Mapa SVG, Estadísticas/Heatmap
+            └── social/             # Explorar Comunidad, Feed, Comentarios, Seguidores y Perfil Público de Atleta
 ```
 
 ---
@@ -77,6 +85,7 @@ flowchart LR
         MOD_USERS["users"]
         MOD_NUTRI["nutrition"]
         MOD_TRAIN["training"]
+        MOD_SOC["social"]
         MOD_SYNC["sync"]
         MOD_SUM["summary"]
     end
@@ -98,10 +107,11 @@ flowchart LR
     SYNC_M <-->|HTTPS Dio: /sync/push & /sync/pull| CHI
     REPO -.->|Búsqueda online opcional L2| CHI
 
-    CHI --> MOD_AUTH & MOD_USERS & MOD_NUTRI & MOD_TRAIN & MOD_SYNC & MOD_SUM
+    CHI --> MOD_AUTH & MOD_USERS & MOD_NUTRI & MOD_TRAIN & MOD_SOC & MOD_SYNC & MOD_SUM
+    MOD_SOC -->|Read/Clone Ports| MOD_USERS & MOD_TRAIN
     MOD_SYNC -->|Interfaces de Servicio| MOD_USERS & MOD_NUTRI & MOD_TRAIN
     MOD_SUM -->|Interfaces de Lectura| MOD_USERS & MOD_NUTRI & MOD_TRAIN
-    MOD_AUTH & MOD_USERS & MOD_NUTRI & MOD_TRAIN & MOD_SYNC --> PG
+    MOD_AUTH & MOD_USERS & MOD_NUTRI & MOD_TRAIN & MOD_SOC & MOD_SYNC --> PG
     MOD_NUTRI -->|Fallback Nivel 2 + Cache-Aside| OFF
     MOD_TRAIN -->|Job de Ingesta / Semilla| WGER
 ```
@@ -140,7 +150,7 @@ Cada módulo funcional se divide estrictamente en tres capas internas:
 - **Lenguaje**: Go `1.23+` (aprovechando iteradores estándar, `log/slog` estructurado y mejoras de enrutado/contexto).
 - **Router HTTP**: `go-chi/chi/v5` con middlewares de Request-ID, `slog` estructurado, recuperación de pánicos, CORS estricto, compresión, timeouts de contexto y Rate Limiting por IP/usuario.
 - **Acceso a Datos**: `jackc/pgx/v5` (`pgxpool`) + **`sqlc`** (cero reflexión ORM, cero queries dinámicas inseguras, tipado estático 1:1 con SQL).
-- **Migraciones**: **`goose`** con migraciones versionadas SQL en `/backend/db/migrations/`.
+- **Migraciones**: **`goose`** con migraciones versionadas SQL en `/backend/sql/migrations/`.
 
 ### 5.2 Aislamiento de Módulos (`/backend/internal/modules/`)
 Cada módulo es autónomo y posee la estructura interna:
@@ -162,19 +172,21 @@ Para añadir en el futuro `internal/modules/ai_coach` (recomendaciones adaptativ
 
 ## 6. Modelo de Datos PostgreSQL 16 y Precisión Temporal
 
-### 6.1 Convenciones Universales de Esquema
+### 6.1 Convenciones Universales de Esquema y Unidades SI
 Todas las tablas sincronizables cumplen el mismo contrato estructural:
 - `id UUID PRIMARY KEY`: **UUIDv7** generado en el cliente móvil al crear el registro (garantiza localidad de índice B-Tree en PostgreSQL y orden cronológico aproximado sin coordinación previa con el servidor).
 - `user_id UUID NOT NULL REFERENCES users(id)`: Aislamiento multi-tenant estricto validado en cada query `sqlc` (`WHERE id = $1 AND user_id = $2`).
 - `created_at TIMESTAMPTZ(3) NOT NULL` y `updated_at TIMESTAMPTZ(3) NOT NULL`: Timestamp UTC truncado a milisegundos (`date_trunc('milliseconds', ...)`), equivalente exacto al `INTEGER` epoch-ms almacenado en SQLite/Drift.
 - `deleted_at TIMESTAMPTZ(3) NULL`: Borrado lógico (*tombstone*) indispensable para propagar eliminaciones a otros dispositivos del usuario durante `/sync/pull`.
-- `server_seq BIGSERIAL` (o `server_updated_at TIMESTAMPTZ(3) DEFAULT date_trunc('milliseconds', clock_timestamp())`): Cursor monotónico de servidor para paginación determinista sin pérdida de eventos cuando un dispositivo sincroniza con retraso.
+- `version INT NOT NULL DEFAULT 1`: Versión monotónica incremental de la entidad para auditoría y control optimista complementario a LWW.
+- **Unidades Base Exclusivas en Sistema Internacional (SI)**: Todas las columnas numéricas de peso corporal y cargas (`kg`), estatura (`cm`), porciones de alimentos/nutrientes (`g` o `mg` en minerales) e hidratación (`ml`), así como energía (`kcal`), se persisten y transportan **exclusivamente en SI** tanto en PostgreSQL como en Drift. Las preferencias Métrico/Imperial de `configuracion.html` (`lb`, `ft/in`, `oz`, `fl oz`, `kJ`) actúan **únicamente como formateadores/conversores en la capa de presentación de Flutter**, eliminando errores de redondeo acumulados.
 
 ### 6.2 Dominios de Tablas Principales
-- **`auth` & `users`**: `users`, `auth_identities` (email/password Argon2id + Apple/Google `sub`), `refresh_tokens` (hash SHA-256, rotación y detección de reuso), `user_profiles` (sexo, fecha nacimiento/edad, altura, peso objetivo, configuración de unidades métrico/imperial/separadores), `user_meal_slots` (comidas diarias configurables), `weight_entries` (peso, fecha/hora, contexto, nota), `user_entitlements` (`free` vs `vip`, límites de creación preparados para RevenueCat).
-- **`nutrition`**: `foods` (`source` ENUM: `system`, `openfoodfacts`, `community`, `user`; `barcode` indexado; `base_amount`, `unit`, macros obligatorios + JSONB/columnas tipadas para los 9 micronutrientes opcionales: azúcares, fibra, grasas sat/mono/poli/trans, sal, sodio, colesterol), `recipes`, `recipe_ingredients`, `nutrition_goals` (kcal, dieta, % macros, bloqueo de macro, ml agua, días de entreno), `diary_entries` (ingestas por fecha y `meal_slot_id`), `water_logs` (movimientos/total diario de hidratación).
-- **`training`**: `exercises` (`source` ENUM: `wger`, `user`; `wger_id` único opcional, equipamiento, músculo primario, músculos secundarios, `tracking_type`, notas, claves locales de anatomía SVG e imágenes cacheadas), `training_plans` (sistema + propios), `training_plan_days`, `workout_templates` (entrenos guardados), `workout_template_exercises`, `workout_sessions` (sesiones en vivo/completadas, inicio/fin, volumen total, kcal estimadas), `workout_sets` (serie, peso kg, reps, duración seg, RPE, `is_warmup`, `is_pr`), `personal_records`, más tablas comunitarias (`athlete_follows`, `workout_posts`, `post_likes`, `post_comments`).
-- **`sync`**: `sync_idempotency_log` (`operation_id UUID PRIMARY KEY`, `user_id`, `processed_at`) para garantizar idempotencia exacta ante reintentos de red.
+- **`auth` & `users`**: `users`, `auth_identities` (email/password Argon2id + Apple/Google `sub`), `refresh_tokens` (hash SHA-256, rotación y detección de reuso), `password_reset_tokens`, `user_profiles` (sexo, fecha nacimiento/edad, altura en `cm`, peso objetivo en `kg`, preferencias de unidades/recordatorios), `user_meal_slots` (comidas diarias configurables `2..6+` con nombres editables), `weight_entries` (peso en `kg`, fecha/hora, etiqueta de contexto, nota), `user_entitlements` (plan `free` vs `vip`, cuotas máximas validadas obligatoriamente en servidor: `6` ejercicios propios y `4` entrenos personalizados en `free`).
+- **`nutrition`**: `foods` (`source`: `system`, `openfoodfacts`, `community`, `user`; `barcode` indexado; `base_amount_g` / `unit`, 3 macros obligatorios + 9 micronutrientes opcionales: azúcares, fibra, grasas sat/mono/poli/trans, sal, sodio, colesterol), `recipes`, `recipe_ingredients`, `nutrition_goals` (kcal, dieta, % macros, bloqueo de macro, parámetros Mifflin-St Jeor, `water_goal_ml`), `diary_entries` (ingestas por fecha y `meal_slot_id`), `water_logs` (registros en `ml` y paso configurable).
+- **`training`**: `exercises` (`source`: `wger`, `user`; `wger_id`, equipamiento, músculo primario, músculos secundarios para mapa SVG frontal/trasero, `tracking_type`, notas), `training_plans` (7 días, sistema + propios), `training_plan_days`, `workout_templates` (entrenos personalizados), `workout_template_exercises`, `workout_sessions` (sesiones activas/libres y completadas, inicio/fin, volumen total en `kg`, kcal), `workout_sets` (serie, `weight_kg`, reps, `duration_sec`, RPE, `is_warmup`, `is_pr`), `personal_records`.
+- **`social` (100% desacoplado de `training`)**: Perfil público por `@handle` único *case-insensitive* (`LOWER(handle)`), `athlete_follows`, `workout_posts` (snapshot/referencia de sesión publicada), `post_likes`, `post_comments` y puerto de clonado de rutina publicada hacia la biblioteca privada del usuario (respetando `user_entitlements`).
+- **`sync`**: `sync_idempotency_log` (`operation_id UUID PRIMARY KEY`, `user_id`, `processed_at`) y cursores compuestos `(TIMESTAMPTZ(3), UUID)` sobre `(updated_at, id)` para paginación determinista en `/api/v1/sync/pull`.
 
 ---
 
@@ -258,4 +270,4 @@ Sin escribir aún SDKs nativos de pago ni permisos de tienda innecesarios en el 
 - **Autenticación**: Contraseñas hasheadas con **Argon2id**; `Access Token` JWT de corta vida (`15 min`, firmado con EdDSA/HS256) + `Refresh Token` opaco rotativo (`30 días`) almacenado en `Keychain` (iOS) / `EncryptedSharedPreferences` (Android) mediante `flutter_secure_storage`.
 - **Cierre de Sesión Seguro**: Al ejecutar logout, Flutter cancela todos los `Timer`, `StreamSubscription` y `SyncWorker`, purga `flutter_secure_storage` y limpia las tablas privadas de Drift (ver `/.agent/rules/03-sync-and-security.md`).
 - **Autorización (Zero-Trust Ownership)**: Ningún endpoint acepta `user_id` desde el body como fuente de autoridad; siempre se extrae del contexto autenticado JWT y se pasa obligatoriamente a las queries `sqlc`.
-- **Observabilidad**: Logs JSON estructurados (`slog`) con `request_id` propagado, endpoint `/healthz` y `/readyz` verificando conectividad real al pool `pgx/v5`.
+- **Observabilidad**: Logs JSON estructurados (`slog`) con `request_id` propagado y endpoint `GET /api/v1/health` verificando conectividad real mediante ping al pool `pgx/v5`.

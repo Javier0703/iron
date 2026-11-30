@@ -1,0 +1,3788 @@
+openapi: 3.1.0
+info:
+  title: IRON Production API
+  version: 1.0.0
+  summary: Contract-First REST & Offline-Sync API for IRON (Nutrition, Strength Training & Social).
+  description: |
+    Single source of truth between the Go 1.23+ Modular Monolith and the Offline-First Flutter client.
+    All physical measurements are persisted and transported strictly in SI units (`kg`, `cm`, `g`, `ml`, `kcal`).
+    Synchronizable entities use client-generated `UUIDv7` identifiers, `version` counters, and millisecond-precision UTC timestamps (`TIMESTAMPTZ(3)` / `int64` epoch_ms).
+  license:
+    name: Proprietary
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+  - url: https://api.iron.app/api/v1
+    description: Production API
+
+tags:
+  - name: health
+    description: Platform readiness and PostgreSQL connectivity checks
+  - name: auth
+    description: Registration, login, rotating refresh tokens, OAuth2 (Apple/Google), and password recovery
+  - name: users
+    description: Physical profile (SI), @handle availability, configurable meals, Mifflin-St Jeor goals, weight logs, preferences, and entitlements
+  - name: sync
+    description: Idempotent Offline-First synchronization (/sync/push and /sync/pull with TIMESTAMPTZ(3) cursors)
+  - name: nutrition
+    description: 3-tier food catalog (DB + OpenFoodFacts v2 + Manual), 9 optional micronutrients, recipes, diary, and water logs
+  - name: training
+    description: wger + custom exercises, dual SVG muscle maps, 7-day plans, custom workouts, live/free sessions, sets, PRs, and heatmap
+  - name: social
+    description: Decoupled athlete community (@handle profiles, followers, workout feed, likes, comments, routine cloning)
+  - name: summary
+    description: Daily and weekly energy balance projections (Intake vs Basal + Sport + Steps)
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness and PostgreSQL ping check
+      responses:
+        '200':
+          description: Service and database are healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service degraded or PostgreSQL unreachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: registerUser
+      summary: Register a new email/password account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created and initial token pair issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: loginUser
+      summary: Authenticate with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshAuthToken
+      summary: Rotate refresh token and obtain a new JWT access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Rotated token pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logoutUser
+      summary: Revoke active refresh token family
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/oauth:
+    post:
+      tags: [auth]
+      operationId: oauthSignIn
+      summary: Sign in or register via Apple or Google OAuth ID token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthRequest'
+      responses:
+        '200':
+          description: Authenticated OAuth session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      summary: Trigger password recovery link for an email address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '202':
+          description: Recovery email accepted (always 202 to prevent user enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: confirmPasswordReset
+      summary: Complete password recovery using a single-use token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          description: Password updated and existing refresh tokens revoked
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getMyProfile
+      summary: Retrieve authenticated user profile, SI anthropometrics, and entitlements
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile and server-side plan entitlements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [users]
+      operationId: updateMyProfile
+      summary: Update profile details, @handle, or SI body metrics
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserProfileRequest'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/handles/availability:
+    get:
+      tags: [users]
+      operationId: checkHandleAvailability
+      summary: Check case-insensitive availability of a public @handle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: handle
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 24
+            pattern: '^[a-zA-Z0-9_]+$'
+      responses:
+        '200':
+          description: Availability result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandleAvailabilityResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me/meal-slots:
+    get:
+      tags: [users]
+      operationId: listMyMealSlots
+      summary: List user's configured daily meal slots (2..8 slots)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Ordered list of active meal slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserMealSlot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [users]
+      operationId: replaceMyMealSlots
+      summary: Upsert and reorder daily configurable meal slots (2..8 editable names)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 2
+                  maxItems: 8
+                  items:
+                    $ref: '#/components/schemas/UpsertMealSlotInput'
+      responses:
+        '200':
+          description: Updated meal slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserMealSlot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/me/goals:
+    get:
+      tags: [users]
+      operationId: getMyNutritionGoals
+      summary: Get active caloric, macro, water, and Mifflin-St Jeor targets
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active nutrition and hydration goals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NutritionGoals'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [users]
+      operationId: updateMyNutritionGoals
+      summary: Save caloric target, macro distribution (sum=100%), Mifflin-St Jeor inputs, and water goal (ml)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertNutritionGoalsRequest'
+      responses:
+        '200':
+          description: Saved nutrition goals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NutritionGoals'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/me/weights:
+    get:
+      tags: [users]
+      operationId: listWeightEntries
+      summary: List historical weight entries in kg ordered by date
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FromDateParam'
+        - $ref: '#/components/parameters/ToDateParam'
+      responses:
+        '200':
+          description: Weight history and summary stats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightHistoryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [users]
+      operationId: createWeightEntry
+      summary: Log a body weight measurement in kg with optional context tag
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWeightEntryRequest'
+      responses:
+        '201':
+          description: Created weight entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/me/weights/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/EntryIdParam'
+    patch:
+      tags: [users]
+      operationId: updateWeightEntry
+      summary: Update an existing weight measurement
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWeightEntryRequest'
+      responses:
+        '200':
+          description: Updated weight entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [users]
+      operationId: deleteWeightEntry
+      summary: Soft-delete a weight entry
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/me/preferences:
+    get:
+      tags: [users]
+      operationId: getMyPreferences
+      summary: Get UI presentation unit preferences and reminder settings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User display and notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [users]
+      operationId: updateMyPreferences
+      summary: Update presentation units (Metric/Imperial formatting) and reminders
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertUserPreferencesRequest'
+      responses:
+        '200':
+          description: Updated user preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /sync/push:
+    post:
+      tags: [sync]
+      operationId: syncPush
+      summary: Apply an idempotent topologically ordered batch of offline client mutations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncPushRequest'
+      responses:
+        '200':
+          description: Per-operation acknowledgement and conflict snapshots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPushResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /sync/pull:
+    get:
+      tags: [sync]
+      operationId: syncPull
+      summary: Pull incremental entity deltas and soft-delete tombstones using a TIMESTAMPTZ(3) cursor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cursor_ts
+          in: query
+          required: false
+          description: Exact 3-digit millisecond ISO-8601 UTC cursor (`TIMESTAMPTZ(3)`, e.g. `2026-11-30T21:00:00.123Z`)
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_id
+          in: query
+          required: false
+          description: Tie-breaker UUIDv7 paired with `cursor_ts`
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: Ordered delta batch and next TIMESTAMPTZ(3) cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPullResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /nutrition/foods/search:
+    get:
+      tags: [nutrition]
+      operationId: searchFoods
+      summary: Hybrid 3-tier food search (1. Own/Community DB -> 2. OpenFoodFacts v2 auto-cached)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, my_foods, library]
+            default: all
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Matching foods normalized in SI units
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FoodItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /nutrition/foods/barcode/{barcode}:
+    get:
+      tags: [nutrition]
+      operationId: getFoodByBarcode
+      summary: Lookup food by EAN/UPC barcode (1. PostgreSQL -> 2. OpenFoodFacts API v2 with automatic DB caching)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: barcode
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{8,14}$'
+      responses:
+        '200':
+          description: Food resolved from local DB or cached from OpenFoodFacts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Barcode not found in DB or OpenFoodFacts (client opens Tier-3 manual food creator)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /nutrition/foods:
+    post:
+      tags: [nutrition]
+      operationId: createCustomFood
+      summary: Create a custom user food (3 required macros + 9 optional micronutrients)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertFoodRequest'
+      responses:
+        '201':
+          description: Custom food saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /nutrition/foods/{foodId}:
+    parameters:
+      - $ref: '#/components/parameters/FoodIdParam'
+    get:
+      tags: [nutrition]
+      operationId: getFoodById
+      summary: Get food details and nutritional breakdown
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Food item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [nutrition]
+      operationId: updateCustomFood
+      summary: Update a user-owned food item
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertFoodRequest'
+      responses:
+        '200':
+          description: Updated food item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [nutrition]
+      operationId: deleteCustomFood
+      summary: Soft-delete a user-owned food item
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /nutrition/recipes:
+    get:
+      tags: [nutrition]
+      operationId: listRecipes
+      summary: List user's custom multi-ingredient recipes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User recipes with aggregated per-serving macros
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recipe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [nutrition]
+      operationId: createRecipe
+      summary: Create a composite recipe from foods with quantities in grams
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertRecipeRequest'
+      responses:
+        '201':
+          description: Created recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /nutrition/recipes/{recipeId}:
+    parameters:
+      - name: recipeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [nutrition]
+      operationId: updateRecipe
+      summary: Replace recipe metadata and ingredients
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertRecipeRequest'
+      responses:
+        '200':
+          description: Updated recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [nutrition]
+      operationId: deleteRecipe
+      summary: Soft-delete a recipe
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /nutrition/diary:
+    get:
+      tags: [nutrition]
+      operationId: getDailyDiary
+      summary: Get nutrition diary entries, meal totals, and water logs for a calendar date
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DiaryDateParam'
+      responses:
+        '200':
+          description: Daily diary snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyDiaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /nutrition/diary/entries:
+    post:
+      tags: [nutrition]
+      operationId: createDiaryEntry
+      summary: Log a food or recipe quantity into a meal slot
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertDiaryEntryRequest'
+      responses:
+        '201':
+          description: Logged diary entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiaryEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /nutrition/diary/entries/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/EntryIdParam'
+    patch:
+      tags: [nutrition]
+      operationId: updateDiaryEntry
+      summary: Update logged food quantity or target meal slot
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertDiaryEntryRequest'
+      responses:
+        '200':
+          description: Updated diary entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiaryEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [nutrition]
+      operationId: deleteDiaryEntry
+      summary: Soft-delete a diary entry
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /nutrition/water/logs:
+    post:
+      tags: [nutrition]
+      operationId: createWaterLog
+      summary: Record a hydration intake delta in ml with the step size used
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWaterLogRequest'
+      responses:
+        '201':
+          description: Water intake entry recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaterLog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /nutrition/water/logs/{logId}:
+    parameters:
+      - name: logId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [nutrition]
+      operationId: deleteWaterLog
+      summary: Soft-delete a hydration log entry
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/exercises:
+    get:
+      tags: [training]
+      operationId: listExercises
+      summary: Search wger system exercises and user custom exercises
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: primary_muscle
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/MuscleGroup'
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, wger, user]
+            default: all
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Exercise catalog entries with front/back muscle map targets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Exercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [training]
+      operationId: createCustomExercise
+      summary: Create a custom exercise (enforces server-side limit of 6 on free tier)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertExerciseRequest'
+      responses:
+        '201':
+          description: Created custom exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /training/exercises/{exerciseId}:
+    parameters:
+      - name: exerciseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [training]
+      operationId: getExerciseById
+      summary: Get exercise detail including front and back SVG muscle map highlights
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Exercise detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [training]
+      operationId: updateCustomExercise
+      summary: Update a user-created exercise
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertExerciseRequest'
+      responses:
+        '200':
+          description: Updated exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [training]
+      operationId: deleteCustomExercise
+      summary: Soft-delete a user-created exercise
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/plans:
+    get:
+      tags: [training]
+      operationId: listTrainingPlans
+      summary: List official IRON 7-day plans and user-created plans
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active plan, user plans, and IRON catalog plans
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlansOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [training]
+      operationId: createTrainingPlan
+      summary: Create a custom 7-day training plan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertTrainingPlanRequest'
+      responses:
+        '201':
+          description: Created training plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /training/plans/{planId}:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [training]
+      operationId: getTrainingPlan
+      summary: Get 7-day schedule detail of a plan
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Plan detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [training]
+      operationId: updateTrainingPlan
+      summary: Update a user-owned 7-day training plan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertTrainingPlanRequest'
+      responses:
+        '200':
+          description: Updated plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /training/plans/{planId}/activate:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [training]
+      operationId: activateTrainingPlan
+      summary: Set the specified plan as the user's active weekly plan
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Activated plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/plans/{planId}/duplicate:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [training]
+      operationId: duplicateTrainingPlan
+      summary: Clone an official or existing plan into the user's personal plans
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Duplicated user plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/workouts:
+    get:
+      tags: [training]
+      operationId: listWorkoutTemplates
+      summary: List saved custom workout templates
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User custom workout templates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkoutTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [training]
+      operationId: createWorkoutTemplate
+      summary: Create a custom workout template (enforces server-side limit of 4 on free tier)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutTemplateRequest'
+      responses:
+        '201':
+          description: Created custom workout template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /training/workouts/{workoutId}:
+    parameters:
+      - name: workoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [training]
+      operationId: updateWorkoutTemplate
+      summary: Update a saved workout template and its ordered exercises
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutTemplateRequest'
+      responses:
+        '200':
+          description: Updated workout template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [training]
+      operationId: deleteWorkoutTemplate
+      summary: Soft-delete a saved workout template
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/sessions:
+    get:
+      tags: [training]
+      operationId: listWorkoutSessions
+      summary: List active or completed workout sessions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [in_progress, completed, discarded]
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Workout sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkoutSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [training]
+      operationId: startWorkoutSession
+      summary: Start an active workout session (from plan day, template, or free workout `gym/libre`)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutSessionRequest'
+      responses:
+        '201':
+          description: Started or logged workout session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/sessions/{sessionId}:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [training]
+      operationId: getWorkoutSession
+      summary: Get full workout session detail with all logged sets and PR flags
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Workout session with sets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [training]
+      operationId: updateWorkoutSession
+      summary: Update or finish an active workout session (computes total volume kg and PRs)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutSessionRequest'
+      responses:
+        '200':
+          description: Updated workout session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/sessions/{sessionId}/sets:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [training]
+      operationId: addWorkoutSet
+      summary: Append or upsert a set in an active/free workout session (`weight_kg`, `reps`, `duration_sec`)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutSetRequest'
+      responses:
+        '201':
+          description: Logged workout set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutSet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/sessions/{sessionId}/sets/{setId}:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [training]
+      operationId: updateWorkoutSet
+      summary: Update weight_kg, reps, duration_sec, rest_sec, or completion state of a set
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWorkoutSetRequest'
+      responses:
+        '200':
+          description: Updated workout set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutSet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [training]
+      operationId: deleteWorkoutSet
+      summary: Soft-delete a set from a workout session
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /training/stats/heatmap:
+    get:
+      tags: [training]
+      operationId: getTrainingHeatmapStats
+      summary: Get GitHub-style annual activity heatmap (levels 0..4), monthly session bars, and PR KPIs
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FromDateParam'
+        - $ref: '#/components/parameters/ToDateParam'
+      responses:
+        '200':
+          description: Annual consistency heatmap and monthly volume breakdown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingStatsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/feed:
+    get:
+      tags: [social]
+      operationId: getSocialFeed
+      summary: List community workout posts (`following` or `discover` feed)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [following, discover]
+            default: following
+        - name: cursor_ts
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated workout posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialFeedResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/posts:
+    post:
+      tags: [social]
+      operationId: createWorkoutPost
+      summary: Publish a completed workout session to the social feed
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkoutPostRequest'
+      responses:
+        '201':
+          description: Published workout post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutPostDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /social/posts/{postId}:
+    parameters:
+      - $ref: '#/components/parameters/PostIdParam'
+    get:
+      tags: [social]
+      operationId: getWorkoutPost
+      summary: Get full workout post detail, exercise breakdown, and comments
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Workout post detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutPostDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [social]
+      operationId: deleteWorkoutPost
+      summary: Soft-delete own workout post
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/posts/{postId}/likes:
+    parameters:
+      - $ref: '#/components/parameters/PostIdParam'
+    post:
+      tags: [social]
+      operationId: likeWorkoutPost
+      summary: Like a workout post (idempotent)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Post liked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [social]
+      operationId: unlikeWorkoutPost
+      summary: Remove like from a workout post
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Like removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/posts/{postId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/PostIdParam'
+    get:
+      tags: [social]
+      operationId: listPostComments
+      summary: List comments on a workout post
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Post comments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PostComment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [social]
+      operationId: createPostComment
+      summary: Add a comment to a workout post
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '201':
+          description: Created comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostComment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/posts/{postId}/comments/{commentId}:
+    parameters:
+      - $ref: '#/components/parameters/PostIdParam'
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [social]
+      operationId: deletePostComment
+      summary: Soft-delete own comment
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Soft-deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/posts/{postId}/clone-routine:
+    parameters:
+      - $ref: '#/components/parameters/PostIdParam'
+    post:
+      tags: [social]
+      operationId: clonePostRoutine
+      summary: Clone a published post's routine into the user's workout templates (validates free/vip quota)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Cloned workout template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /social/athletes:
+    get:
+      tags: [social]
+      operationId: searchAthletes
+      summary: Search athletes by @handle/name or fetch suggested athletes filtered by specialty
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: specialty
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, hypertrophy, strength, hybrid]
+            default: all
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Matching or suggested athlete profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AthleteSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/athletes/{handle}:
+    parameters:
+      - $ref: '#/components/parameters/HandlePathParam'
+    get:
+      tags: [social]
+      operationId: getAthleteProfile
+      summary: Get public athlete profile, recent workout posts, and activity heatmap
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Public athlete profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthletePublicProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /social/athletes/{handle}/follow:
+    parameters:
+      - $ref: '#/components/parameters/HandlePathParam'
+    post:
+      tags: [social]
+      operationId: followAthlete
+      summary: Follow an athlete by @handle
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Followed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [social]
+      operationId: unfollowAthlete
+      summary: Unfollow an athlete by @handle
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Unfollowed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/athletes/{handle}/followers:
+    parameters:
+      - $ref: '#/components/parameters/HandlePathParam'
+    get:
+      tags: [social]
+      operationId: listAthleteFollowers
+      summary: List followers of an athlete
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Followers list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AthleteSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /social/athletes/{handle}/following:
+    parameters:
+      - $ref: '#/components/parameters/HandlePathParam'
+    get:
+      tags: [social]
+      operationId: listAthleteFollowing
+      summary: List accounts followed by an athlete
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Following list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AthleteSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /summary/daily:
+    get:
+      tags: [summary]
+      operationId: getDailySummary
+      summary: Aggregated daily energy balance (Intake vs Basal + Sport + Steps), macros, water, and activities
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DiaryDateParam'
+      responses:
+        '200':
+          description: Daily summary projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailySummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /summary/weekly:
+    get:
+      tags: [summary]
+      operationId: getWeeklySummary
+      summary: 7-day average energy balance, macro averages, completed workouts, and weekly steps
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: week_start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Weekly summary projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklySummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    EntryIdParam:
+      name: entryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FoodIdParam:
+      name: foodId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PostIdParam:
+      name: postId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    HandlePathParam:
+      name: handle
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 24
+        pattern: '^[a-zA-Z0-9_]+$'
+    DiaryDateParam:
+      name: date
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    FromDateParam:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    ToDateParam:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 30
+
+  responses:
+    BadRequest:
+      description: Malformed JSON or invalid parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing, expired, or revoked authentication credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Ownership violation or free-tier entitlement limit reached (`ENTITLEMENT_LIMIT_REACHED`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Unique constraint conflict (e.g. email or @handle already taken)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnprocessableEntity:
+      description: Domain validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          examples: [VALIDATION_ERROR, ENTITLEMENT_LIMIT_REACHED, UNAUTHORIZED]
+        message:
+          type: string
+        request_id:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    AcceptedMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    HealthStatus:
+      type: object
+      required: [status, db_status, service, version, timestamp_ms]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        db_status:
+          type: string
+          enum: [up, down]
+        service:
+          type: string
+          examples: [iron-api]
+        version:
+          type: string
+        timestamp_ms:
+          type: integer
+          format: int64
+
+    SyncAuditMetadata:
+      type: object
+      required: [id, version, created_at_ms, updated_at_ms]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Client-generated UUIDv7 primary key
+        version:
+          type: integer
+          minimum: 1
+        created_at_ms:
+          type: integer
+          format: int64
+        updated_at_ms:
+          type: integer
+          format: int64
+        deleted_at_ms:
+          type: [integer, 'null']
+          format: int64
+
+    RegisterRequest:
+      type: object
+      required: [display_name, email, password, accept_legal]
+      properties:
+        display_name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        accept_legal:
+          type: boolean
+          const: true
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+        remember_me:
+          type: boolean
+          default: true
+
+    RefreshTokenRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          minLength: 32
+
+    LogoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+
+    OAuthRequest:
+      type: object
+      required: [provider, id_token]
+      properties:
+        provider:
+          type: string
+          enum: [apple, google]
+        id_token:
+          type: string
+          minLength: 20
+        display_name:
+          type: [string, 'null']
+          maxLength: 60
+
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, new_password]
+      properties:
+        token:
+          type: string
+          minLength: 24
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    AuthSessionResponse:
+      type: object
+      required: [access_token, refresh_token, expires_at_ms, user]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_at_ms:
+          type: integer
+          format: int64
+        user:
+          $ref: '#/components/schemas/UserProfile'
+
+    UserEntitlements:
+      type: object
+      required: [plan_tier, max_custom_exercises, max_custom_workouts]
+      properties:
+        plan_tier:
+          type: string
+          enum: [free, vip]
+        max_custom_exercises:
+          type: [integer, 'null']
+          description: 6 for `free`, null (unlimited) for `vip`
+        max_custom_workouts:
+          type: [integer, 'null']
+          description: 4 for `free`, null (unlimited) for `vip`
+        valid_until_ms:
+          type: [integer, 'null']
+          format: int64
+
+    UserProfile:
+      type: object
+      required: [id, email, display_name, handle, entitlements, version, created_at_ms, updated_at_ms]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        handle:
+          type: string
+        bio:
+          type: string
+          maxLength: 180
+        specialty:
+          type: string
+          enum: [hypertrophy, strength, hybrid, general]
+        avatar_preset:
+          type: [string, 'null']
+        avatar_url:
+          type: [string, 'null']
+          format: uri
+        birth_date:
+          type: [string, 'null']
+          format: date
+        age_years:
+          type: [integer, 'null']
+          minimum: 13
+          maximum: 120
+        biological_sex:
+          type: [string, 'null']
+          enum: [male, female, null]
+        height_cm:
+          type: [number, 'null']
+          minimum: 80
+          maximum: 260
+        start_weight_kg:
+          type: [number, 'null']
+          minimum: 20
+          maximum: 400
+        goal_weight_kg:
+          type: [number, 'null']
+          minimum: 20
+          maximum: 400
+        current_weight_kg:
+          type: [number, 'null']
+        bmi:
+          type: [number, 'null']
+        entitlements:
+          $ref: '#/components/schemas/UserEntitlements'
+        version:
+          type: integer
+          minimum: 1
+        created_at_ms:
+          type: integer
+          format: int64
+        updated_at_ms:
+          type: integer
+          format: int64
+
+    UpdateUserProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        handle:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: '^[a-zA-Z0-9_]+$'
+        bio:
+          type: string
+          maxLength: 180
+        specialty:
+          type: string
+          enum: [hypertrophy, strength, hybrid, general]
+        avatar_preset:
+          type: [string, 'null']
+        birth_date:
+          type: [string, 'null']
+          format: date
+        biological_sex:
+          type: [string, 'null']
+          enum: [male, female, null]
+        height_cm:
+          type: [number, 'null']
+          minimum: 80
+          maximum: 260
+        goal_weight_kg:
+          type: [number, 'null']
+          minimum: 20
+          maximum: 400
+
+    HandleAvailabilityResponse:
+      type: object
+      required: [handle, normalized_handle, available]
+      properties:
+        handle:
+          type: string
+        normalized_handle:
+          type: string
+        available:
+          type: boolean
+        reason:
+          type: [string, 'null']
+
+    UserMealSlot:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [slot_index, name]
+          properties:
+            slot_index:
+              type: integer
+              minimum: 0
+              maximum: 7
+            name:
+              type: string
+              minLength: 1
+              maxLength: 40
+
+    UpsertMealSlotInput:
+      type: object
+      required: [id, slot_index, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_index:
+          type: integer
+          minimum: 0
+          maximum: 7
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+
+    NutritionGoals:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required:
+            - target_kcal
+            - maintenance_kcal
+            - diet_type
+            - protein_pct
+            - carbs_pct
+            - fats_pct
+            - exercise_days_per_week
+            - goal_delta_pct
+            - water_goal_ml
+          properties:
+            target_kcal:
+              type: integer
+              minimum: 800
+              maximum: 10000
+            maintenance_kcal:
+              type: integer
+              minimum: 800
+              maximum: 10000
+            diet_type:
+              type: string
+              enum: [balanced, high_protein, ketogenic, low_carb, custom]
+            protein_pct:
+              type: integer
+              minimum: 0
+              maximum: 100
+            carbs_pct:
+              type: integer
+              minimum: 0
+              maximum: 100
+            fats_pct:
+              type: integer
+              minimum: 0
+              maximum: 100
+            locked_macro:
+              type: [string, 'null']
+              enum: [protein, carbs, fats, null]
+            exercise_days_per_week:
+              type: integer
+              minimum: 1
+              maximum: 7
+            goal_delta_pct:
+              type: number
+              minimum: -25
+              maximum: 25
+            water_goal_ml:
+              type: integer
+              minimum: 500
+              maximum: 10000
+
+    UpsertNutritionGoalsRequest:
+      type: object
+      required:
+        - id
+        - target_kcal
+        - maintenance_kcal
+        - diet_type
+        - protein_pct
+        - carbs_pct
+        - fats_pct
+        - exercise_days_per_week
+        - goal_delta_pct
+        - water_goal_ml
+      properties:
+        id:
+          type: string
+          format: uuid
+        target_kcal:
+          type: integer
+          minimum: 800
+          maximum: 10000
+        maintenance_kcal:
+          type: integer
+          minimum: 800
+          maximum: 10000
+        diet_type:
+          type: string
+          enum: [balanced, high_protein, ketogenic, low_carb, custom]
+        protein_pct:
+          type: integer
+          minimum: 0
+          maximum: 100
+        carbs_pct:
+          type: integer
+          minimum: 0
+          maximum: 100
+        fats_pct:
+          type: integer
+          minimum: 0
+          maximum: 100
+        locked_macro:
+          type: [string, 'null']
+          enum: [protein, carbs, fats, null]
+        exercise_days_per_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+        goal_delta_pct:
+          type: number
+          minimum: -25
+          maximum: 25
+        water_goal_ml:
+          type: integer
+          minimum: 500
+          maximum: 10000
+
+    WeightContextTag:
+      type: string
+      enum: [fasted, post_workout, morning, evening, other]
+
+    WeightEntry:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [weight_kg, logged_date, recorded_at_ms, context_tag]
+          properties:
+            weight_kg:
+              type: number
+              minimum: 20
+              maximum: 400
+            logged_date:
+              type: string
+              format: date
+            recorded_at_ms:
+              type: integer
+              format: int64
+            context_tag:
+              $ref: '#/components/schemas/WeightContextTag'
+            note:
+              type: [string, 'null']
+              maxLength: 200
+            external_source:
+              type: [string, 'null']
+              enum: [manual, apple_health, health_connect, null]
+
+    UpsertWeightEntryRequest:
+      type: object
+      required: [id, weight_kg, logged_date, recorded_at_ms, context_tag]
+      properties:
+        id:
+          type: string
+          format: uuid
+        weight_kg:
+          type: number
+          minimum: 20
+          maximum: 400
+        logged_date:
+          type: string
+          format: date
+        recorded_at_ms:
+          type: integer
+          format: int64
+        context_tag:
+          $ref: '#/components/schemas/WeightContextTag'
+        note:
+          type: [string, 'null']
+          maxLength: 200
+
+    WeightHistoryResponse:
+      type: object
+      required: [items, min_kg, avg_kg, max_kg]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeightEntry'
+        min_kg:
+          type: [number, 'null']
+        avg_kg:
+          type: [number, 'null']
+        max_kg:
+          type: [number, 'null']
+
+    UserPreferences:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required:
+            - weight_unit
+            - height_unit
+            - food_unit
+            - energy_unit
+            - water_unit
+            - time_format
+            - week_start
+            - decimal_separator
+            - default_water_step_ml
+            - meal_reminder_enabled
+            - meal_reminder_time
+            - water_reminder_enabled
+            - health_sync_enabled
+          properties:
+            weight_unit:
+              type: string
+              enum: [kg, lb]
+            height_unit:
+              type: string
+              enum: [cm, ft_in]
+            food_unit:
+              type: string
+              enum: [g, oz]
+            energy_unit:
+              type: string
+              enum: [kcal, kj]
+            water_unit:
+              type: string
+              enum: [ml, fl_oz]
+            time_format:
+              type: string
+              enum: [24h, 12h]
+            week_start:
+              type: string
+              enum: [monday, sunday]
+            decimal_separator:
+              type: string
+              enum: [comma, dot]
+            default_water_step_ml:
+              type: integer
+              minimum: 10
+              maximum: 2000
+            meal_reminder_enabled:
+              type: boolean
+            meal_reminder_time:
+              type: string
+              pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+            water_reminder_enabled:
+              type: boolean
+            health_sync_enabled:
+              type: boolean
+
+    UpsertUserPreferencesRequest:
+      type: object
+      required:
+        - id
+        - weight_unit
+        - height_unit
+        - food_unit
+        - energy_unit
+        - water_unit
+        - time_format
+        - week_start
+        - decimal_separator
+        - default_water_step_ml
+        - meal_reminder_enabled
+        - meal_reminder_time
+        - water_reminder_enabled
+        - health_sync_enabled
+      properties:
+        id:
+          type: string
+          format: uuid
+        weight_unit:
+          type: string
+          enum: [kg, lb]
+        height_unit:
+          type: string
+          enum: [cm, ft_in]
+        food_unit:
+          type: string
+          enum: [g, oz]
+        energy_unit:
+          type: string
+          enum: [kcal, kj]
+        water_unit:
+          type: string
+          enum: [ml, fl_oz]
+        time_format:
+          type: string
+          enum: [24h, 12h]
+        week_start:
+          type: string
+          enum: [monday, sunday]
+        decimal_separator:
+          type: string
+          enum: [comma, dot]
+        default_water_step_ml:
+          type: integer
+          minimum: 10
+          maximum: 2000
+        meal_reminder_enabled:
+          type: boolean
+        meal_reminder_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        water_reminder_enabled:
+          type: boolean
+        health_sync_enabled:
+          type: boolean
+
+    SyncEntityType:
+      type: string
+      description: |
+        Synchronizable offline-first aggregates. Composite child rows (`recipe_ingredients`,
+        `training_plan_days`, `workout_template_exercises`) sync atomically inside their parent aggregate payload.
+      enum:
+        - user_profile
+        - user_preferences
+        - user_meal_slot
+        - nutrition_goal
+        - weight_entry
+        - food_item
+        - recipe
+        - diary_entry
+        - water_log
+        - exercise
+        - training_plan
+        - workout_template
+        - workout_session
+        - workout_set
+        - personal_record
+        - daily_activity_metric
+
+    SyncPushOperation:
+      type: object
+      required: [operation_id, entity_type, entity_id, op_type, client_updated_at_ms]
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        entity_type:
+          $ref: '#/components/schemas/SyncEntityType'
+        entity_id:
+          type: string
+          format: uuid
+        op_type:
+          type: string
+          enum: [UPSERT, DELETE]
+        base_version:
+          type: integer
+          minimum: 0
+        client_updated_at_ms:
+          type: integer
+          format: int64
+        payload:
+          type: [object, 'null']
+          additionalProperties: true
+
+    SyncPushRequest:
+      type: object
+      required: [operations]
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SyncPushOperation'
+
+    SyncPushResultItem:
+      type: object
+      required: [operation_id, entity_id, status, server_version, server_updated_at_ms]
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        entity_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [applied, duplicate_ignored, stale_conflict, rejected]
+        server_version:
+          type: integer
+        server_updated_at_ms:
+          type: integer
+          format: int64
+        error_code:
+          type: [string, 'null']
+        server_snapshot:
+          type: [object, 'null']
+          additionalProperties: true
+
+    SyncPushResponse:
+      type: object
+      required: [results, server_time_ms]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncPushResultItem'
+        server_time_ms:
+          type: integer
+          format: int64
+
+    SyncChangeRecord:
+      type: object
+      required: [entity_type, entity_id, version, updated_at, updated_at_ms, is_deleted]
+      properties:
+        entity_type:
+          $ref: '#/components/schemas/SyncEntityType'
+        entity_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+          description: Exact 3-digit millisecond UTC `TIMESTAMPTZ(3)`
+        updated_at_ms:
+          type: integer
+          format: int64
+        deleted_at_ms:
+          type: [integer, 'null']
+          format: int64
+        is_deleted:
+          type: boolean
+        data:
+          type: [object, 'null']
+          additionalProperties: true
+
+    SyncPullResponse:
+      type: object
+      required: [changes, next_cursor_ts, next_cursor_id, has_more, server_time_ms]
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncChangeRecord'
+        next_cursor_ts:
+          type: [string, 'null']
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        next_cursor_id:
+          type: [string, 'null']
+          format: uuid
+        has_more:
+          type: boolean
+        server_time_ms:
+          type: integer
+          format: int64
+
+    Micronutrients:
+      type: object
+      description: 9 optional micronutrients defined per base_amount_g (SI units)
+      properties:
+        sugars_g:
+          type: [number, 'null']
+          minimum: 0
+        fiber_g:
+          type: [number, 'null']
+          minimum: 0
+        saturated_fat_g:
+          type: [number, 'null']
+          minimum: 0
+        monounsaturated_fat_g:
+          type: [number, 'null']
+          minimum: 0
+        polyunsaturated_fat_g:
+          type: [number, 'null']
+          minimum: 0
+        trans_fat_g:
+          type: [number, 'null']
+          minimum: 0
+        salt_g:
+          type: [number, 'null']
+          minimum: 0
+        sodium_mg:
+          type: [number, 'null']
+          minimum: 0
+        cholesterol_mg:
+          type: [number, 'null']
+          minimum: 0
+
+    FoodItem:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required:
+            - name
+            - source
+            - base_amount_g
+            - serving_label
+            - kcal
+            - protein_g
+            - carbs_g
+            - fats_g
+          properties:
+            owner_user_id:
+              type: [string, 'null']
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+              maxLength: 140
+            brand:
+              type: [string, 'null']
+              maxLength: 100
+            barcode:
+              type: [string, 'null']
+              pattern: '^[0-9]{8,14}$'
+            source:
+              type: string
+              enum: [system, openfoodfacts, community, user]
+            base_amount_g:
+              type: number
+              exclusiveMinimum: 0
+            default_serving_g:
+              type: number
+              exclusiveMinimum: 0
+            serving_label:
+              type: string
+              enum: [g, ml, unit, serving, tbsp, tsp]
+            kcal:
+              type: number
+              minimum: 0
+            protein_g:
+              type: number
+              minimum: 0
+            carbs_g:
+              type: number
+              minimum: 0
+            fats_g:
+              type: number
+              minimum: 0
+            micronutrients:
+              $ref: '#/components/schemas/Micronutrients'
+
+    UpsertFoodRequest:
+      type: object
+      required: [id, name, base_amount_g, serving_label, kcal, protein_g, carbs_g, fats_g]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+        barcode:
+          type: [string, 'null']
+          pattern: '^[0-9]{8,14}$'
+        base_amount_g:
+          type: number
+          exclusiveMinimum: 0
+        default_serving_g:
+          type: number
+          exclusiveMinimum: 0
+        serving_label:
+          type: string
+          enum: [g, ml, unit, serving, tbsp, tsp]
+        kcal:
+          type: number
+          minimum: 0
+        protein_g:
+          type: number
+          minimum: 0
+        carbs_g:
+          type: number
+          minimum: 0
+        fats_g:
+          type: number
+          minimum: 0
+        micronutrients:
+          $ref: '#/components/schemas/Micronutrients'
+
+    RecipeIngredient:
+      type: object
+      required: [id, food_id, food_name, amount_g, position]
+      properties:
+        id:
+          type: string
+          format: uuid
+        food_id:
+          type: string
+          format: uuid
+        food_name:
+          type: string
+        amount_g:
+          type: number
+          exclusiveMinimum: 0
+        position:
+          type: integer
+          minimum: 0
+
+    Recipe:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [name, servings_yield, kcal_per_serving, protein_g, carbs_g, fats_g, ingredients]
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 140
+            servings_yield:
+              type: number
+              exclusiveMinimum: 0
+            kcal_per_serving:
+              type: number
+            protein_g:
+              type: number
+            carbs_g:
+              type: number
+            fats_g:
+              type: number
+            ingredients:
+              type: array
+              items:
+                $ref: '#/components/schemas/RecipeIngredient'
+
+    UpsertRecipeRequest:
+      type: object
+      required: [id, name, servings_yield, ingredients]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+        servings_yield:
+          type: number
+          exclusiveMinimum: 0
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [id, food_id, amount_g, position]
+            properties:
+              id:
+                type: string
+                format: uuid
+              food_id:
+                type: string
+                format: uuid
+              amount_g:
+                type: number
+                exclusiveMinimum: 0
+              position:
+                type: integer
+                minimum: 0
+
+    DiaryEntry:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [diary_date, meal_slot_id, quantity_g, kcal, protein_g, carbs_g, fats_g]
+          properties:
+            diary_date:
+              type: string
+              format: date
+            meal_slot_id:
+              type: string
+              format: uuid
+            food_id:
+              type: [string, 'null']
+              format: uuid
+            recipe_id:
+              type: [string, 'null']
+              format: uuid
+            item_name_snapshot:
+              type: string
+            quantity_g:
+              type: number
+              exclusiveMinimum: 0
+            servings_count:
+              type: [number, 'null']
+            kcal:
+              type: number
+            protein_g:
+              type: number
+            carbs_g:
+              type: number
+            fats_g:
+              type: number
+
+    UpsertDiaryEntryRequest:
+      type: object
+      required: [id, diary_date, meal_slot_id, quantity_g]
+      properties:
+        id:
+          type: string
+          format: uuid
+        diary_date:
+          type: string
+          format: date
+        meal_slot_id:
+          type: string
+          format: uuid
+        food_id:
+          type: [string, 'null']
+          format: uuid
+        recipe_id:
+          type: [string, 'null']
+          format: uuid
+        quantity_g:
+          type: number
+          exclusiveMinimum: 0
+        servings_count:
+          type: [number, 'null']
+
+    WaterLog:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [diary_date, amount_ml, step_used_ml]
+          properties:
+            diary_date:
+              type: string
+              format: date
+            amount_ml:
+              type: integer
+              minimum: -2000
+              maximum: 5000
+            step_used_ml:
+              type: integer
+              minimum: 10
+              maximum: 2000
+
+    CreateWaterLogRequest:
+      type: object
+      required: [id, diary_date, amount_ml, step_used_ml]
+      properties:
+        id:
+          type: string
+          format: uuid
+        diary_date:
+          type: string
+          format: date
+        amount_ml:
+          type: integer
+          minimum: -2000
+          maximum: 5000
+        step_used_ml:
+          type: integer
+          minimum: 10
+          maximum: 2000
+
+    DailyDiaryResponse:
+      type: object
+      required: [diary_date, total_kcal, total_protein_g, total_carbs_g, total_fats_g, total_water_ml, entries, water_logs]
+      properties:
+        diary_date:
+          type: string
+          format: date
+        total_kcal:
+          type: number
+        total_protein_g:
+          type: number
+        total_carbs_g:
+          type: number
+        total_fats_g:
+          type: number
+        total_water_ml:
+          type: integer
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiaryEntry'
+        water_logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaterLog'
+
+    MuscleGroup:
+      type: string
+      enum: [chest, back, legs, quads, hamstrings, glutes, shoulders, arms, biceps, triceps, core]
+
+    EquipmentType:
+      type: string
+      enum: [dumbbells, barbell, machine, cable, bodyweight, kettlebell, other]
+
+    TrackingType:
+      type: string
+      enum: [weight_reps, reps_only, duration]
+
+    Exercise:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [name, source, equipment, primary_muscle, secondary_muscles, front_anatomy_zones, back_anatomy_zones, tracking_type]
+          properties:
+            owner_user_id:
+              type: [string, 'null']
+              format: uuid
+            wger_id:
+              type: [integer, 'null']
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+            source:
+              type: string
+              enum: [wger, user]
+            equipment:
+              $ref: '#/components/schemas/EquipmentType'
+            primary_muscle:
+              $ref: '#/components/schemas/MuscleGroup'
+            secondary_muscles:
+              type: array
+              items:
+                $ref: '#/components/schemas/MuscleGroup'
+            front_anatomy_zones:
+              type: array
+              description: SVG region keys illuminated on anterior body map
+              items:
+                type: string
+            back_anatomy_zones:
+              type: array
+              description: SVG region keys illuminated on posterior body map
+              items:
+                type: string
+            tracking_type:
+              $ref: '#/components/schemas/TrackingType'
+            notes:
+              type: [string, 'null']
+              maxLength: 1000
+            cached_image_path:
+              type: [string, 'null']
+
+    UpsertExerciseRequest:
+      type: object
+      required: [id, name, equipment, primary_muscle, secondary_muscles, tracking_type]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        equipment:
+          $ref: '#/components/schemas/EquipmentType'
+        primary_muscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        secondary_muscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/MuscleGroup'
+        tracking_type:
+          $ref: '#/components/schemas/TrackingType'
+        notes:
+          type: [string, 'null']
+          maxLength: 1000
+
+    TrainingPlanDay:
+      type: object
+      required: [id, day_of_week, is_rest_day]
+      properties:
+        id:
+          type: string
+          format: uuid
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday 1 (Monday) .. 7 (Sunday)
+        is_rest_day:
+          type: boolean
+        focus_title:
+          type: [string, 'null']
+        estimated_duration_min:
+          type: [integer, 'null']
+          minimum: 10
+          maximum: 240
+        workout_template_id:
+          type: [string, 'null']
+          format: uuid
+
+    TrainingPlan:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [name, source, goal, level, is_active, days]
+          properties:
+            owner_user_id:
+              type: [string, 'null']
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            source:
+              type: string
+              enum: [iron, user]
+            goal:
+              type: string
+              enum: [hypertrophy, strength, cut, general]
+            level:
+              type: string
+              enum: [beginner, intermediate, advanced]
+            is_active:
+              type: boolean
+            days:
+              type: array
+              minItems: 7
+              maxItems: 7
+              items:
+                $ref: '#/components/schemas/TrainingPlanDay'
+
+    UpsertTrainingPlanRequest:
+      type: object
+      required: [id, name, goal, level, activate_immediately, days]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        goal:
+          type: string
+          enum: [hypertrophy, strength, cut, general]
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        activate_immediately:
+          type: boolean
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/TrainingPlanDay'
+
+    TrainingPlansOverview:
+      type: object
+      required: [user_plans, iron_plans]
+      properties:
+        active_plan:
+          oneOf:
+            - $ref: '#/components/schemas/TrainingPlan'
+            - type: 'null'
+        user_plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainingPlan'
+        iron_plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainingPlan'
+
+    WorkoutTemplateExercise:
+      type: object
+      required: [id, exercise_id, position, target_sets]
+      properties:
+        id:
+          type: string
+          format: uuid
+        exercise_id:
+          type: string
+          format: uuid
+        exercise_name:
+          type: string
+        position:
+          type: integer
+          minimum: 0
+        target_sets:
+          type: integer
+          minimum: 1
+          maximum: 20
+        target_reps_min:
+          type: [integer, 'null']
+        target_reps_max:
+          type: [integer, 'null']
+        rest_seconds:
+          type: integer
+          default: 90
+
+    WorkoutTemplate:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [name, focus, estimated_duration_min, exercises]
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            focus:
+              type: string
+            estimated_duration_min:
+              type: integer
+              minimum: 5
+              maximum: 300
+            cloned_from_post_id:
+              type: [string, 'null']
+              format: uuid
+            exercises:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkoutTemplateExercise'
+
+    UpsertWorkoutTemplateRequest:
+      type: object
+      required: [id, name, focus, exercises]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        focus:
+          type: string
+        estimated_duration_min:
+          type: integer
+          default: 55
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkoutTemplateExercise'
+
+    WorkoutSet:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [session_id, exercise_id, exercise_order, set_number, is_warmup, is_completed, is_pr]
+          properties:
+            session_id:
+              type: string
+              format: uuid
+            exercise_id:
+              type: string
+              format: uuid
+            exercise_order:
+              type: integer
+              minimum: 0
+            set_number:
+              type: integer
+              minimum: 1
+            weight_kg:
+              type: [number, 'null']
+              minimum: 0
+            reps:
+              type: [integer, 'null']
+              minimum: 0
+            duration_sec:
+              type: [integer, 'null']
+              minimum: 0
+            rest_planned_sec:
+              type: [integer, 'null']
+              minimum: 0
+            rpe:
+              type: [number, 'null']
+              minimum: 1
+              maximum: 10
+            is_warmup:
+              type: boolean
+            is_completed:
+              type: boolean
+            is_pr:
+              type: boolean
+
+    UpsertWorkoutSetRequest:
+      type: object
+      required: [id, exercise_id, exercise_order, set_number, is_warmup, is_completed]
+      properties:
+        id:
+          type: string
+          format: uuid
+        exercise_id:
+          type: string
+          format: uuid
+        exercise_order:
+          type: integer
+          minimum: 0
+        set_number:
+          type: integer
+          minimum: 1
+        weight_kg:
+          type: [number, 'null']
+          minimum: 0
+        reps:
+          type: [integer, 'null']
+          minimum: 0
+        duration_sec:
+          type: [integer, 'null']
+          minimum: 0
+        rest_planned_sec:
+          type: [integer, 'null']
+          minimum: 0
+        rpe:
+          type: [number, 'null']
+          minimum: 1
+          maximum: 10
+        is_warmup:
+          type: boolean
+        is_completed:
+          type: boolean
+
+    WorkoutSession:
+      allOf:
+        - $ref: '#/components/schemas/SyncAuditMetadata'
+        - type: object
+          required: [title, mode, status, started_at_ms, total_volume_kg, pr_count, sets]
+          properties:
+            title:
+              type: string
+            mode:
+              type: string
+              enum: [plan_day, template, free]
+            status:
+              type: string
+              enum: [in_progress, completed, discarded]
+            plan_id:
+              type: [string, 'null']
+              format: uuid
+            workout_template_id:
+              type: [string, 'null']
+              format: uuid
+            started_at_ms:
+              type: integer
+              format: int64
+            ended_at_ms:
+              type: [integer, 'null']
+              format: int64
+            duration_sec:
+              type: [integer, 'null']
+            total_volume_kg:
+              type: number
+              minimum: 0
+            estimated_kcal:
+              type: [integer, 'null']
+            pr_count:
+              type: integer
+              minimum: 0
+            notes:
+              type: [string, 'null']
+            sets:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkoutSet'
+
+    UpsertWorkoutSessionRequest:
+      type: object
+      required: [id, title, mode, status, started_at_ms]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        mode:
+          type: string
+          enum: [plan_day, template, free]
+        status:
+          type: string
+          enum: [in_progress, completed, discarded]
+        plan_id:
+          type: [string, 'null']
+          format: uuid
+        workout_template_id:
+          type: [string, 'null']
+          format: uuid
+        started_at_ms:
+          type: integer
+          format: int64
+        ended_at_ms:
+          type: [integer, 'null']
+          format: int64
+        duration_sec:
+          type: [integer, 'null']
+        estimated_kcal:
+          type: [integer, 'null']
+        notes:
+          type: [string, 'null']
+
+    HeatmapDayCell:
+      type: object
+      required: [date, intensity_level, sessions_count, total_volume_kg, duration_min]
+      properties:
+        date:
+          type: string
+          format: date
+        intensity_level:
+          type: integer
+          minimum: 0
+          maximum: 4
+        sessions_count:
+          type: integer
+          minimum: 0
+        total_volume_kg:
+          type: number
+        duration_min:
+          type: integer
+        top_session_title:
+          type: [string, 'null']
+
+    MonthlySessionBar:
+      type: object
+      required: [year_month, sessions_count, total_volume_kg]
+      properties:
+        year_month:
+          type: string
+          examples: ['2026-11']
+        sessions_count:
+          type: integer
+        total_volume_kg:
+          type: number
+
+    TrainingStatsResponse:
+      type: object
+      required: [total_sessions, current_streak_weeks, total_volume_kg, pr_count, heatmap, monthly_bars]
+      properties:
+        total_sessions:
+          type: integer
+        current_streak_weeks:
+          type: integer
+        total_volume_kg:
+          type: number
+        pr_count:
+          type: integer
+        heatmap:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeatmapDayCell'
+        monthly_bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlySessionBar'
+
+    AthleteSummary:
+      type: object
+      required: [user_id, handle, display_name, specialty, workouts_count, followers_count, following_count, is_following]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        handle:
+          type: string
+        display_name:
+          type: string
+        bio:
+          type: string
+        specialty:
+          type: string
+          enum: [hypertrophy, strength, hybrid, general]
+        avatar_preset:
+          type: [string, 'null']
+        avatar_url:
+          type: [string, 'null']
+        workouts_count:
+          type: integer
+        followers_count:
+          type: integer
+        following_count:
+          type: integer
+        is_following:
+          type: boolean
+
+    WorkoutPostSummary:
+      type: object
+      required:
+        - id
+        - author
+        - title
+        - duration_min
+        - total_volume_kg
+        - pr_highlight
+        - likes_count
+        - comments_count
+        - is_liked
+        - is_saved
+        - created_at_ms
+      properties:
+        id:
+          type: string
+          format: uuid
+        author:
+          $ref: '#/components/schemas/AthleteSummary'
+        session_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        caption:
+          type: [string, 'null']
+        duration_min:
+          type: integer
+        total_volume_kg:
+          type: number
+        pr_highlight:
+          type: [string, 'null']
+        likes_count:
+          type: integer
+        comments_count:
+          type: integer
+        is_liked:
+          type: boolean
+        is_saved:
+          type: boolean
+        created_at_ms:
+          type: integer
+          format: int64
+
+    WorkoutPostExerciseSnapshot:
+      type: object
+      required: [exercise_id, exercise_name, sets_summary]
+      properties:
+        exercise_id:
+          type: string
+          format: uuid
+        exercise_name:
+          type: string
+        sets_summary:
+          type: array
+          items:
+            type: string
+            examples: ['100 kg × 8 (PR)']
+
+    PostComment:
+      type: object
+      required: [id, post_id, author_handle, author_name, body, created_at_ms]
+      properties:
+        id:
+          type: string
+          format: uuid
+        post_id:
+          type: string
+          format: uuid
+        author_user_id:
+          type: string
+          format: uuid
+        author_handle:
+          type: string
+        author_name:
+          type: string
+        body:
+          type: string
+        created_at_ms:
+          type: integer
+          format: int64
+
+    WorkoutPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/WorkoutPostSummary'
+        - type: object
+          required: [exercises, comments]
+          properties:
+            exercises:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkoutPostExerciseSnapshot'
+            comments:
+              type: array
+              items:
+                $ref: '#/components/schemas/PostComment'
+
+    CreateWorkoutPostRequest:
+      type: object
+      required: [id, session_id, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        caption:
+          type: [string, 'null']
+          maxLength: 500
+
+    SocialFeedResponse:
+      type: object
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkoutPostSummary'
+        next_cursor_ts:
+          type: [string, 'null']
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        has_more:
+          type: boolean
+
+    AthletePublicProfile:
+      type: object
+      required: [athlete, posts, heatmap]
+      properties:
+        athlete:
+          $ref: '#/components/schemas/AthleteSummary'
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkoutPostSummary'
+        heatmap:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeatmapDayCell'
+
+    DailySummaryResponse:
+      type: object
+      required:
+        - date
+        - intake_kcal
+        - target_kcal
+        - basal_kcal
+        - sport_kcal
+        - steps_kcal
+        - total_burn_kcal
+        - net_balance_kcal
+        - protein_g
+        - carbs_g
+        - fats_g
+        - water_ml
+        - steps_count
+      properties:
+        date:
+          type: string
+          format: date
+        intake_kcal:
+          type: integer
+        target_kcal:
+          type: integer
+        basal_kcal:
+          type: integer
+        sport_kcal:
+          type: integer
+        steps_kcal:
+          type: integer
+        total_burn_kcal:
+          type: integer
+        net_balance_kcal:
+          type: integer
+        protein_g:
+          type: number
+        carbs_g:
+          type: number
+        fats_g:
+          type: number
+        water_ml:
+          type: integer
+        steps_count:
+          type: integer
+        steps_distance_km:
+          type: number
+        steps_active_min:
+          type: integer
+
+    WeeklySummaryResponse:
+      type: object
+      required: [week_start, avg_intake_kcal, avg_burn_kcal, avg_net_kcal, completed_workouts, avg_steps, days]
+      properties:
+        week_start:
+          type: string
+          format: date
+        avg_intake_kcal:
+          type: integer
+        avg_burn_kcal:
+          type: integer
+        avg_net_kcal:
+          type: integer
+        completed_workouts:
+          type: integer
+        avg_steps:
+          type: integer
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/DailySummaryResponse'

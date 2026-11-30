@@ -1,0 +1,33 @@
+# Normalize all text files to LF across Windows, WSL, macOS, and Linux (Docker/CI)
+* text=auto eol=lf
+
+# Preserve read-only historical design prototypes byte-for-byte
+design/** -text
+
+# Explicit text formats
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+*.sql text eol=lf
+*.dart text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+*.keystore binary
+*.jks binary

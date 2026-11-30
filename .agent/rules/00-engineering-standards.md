@@ -10,7 +10,7 @@ Estas reglas son **obligatorias e innegociables** en todas las intervenciones so
 ## 1. Commits Semánticos (Conventional Commits)
 - Todo mensaje de commit sigue estrictamente el formato: `<type>(<scope>): <imperative summary>`
   - **Types permitidos**: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
-  - **Scopes permitidos**: `auth`, `users`, `nutrition`, `training`, `sync`, `summary`, `design-system`, `contracts`, `governance`, `infra`.
+  - **Scopes permitidos**: `auth`, `users`, `nutrition`, `training`, `social`, `sync`, `summary`, `design-system`, `contracts`, `governance`, `infra`.
 - Cada commit debe representar una unidad atómica que compile y pase los tests existentes.
 
 ## 2. Cero Código Muerto y Cero `TODO` Silenciosos

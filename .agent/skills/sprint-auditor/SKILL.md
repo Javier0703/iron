@@ -30,7 +30,7 @@ Activa esta skill antes de declarar completado cualquier Sprint de `/docs/SPRINT
 
 ## 4. Auditoría de Fidelidad Visual y UX (`DESIGN_TOKENS.md`)
 - [ ] **Prototipos Intactos**: Ejecutar `git status` / `git diff` sobre `/design` (o `/INTERFACES`) confirmando `0` modificaciones en los archivos originales.
-- [ ] **Tokens Estrictos**: Auditar búsqueda de `Color(0x` fuera de `lib/core/design_system/`; debe devolver `0` coincidencias en features.
+- [ ] **Tokens Estrictos**: Auditar búsqueda de `Color(0x` fuera de `lib/core/theme/` y `lib/core/design_system/`; debe devolver `0` coincidencias en features.
 - [ ] **Cifras Tabulares y Textos**: Confirmar uso de `FontFeature.tabularFigures()` en KPIs/contadores, fuente local `Inter` offline y textos/validaciones en español fieles al prototipo.
 
 ## 5. Auditoría de Calidad, Linting y Cobertura de Tests

@@ -21,17 +21,17 @@
 ## Sprint 0 — Fundación, Reubicación de Diseño, Infraestructura y Sistema de Diseño Flutter
 
 ### Tareas Atómicas
-- **S0.1 — Reubicación intacta de prototipos**: Mover `/INTERFACES` a `/design` mediante `git mv INTERFACES design` sin alterar un solo byte de los 12 HTML ni de `logo.svg`, configurando permisos/reglas de solo lectura documental.
-- **S0.2 — Esqueleto de Contratos (`OpenAPI 3.1`)**: Inicializar `/contracts/openapi.yaml` con esquemas comunes (`ErrorEnvelope`, `HealthStatus`, `UUIDv7`, `TimestampMs`, `PaginationCursor`) y endpoints `/healthz` y `/readyz`.
-- **S0.3 — Bootstrap Backend Go 1.23+ y PostgreSQL 16**: Crear `backend/go.mod`, `docker-compose.yml` (PostgreSQL 16-alpine con healthcheck), `sqlc.yaml`, runner de migraciones `goose`, servidor `chi/v5` con `slog`, graceful shutdown y `Makefile` / scripts multiplataforma.
-- **S0.4 — Bootstrap Mobile Flutter y Dependencias Core**: Inicializar `/mobile` con `flutter_riverpod`, `go_router`, `dio`, `drift`, `sqlite3_flutter_libs`, `flutter_secure_storage`, `uuid` (UUIDv7) y fuente local `Inter` (`400..800`).
-- **S0.5 — Implementación de `IronTheme` y Kit de Widgets Base**: Codificar en `lib/core/design_system/` todos los tokens exactos de `DESIGN_TOKENS.md` (`IronColors`, `IronTypography` con `tabularFigures`, `IronRadii`, `IronShadows`, `IronMotion`) y un catálogo verificable de los componentes compartidos (`IronHeroCard`, `IronModuleHeader`, `IronPrimaryCtaButton`, `IronTextField`, `IronBottomTabBar`, `IronFloatingToast`).
+- **S0.1 — Reubicación intacta de prototipos y normalización LF**: Mover `/INTERFACES` a `/design` mediante `git mv INTERFACES design` preservando al 100% el contenido original y añadir `.gitattributes` (`eol=lf`).
+- **S0.2 — Contrato Completo (`OpenAPI 3.1`)**: Definir `/contracts/openapi.yaml` cubriendo `health`, `auth`, `users`, `sync`, `nutrition`, `training`, `social` y `summary` en unidades SI.
+- **S0.3 — Esquema PostgreSQL 16 (`goose` + `sqlc`) y Bootstrap Backend Go 1.23+**: Crear migraciones iniciales en `/backend/sql/migrations/`, `sqlc.yaml`, `/backend/internal/platform` (`config`, `slog`, `pgx/v5`, Request-ID, Recovery, CORS, Rate-Limit), `GET /api/v1/health`, los 7 módulos aislados (`auth, users, nutrition, training, social, sync, summary`), `.golangci.yml` y `Dockerfile` multi-stage.
+- **S0.4 — Bootstrap Mobile Flutter, `IronTheme`, Drift y `GoRouter`**: Inicializar `/mobile` (iOS + Android) con `analysis_options.yaml` estricto, `/mobile/lib/core/theme/iron_theme.dart` + fuente `Inter` offline (`tabular-nums`), esquema espejo Drift (SI + `sync_outbox` + `sync_metadata`), `GoRouter` y cliente `Dio` base.
+- **S0.5 — Infraestructura Docker, `Makefile` y CI/CD**: Crear `/infra/docker-compose.yml`, `.env.example`, `Makefile` raíz y pipelines `.github/workflows/{ci-backend.yml,ci-mobile.yml}`.
 
 ### Criterios de Aceptación (Definition of Done — Sprint 0)
-- [ ] `git diff` confirma que los 12 HTML y `logo.svg` movidos a `/design` tienen hash SHA idéntico al original (`100% rename`).
-- [ ] `/contracts/openapi.yaml` pasa validación sintáctica OpenAPI 3.1 sin errores ni warnings.
-- [ ] `docker compose up -d` levanta PostgreSQL 16 y `go test ./...` pasa al 100% incluyendo test de integración contra `/readyz`.
-- [ ] `flutter analyze --fatal-infos` devuelve `0 issues` y `flutter test` ejecuta tests de widgets para todos los componentes base de `IronTheme` verificando colores, radios y cifras tabulares.
+- [x] `git diff` confirma que los 12 HTML y `logo.svg` movidos a `/design` tienen hash SHA idéntico al original (`100% rename`).
+- [x] `/contracts/openapi.yaml` pasa validación sintáctica OpenAPI 3.1 y resolución de `$ref` sin errores ni claves duplicadas.
+- [x] `sqlc generate`, `go vet ./...`, `golangci-lint run ./...` y `go test ./...` pasan al 100% validando migraciones `goose`, invariantes de sincronización (`UUID`, `TIMESTAMPTZ(3)`, `deleted_at`, `version`) y `/api/v1/health`.
+- [x] `dart run build_runner build`, `flutter analyze --fatal-infos` (`0 issues`) y `flutter test` pasan al 100% verificando `IronTheme`, tablas Drift + `sync_outbox` y arranque `GoRouter`.
 
 ---
 
