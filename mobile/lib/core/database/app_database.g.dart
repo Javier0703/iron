@@ -226,6 +226,17 @@ class $LocalUsersTable extends LocalUsers
     requiredDuringInsert: false,
     defaultValue: const Constant<int>(4),
   );
+  static const VerificationMeta _entitlementValidUntilMsMeta =
+      const VerificationMeta('entitlementValidUntilMs');
+  @override
+  late final GeneratedColumn<int> entitlementValidUntilMs =
+      GeneratedColumn<int>(
+        'entitlement_valid_until_ms',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -248,6 +259,7 @@ class $LocalUsersTable extends LocalUsers
     planTier,
     maxCustomExercises,
     maxCustomWorkouts,
+    entitlementValidUntilMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -423,6 +435,15 @@ class $LocalUsersTable extends LocalUsers
         ),
       );
     }
+    if (data.containsKey('entitlement_valid_until_ms')) {
+      context.handle(
+        _entitlementValidUntilMsMeta,
+        entitlementValidUntilMs.isAcceptableOrUnknown(
+          data['entitlement_valid_until_ms']!,
+          _entitlementValidUntilMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -512,6 +533,10 @@ class $LocalUsersTable extends LocalUsers
         DriftSqlType.int,
         data['${effectivePrefix}max_custom_workouts'],
       ),
+      entitlementValidUntilMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entitlement_valid_until_ms'],
+      ),
     );
   }
 
@@ -542,6 +567,7 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
   final String planTier;
   final int? maxCustomExercises;
   final int? maxCustomWorkouts;
+  final int? entitlementValidUntilMs;
   const LocalUser({
     required this.id,
     required this.createdAtMs,
@@ -563,6 +589,7 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
     required this.planTier,
     this.maxCustomExercises,
     this.maxCustomWorkouts,
+    this.entitlementValidUntilMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -606,6 +633,11 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
     }
     if (!nullToAbsent || maxCustomWorkouts != null) {
       map['max_custom_workouts'] = Variable<int>(maxCustomWorkouts);
+    }
+    if (!nullToAbsent || entitlementValidUntilMs != null) {
+      map['entitlement_valid_until_ms'] = Variable<int>(
+        entitlementValidUntilMs,
+      );
     }
     return map;
   }
@@ -652,6 +684,9 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
       maxCustomWorkouts: maxCustomWorkouts == null && nullToAbsent
           ? const Value.absent()
           : Value(maxCustomWorkouts),
+      entitlementValidUntilMs: entitlementValidUntilMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entitlementValidUntilMs),
     );
   }
 
@@ -681,6 +716,9 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
       planTier: serializer.fromJson<String>(json['planTier']),
       maxCustomExercises: serializer.fromJson<int?>(json['maxCustomExercises']),
       maxCustomWorkouts: serializer.fromJson<int?>(json['maxCustomWorkouts']),
+      entitlementValidUntilMs: serializer.fromJson<int?>(
+        json['entitlementValidUntilMs'],
+      ),
     );
   }
   @override
@@ -707,6 +745,9 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
       'planTier': serializer.toJson<String>(planTier),
       'maxCustomExercises': serializer.toJson<int?>(maxCustomExercises),
       'maxCustomWorkouts': serializer.toJson<int?>(maxCustomWorkouts),
+      'entitlementValidUntilMs': serializer.toJson<int?>(
+        entitlementValidUntilMs,
+      ),
     };
   }
 
@@ -731,6 +772,7 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
     String? planTier,
     Value<int?> maxCustomExercises = const Value.absent(),
     Value<int?> maxCustomWorkouts = const Value.absent(),
+    Value<int?> entitlementValidUntilMs = const Value.absent(),
   }) => LocalUser(
     id: id ?? this.id,
     createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -760,6 +802,9 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
     maxCustomWorkouts: maxCustomWorkouts.present
         ? maxCustomWorkouts.value
         : this.maxCustomWorkouts,
+    entitlementValidUntilMs: entitlementValidUntilMs.present
+        ? entitlementValidUntilMs.value
+        : this.entitlementValidUntilMs,
   );
   LocalUser copyWithCompanion(LocalUsersCompanion data) {
     return LocalUser(
@@ -805,6 +850,9 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
       maxCustomWorkouts: data.maxCustomWorkouts.present
           ? data.maxCustomWorkouts.value
           : this.maxCustomWorkouts,
+      entitlementValidUntilMs: data.entitlementValidUntilMs.present
+          ? data.entitlementValidUntilMs.value
+          : this.entitlementValidUntilMs,
     );
   }
 
@@ -830,13 +878,14 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
           ..write('goalWeightKg: $goalWeightKg, ')
           ..write('planTier: $planTier, ')
           ..write('maxCustomExercises: $maxCustomExercises, ')
-          ..write('maxCustomWorkouts: $maxCustomWorkouts')
+          ..write('maxCustomWorkouts: $maxCustomWorkouts, ')
+          ..write('entitlementValidUntilMs: $entitlementValidUntilMs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdAtMs,
     updatedAtMs,
@@ -857,7 +906,8 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
     planTier,
     maxCustomExercises,
     maxCustomWorkouts,
-  );
+    entitlementValidUntilMs,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -881,7 +931,8 @@ class LocalUser extends DataClass implements Insertable<LocalUser> {
           other.goalWeightKg == this.goalWeightKg &&
           other.planTier == this.planTier &&
           other.maxCustomExercises == this.maxCustomExercises &&
-          other.maxCustomWorkouts == this.maxCustomWorkouts);
+          other.maxCustomWorkouts == this.maxCustomWorkouts &&
+          other.entitlementValidUntilMs == this.entitlementValidUntilMs);
 }
 
 class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
@@ -905,6 +956,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
   final Value<String> planTier;
   final Value<int?> maxCustomExercises;
   final Value<int?> maxCustomWorkouts;
+  final Value<int?> entitlementValidUntilMs;
   final Value<int> rowid;
   const LocalUsersCompanion({
     this.id = const Value.absent(),
@@ -927,6 +979,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
     this.planTier = const Value.absent(),
     this.maxCustomExercises = const Value.absent(),
     this.maxCustomWorkouts = const Value.absent(),
+    this.entitlementValidUntilMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LocalUsersCompanion.insert({
@@ -950,6 +1003,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
     this.planTier = const Value.absent(),
     this.maxCustomExercises = const Value.absent(),
     this.maxCustomWorkouts = const Value.absent(),
+    this.entitlementValidUntilMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAtMs = Value(createdAtMs),
@@ -978,6 +1032,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
     Expression<String>? planTier,
     Expression<int>? maxCustomExercises,
     Expression<int>? maxCustomWorkouts,
+    Expression<int>? entitlementValidUntilMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1002,6 +1057,8 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
       if (maxCustomExercises != null)
         'max_custom_exercises': maxCustomExercises,
       if (maxCustomWorkouts != null) 'max_custom_workouts': maxCustomWorkouts,
+      if (entitlementValidUntilMs != null)
+        'entitlement_valid_until_ms': entitlementValidUntilMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1027,6 +1084,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
     Value<String>? planTier,
     Value<int?>? maxCustomExercises,
     Value<int?>? maxCustomWorkouts,
+    Value<int?>? entitlementValidUntilMs,
     Value<int>? rowid,
   }) {
     return LocalUsersCompanion(
@@ -1050,6 +1108,8 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
       planTier: planTier ?? this.planTier,
       maxCustomExercises: maxCustomExercises ?? this.maxCustomExercises,
       maxCustomWorkouts: maxCustomWorkouts ?? this.maxCustomWorkouts,
+      entitlementValidUntilMs:
+          entitlementValidUntilMs ?? this.entitlementValidUntilMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1117,6 +1177,11 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
     if (maxCustomWorkouts.present) {
       map['max_custom_workouts'] = Variable<int>(maxCustomWorkouts.value);
     }
+    if (entitlementValidUntilMs.present) {
+      map['entitlement_valid_until_ms'] = Variable<int>(
+        entitlementValidUntilMs.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1146,6 +1211,7 @@ class LocalUsersCompanion extends UpdateCompanion<LocalUser> {
           ..write('planTier: $planTier, ')
           ..write('maxCustomExercises: $maxCustomExercises, ')
           ..write('maxCustomWorkouts: $maxCustomWorkouts, ')
+          ..write('entitlementValidUntilMs: $entitlementValidUntilMs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2938,6 +3004,17 @@ class $LocalNutritionGoalsTable extends LocalNutritionGoals
     requiredDuringInsert: false,
     defaultValue: const Constant<int>(2500),
   );
+  static const VerificationMeta _bmrKcalMeta = const VerificationMeta(
+    'bmrKcal',
+  );
+  @override
+  late final GeneratedColumn<int> bmrKcal = GeneratedColumn<int>(
+    'bmr_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2956,6 +3033,7 @@ class $LocalNutritionGoalsTable extends LocalNutritionGoals
     exerciseDaysPerWeek,
     goalDeltaPct,
     waterGoalMl,
+    bmrKcal,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3104,6 +3182,12 @@ class $LocalNutritionGoalsTable extends LocalNutritionGoals
         ),
       );
     }
+    if (data.containsKey('bmr_kcal')) {
+      context.handle(
+        _bmrKcalMeta,
+        bmrKcal.isAcceptableOrUnknown(data['bmr_kcal']!, _bmrKcalMeta),
+      );
+    }
     return context;
   }
 
@@ -3177,6 +3261,10 @@ class $LocalNutritionGoalsTable extends LocalNutritionGoals
         DriftSqlType.int,
         data['${effectivePrefix}water_goal_ml'],
       )!,
+      bmrKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bmr_kcal'],
+      ),
     );
   }
 
@@ -3204,6 +3292,7 @@ class LocalNutritionGoal extends DataClass
   final int exerciseDaysPerWeek;
   final double goalDeltaPct;
   final int waterGoalMl;
+  final int? bmrKcal;
   const LocalNutritionGoal({
     required this.id,
     required this.createdAtMs,
@@ -3221,6 +3310,7 @@ class LocalNutritionGoal extends DataClass
     required this.exerciseDaysPerWeek,
     required this.goalDeltaPct,
     required this.waterGoalMl,
+    this.bmrKcal,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3245,6 +3335,9 @@ class LocalNutritionGoal extends DataClass
     map['exercise_days_per_week'] = Variable<int>(exerciseDaysPerWeek);
     map['goal_delta_pct'] = Variable<double>(goalDeltaPct);
     map['water_goal_ml'] = Variable<int>(waterGoalMl);
+    if (!nullToAbsent || bmrKcal != null) {
+      map['bmr_kcal'] = Variable<int>(bmrKcal);
+    }
     return map;
   }
 
@@ -3270,6 +3363,9 @@ class LocalNutritionGoal extends DataClass
       exerciseDaysPerWeek: Value(exerciseDaysPerWeek),
       goalDeltaPct: Value(goalDeltaPct),
       waterGoalMl: Value(waterGoalMl),
+      bmrKcal: bmrKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bmrKcal),
     );
   }
 
@@ -3297,6 +3393,7 @@ class LocalNutritionGoal extends DataClass
       ),
       goalDeltaPct: serializer.fromJson<double>(json['goalDeltaPct']),
       waterGoalMl: serializer.fromJson<int>(json['waterGoalMl']),
+      bmrKcal: serializer.fromJson<int?>(json['bmrKcal']),
     );
   }
   @override
@@ -3319,6 +3416,7 @@ class LocalNutritionGoal extends DataClass
       'exerciseDaysPerWeek': serializer.toJson<int>(exerciseDaysPerWeek),
       'goalDeltaPct': serializer.toJson<double>(goalDeltaPct),
       'waterGoalMl': serializer.toJson<int>(waterGoalMl),
+      'bmrKcal': serializer.toJson<int?>(bmrKcal),
     };
   }
 
@@ -3339,6 +3437,7 @@ class LocalNutritionGoal extends DataClass
     int? exerciseDaysPerWeek,
     double? goalDeltaPct,
     int? waterGoalMl,
+    Value<int?> bmrKcal = const Value.absent(),
   }) => LocalNutritionGoal(
     id: id ?? this.id,
     createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -3356,6 +3455,7 @@ class LocalNutritionGoal extends DataClass
     exerciseDaysPerWeek: exerciseDaysPerWeek ?? this.exerciseDaysPerWeek,
     goalDeltaPct: goalDeltaPct ?? this.goalDeltaPct,
     waterGoalMl: waterGoalMl ?? this.waterGoalMl,
+    bmrKcal: bmrKcal.present ? bmrKcal.value : this.bmrKcal,
   );
   LocalNutritionGoal copyWithCompanion(LocalNutritionGoalsCompanion data) {
     return LocalNutritionGoal(
@@ -3395,6 +3495,7 @@ class LocalNutritionGoal extends DataClass
       waterGoalMl: data.waterGoalMl.present
           ? data.waterGoalMl.value
           : this.waterGoalMl,
+      bmrKcal: data.bmrKcal.present ? data.bmrKcal.value : this.bmrKcal,
     );
   }
 
@@ -3416,7 +3517,8 @@ class LocalNutritionGoal extends DataClass
           ..write('lockedMacro: $lockedMacro, ')
           ..write('exerciseDaysPerWeek: $exerciseDaysPerWeek, ')
           ..write('goalDeltaPct: $goalDeltaPct, ')
-          ..write('waterGoalMl: $waterGoalMl')
+          ..write('waterGoalMl: $waterGoalMl, ')
+          ..write('bmrKcal: $bmrKcal')
           ..write(')'))
         .toString();
   }
@@ -3439,6 +3541,7 @@ class LocalNutritionGoal extends DataClass
     exerciseDaysPerWeek,
     goalDeltaPct,
     waterGoalMl,
+    bmrKcal,
   );
   @override
   bool operator ==(Object other) =>
@@ -3459,7 +3562,8 @@ class LocalNutritionGoal extends DataClass
           other.lockedMacro == this.lockedMacro &&
           other.exerciseDaysPerWeek == this.exerciseDaysPerWeek &&
           other.goalDeltaPct == this.goalDeltaPct &&
-          other.waterGoalMl == this.waterGoalMl);
+          other.waterGoalMl == this.waterGoalMl &&
+          other.bmrKcal == this.bmrKcal);
 }
 
 class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
@@ -3479,6 +3583,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
   final Value<int> exerciseDaysPerWeek;
   final Value<double> goalDeltaPct;
   final Value<int> waterGoalMl;
+  final Value<int?> bmrKcal;
   final Value<int> rowid;
   const LocalNutritionGoalsCompanion({
     this.id = const Value.absent(),
@@ -3497,6 +3602,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
     this.exerciseDaysPerWeek = const Value.absent(),
     this.goalDeltaPct = const Value.absent(),
     this.waterGoalMl = const Value.absent(),
+    this.bmrKcal = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LocalNutritionGoalsCompanion.insert({
@@ -3516,6 +3622,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
     this.exerciseDaysPerWeek = const Value.absent(),
     this.goalDeltaPct = const Value.absent(),
     this.waterGoalMl = const Value.absent(),
+    this.bmrKcal = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAtMs = Value(createdAtMs),
@@ -3543,6 +3650,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
     Expression<int>? exerciseDaysPerWeek,
     Expression<double>? goalDeltaPct,
     Expression<int>? waterGoalMl,
+    Expression<int>? bmrKcal,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3563,6 +3671,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
         'exercise_days_per_week': exerciseDaysPerWeek,
       if (goalDeltaPct != null) 'goal_delta_pct': goalDeltaPct,
       if (waterGoalMl != null) 'water_goal_ml': waterGoalMl,
+      if (bmrKcal != null) 'bmr_kcal': bmrKcal,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3584,6 +3693,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
     Value<int>? exerciseDaysPerWeek,
     Value<double>? goalDeltaPct,
     Value<int>? waterGoalMl,
+    Value<int?>? bmrKcal,
     Value<int>? rowid,
   }) {
     return LocalNutritionGoalsCompanion(
@@ -3603,6 +3713,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
       exerciseDaysPerWeek: exerciseDaysPerWeek ?? this.exerciseDaysPerWeek,
       goalDeltaPct: goalDeltaPct ?? this.goalDeltaPct,
       waterGoalMl: waterGoalMl ?? this.waterGoalMl,
+      bmrKcal: bmrKcal ?? this.bmrKcal,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3658,6 +3769,9 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
     if (waterGoalMl.present) {
       map['water_goal_ml'] = Variable<int>(waterGoalMl.value);
     }
+    if (bmrKcal.present) {
+      map['bmr_kcal'] = Variable<int>(bmrKcal.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3683,6 +3797,7 @@ class LocalNutritionGoalsCompanion extends UpdateCompanion<LocalNutritionGoal> {
           ..write('exerciseDaysPerWeek: $exerciseDaysPerWeek, ')
           ..write('goalDeltaPct: $goalDeltaPct, ')
           ..write('waterGoalMl: $waterGoalMl, ')
+          ..write('bmrKcal: $bmrKcal, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8595,6 +8710,36 @@ class $LocalExercisesTable extends LocalExercises
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nameEsMeta = const VerificationMeta('nameEs');
+  @override
+  late final GeneratedColumn<String> nameEs = GeneratedColumn<String>(
+    'name_es',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
+  @override
+  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
+    'name_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant<String>('other'),
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -8694,6 +8839,18 @@ class $LocalExercisesTable extends LocalExercises
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _visualRefsMeta = const VerificationMeta(
+    'visualRefs',
+  );
+  @override
+  late final GeneratedColumn<String> visualRefs = GeneratedColumn<String>(
+    'visual_refs',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant<String>('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8704,6 +8861,9 @@ class $LocalExercisesTable extends LocalExercises
     ownerUserId,
     wgerId,
     name,
+    nameEs,
+    nameEn,
+    category,
     source,
     equipment,
     primaryMuscle,
@@ -8713,6 +8873,7 @@ class $LocalExercisesTable extends LocalExercises
     trackingType,
     notes,
     cachedImagePath,
+    visualRefs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8790,6 +8951,24 @@ class $LocalExercisesTable extends LocalExercises
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('name_es')) {
+      context.handle(
+        _nameEsMeta,
+        nameEs.isAcceptableOrUnknown(data['name_es']!, _nameEsMeta),
+      );
+    }
+    if (data.containsKey('name_en')) {
+      context.handle(
+        _nameEnMeta,
+        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
     }
     if (data.containsKey('source')) {
       context.handle(
@@ -8869,6 +9048,12 @@ class $LocalExercisesTable extends LocalExercises
         ),
       );
     }
+    if (data.containsKey('visual_refs')) {
+      context.handle(
+        _visualRefsMeta,
+        visualRefs.isAcceptableOrUnknown(data['visual_refs']!, _visualRefsMeta),
+      );
+    }
     return context;
   }
 
@@ -8910,6 +9095,18 @@ class $LocalExercisesTable extends LocalExercises
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      nameEs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_es'],
+      ),
+      nameEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_en'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -8946,6 +9143,10 @@ class $LocalExercisesTable extends LocalExercises
         DriftSqlType.string,
         data['${effectivePrefix}cached_image_path'],
       ),
+      visualRefs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}visual_refs'],
+      )!,
     );
   }
 
@@ -8964,6 +9165,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
   final String? ownerUserId;
   final int? wgerId;
   final String name;
+  final String? nameEs;
+  final String? nameEn;
+  final String category;
   final String source;
   final String equipment;
   final String primaryMuscle;
@@ -8973,6 +9177,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
   final String trackingType;
   final String? notes;
   final String? cachedImagePath;
+  final String visualRefs;
   const LocalExercise({
     required this.id,
     required this.createdAtMs,
@@ -8982,6 +9187,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     this.ownerUserId,
     this.wgerId,
     required this.name,
+    this.nameEs,
+    this.nameEn,
+    required this.category,
     required this.source,
     required this.equipment,
     required this.primaryMuscle,
@@ -8991,6 +9199,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     required this.trackingType,
     this.notes,
     this.cachedImagePath,
+    required this.visualRefs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9009,6 +9218,13 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       map['wger_id'] = Variable<int>(wgerId);
     }
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || nameEs != null) {
+      map['name_es'] = Variable<String>(nameEs);
+    }
+    if (!nullToAbsent || nameEn != null) {
+      map['name_en'] = Variable<String>(nameEn);
+    }
+    map['category'] = Variable<String>(category);
     map['source'] = Variable<String>(source);
     map['equipment'] = Variable<String>(equipment);
     map['primary_muscle'] = Variable<String>(primaryMuscle);
@@ -9022,6 +9238,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     if (!nullToAbsent || cachedImagePath != null) {
       map['cached_image_path'] = Variable<String>(cachedImagePath);
     }
+    map['visual_refs'] = Variable<String>(visualRefs);
     return map;
   }
 
@@ -9041,6 +9258,13 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           ? const Value.absent()
           : Value(wgerId),
       name: Value(name),
+      nameEs: nameEs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nameEs),
+      nameEn: nameEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nameEn),
+      category: Value(category),
       source: Value(source),
       equipment: Value(equipment),
       primaryMuscle: Value(primaryMuscle),
@@ -9054,6 +9278,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       cachedImagePath: cachedImagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(cachedImagePath),
+      visualRefs: Value(visualRefs),
     );
   }
 
@@ -9071,6 +9296,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       ownerUserId: serializer.fromJson<String?>(json['ownerUserId']),
       wgerId: serializer.fromJson<int?>(json['wgerId']),
       name: serializer.fromJson<String>(json['name']),
+      nameEs: serializer.fromJson<String?>(json['nameEs']),
+      nameEn: serializer.fromJson<String?>(json['nameEn']),
+      category: serializer.fromJson<String>(json['category']),
       source: serializer.fromJson<String>(json['source']),
       equipment: serializer.fromJson<String>(json['equipment']),
       primaryMuscle: serializer.fromJson<String>(json['primaryMuscle']),
@@ -9086,6 +9314,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       trackingType: serializer.fromJson<String>(json['trackingType']),
       notes: serializer.fromJson<String?>(json['notes']),
       cachedImagePath: serializer.fromJson<String?>(json['cachedImagePath']),
+      visualRefs: serializer.fromJson<String>(json['visualRefs']),
     );
   }
   @override
@@ -9100,6 +9329,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       'ownerUserId': serializer.toJson<String?>(ownerUserId),
       'wgerId': serializer.toJson<int?>(wgerId),
       'name': serializer.toJson<String>(name),
+      'nameEs': serializer.toJson<String?>(nameEs),
+      'nameEn': serializer.toJson<String?>(nameEn),
+      'category': serializer.toJson<String>(category),
       'source': serializer.toJson<String>(source),
       'equipment': serializer.toJson<String>(equipment),
       'primaryMuscle': serializer.toJson<String>(primaryMuscle),
@@ -9109,6 +9341,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       'trackingType': serializer.toJson<String>(trackingType),
       'notes': serializer.toJson<String?>(notes),
       'cachedImagePath': serializer.toJson<String?>(cachedImagePath),
+      'visualRefs': serializer.toJson<String>(visualRefs),
     };
   }
 
@@ -9121,6 +9354,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     Value<String?> ownerUserId = const Value.absent(),
     Value<int?> wgerId = const Value.absent(),
     String? name,
+    Value<String?> nameEs = const Value.absent(),
+    Value<String?> nameEn = const Value.absent(),
+    String? category,
     String? source,
     String? equipment,
     String? primaryMuscle,
@@ -9130,6 +9366,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     String? trackingType,
     Value<String?> notes = const Value.absent(),
     Value<String?> cachedImagePath = const Value.absent(),
+    String? visualRefs,
   }) => LocalExercise(
     id: id ?? this.id,
     createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -9139,6 +9376,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     ownerUserId: ownerUserId.present ? ownerUserId.value : this.ownerUserId,
     wgerId: wgerId.present ? wgerId.value : this.wgerId,
     name: name ?? this.name,
+    nameEs: nameEs.present ? nameEs.value : this.nameEs,
+    nameEn: nameEn.present ? nameEn.value : this.nameEn,
+    category: category ?? this.category,
     source: source ?? this.source,
     equipment: equipment ?? this.equipment,
     primaryMuscle: primaryMuscle ?? this.primaryMuscle,
@@ -9150,6 +9390,7 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     cachedImagePath: cachedImagePath.present
         ? cachedImagePath.value
         : this.cachedImagePath,
+    visualRefs: visualRefs ?? this.visualRefs,
   );
   LocalExercise copyWithCompanion(LocalExercisesCompanion data) {
     return LocalExercise(
@@ -9169,6 +9410,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           : this.ownerUserId,
       wgerId: data.wgerId.present ? data.wgerId.value : this.wgerId,
       name: data.name.present ? data.name.value : this.name,
+      nameEs: data.nameEs.present ? data.nameEs.value : this.nameEs,
+      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
+      category: data.category.present ? data.category.value : this.category,
       source: data.source.present ? data.source.value : this.source,
       equipment: data.equipment.present ? data.equipment.value : this.equipment,
       primaryMuscle: data.primaryMuscle.present
@@ -9190,6 +9434,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
       cachedImagePath: data.cachedImagePath.present
           ? data.cachedImagePath.value
           : this.cachedImagePath,
+      visualRefs: data.visualRefs.present
+          ? data.visualRefs.value
+          : this.visualRefs,
     );
   }
 
@@ -9204,6 +9451,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           ..write('ownerUserId: $ownerUserId, ')
           ..write('wgerId: $wgerId, ')
           ..write('name: $name, ')
+          ..write('nameEs: $nameEs, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('category: $category, ')
           ..write('source: $source, ')
           ..write('equipment: $equipment, ')
           ..write('primaryMuscle: $primaryMuscle, ')
@@ -9212,13 +9462,14 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           ..write('backAnatomyZonesJson: $backAnatomyZonesJson, ')
           ..write('trackingType: $trackingType, ')
           ..write('notes: $notes, ')
-          ..write('cachedImagePath: $cachedImagePath')
+          ..write('cachedImagePath: $cachedImagePath, ')
+          ..write('visualRefs: $visualRefs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdAtMs,
     updatedAtMs,
@@ -9227,6 +9478,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     ownerUserId,
     wgerId,
     name,
+    nameEs,
+    nameEn,
+    category,
     source,
     equipment,
     primaryMuscle,
@@ -9236,7 +9490,8 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
     trackingType,
     notes,
     cachedImagePath,
-  );
+    visualRefs,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9249,6 +9504,9 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           other.ownerUserId == this.ownerUserId &&
           other.wgerId == this.wgerId &&
           other.name == this.name &&
+          other.nameEs == this.nameEs &&
+          other.nameEn == this.nameEn &&
+          other.category == this.category &&
           other.source == this.source &&
           other.equipment == this.equipment &&
           other.primaryMuscle == this.primaryMuscle &&
@@ -9257,7 +9515,8 @@ class LocalExercise extends DataClass implements Insertable<LocalExercise> {
           other.backAnatomyZonesJson == this.backAnatomyZonesJson &&
           other.trackingType == this.trackingType &&
           other.notes == this.notes &&
-          other.cachedImagePath == this.cachedImagePath);
+          other.cachedImagePath == this.cachedImagePath &&
+          other.visualRefs == this.visualRefs);
 }
 
 class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
@@ -9269,6 +9528,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
   final Value<String?> ownerUserId;
   final Value<int?> wgerId;
   final Value<String> name;
+  final Value<String?> nameEs;
+  final Value<String?> nameEn;
+  final Value<String> category;
   final Value<String> source;
   final Value<String> equipment;
   final Value<String> primaryMuscle;
@@ -9278,6 +9540,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
   final Value<String> trackingType;
   final Value<String?> notes;
   final Value<String?> cachedImagePath;
+  final Value<String> visualRefs;
   final Value<int> rowid;
   const LocalExercisesCompanion({
     this.id = const Value.absent(),
@@ -9288,6 +9551,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     this.ownerUserId = const Value.absent(),
     this.wgerId = const Value.absent(),
     this.name = const Value.absent(),
+    this.nameEs = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.category = const Value.absent(),
     this.source = const Value.absent(),
     this.equipment = const Value.absent(),
     this.primaryMuscle = const Value.absent(),
@@ -9297,6 +9563,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     this.trackingType = const Value.absent(),
     this.notes = const Value.absent(),
     this.cachedImagePath = const Value.absent(),
+    this.visualRefs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LocalExercisesCompanion.insert({
@@ -9308,6 +9575,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     this.ownerUserId = const Value.absent(),
     this.wgerId = const Value.absent(),
     required String name,
+    this.nameEs = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.category = const Value.absent(),
     required String source,
     required String equipment,
     required String primaryMuscle,
@@ -9317,6 +9587,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     this.trackingType = const Value.absent(),
     this.notes = const Value.absent(),
     this.cachedImagePath = const Value.absent(),
+    this.visualRefs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAtMs = Value(createdAtMs),
@@ -9334,6 +9605,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     Expression<String>? ownerUserId,
     Expression<int>? wgerId,
     Expression<String>? name,
+    Expression<String>? nameEs,
+    Expression<String>? nameEn,
+    Expression<String>? category,
     Expression<String>? source,
     Expression<String>? equipment,
     Expression<String>? primaryMuscle,
@@ -9343,6 +9617,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     Expression<String>? trackingType,
     Expression<String>? notes,
     Expression<String>? cachedImagePath,
+    Expression<String>? visualRefs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9354,6 +9629,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
       if (ownerUserId != null) 'owner_user_id': ownerUserId,
       if (wgerId != null) 'wger_id': wgerId,
       if (name != null) 'name': name,
+      if (nameEs != null) 'name_es': nameEs,
+      if (nameEn != null) 'name_en': nameEn,
+      if (category != null) 'category': category,
       if (source != null) 'source': source,
       if (equipment != null) 'equipment': equipment,
       if (primaryMuscle != null) 'primary_muscle': primaryMuscle,
@@ -9366,6 +9644,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
       if (trackingType != null) 'tracking_type': trackingType,
       if (notes != null) 'notes': notes,
       if (cachedImagePath != null) 'cached_image_path': cachedImagePath,
+      if (visualRefs != null) 'visual_refs': visualRefs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9379,6 +9658,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     Value<String?>? ownerUserId,
     Value<int?>? wgerId,
     Value<String>? name,
+    Value<String?>? nameEs,
+    Value<String?>? nameEn,
+    Value<String>? category,
     Value<String>? source,
     Value<String>? equipment,
     Value<String>? primaryMuscle,
@@ -9388,6 +9670,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     Value<String>? trackingType,
     Value<String?>? notes,
     Value<String?>? cachedImagePath,
+    Value<String>? visualRefs,
     Value<int>? rowid,
   }) {
     return LocalExercisesCompanion(
@@ -9399,6 +9682,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
       ownerUserId: ownerUserId ?? this.ownerUserId,
       wgerId: wgerId ?? this.wgerId,
       name: name ?? this.name,
+      nameEs: nameEs ?? this.nameEs,
+      nameEn: nameEn ?? this.nameEn,
+      category: category ?? this.category,
       source: source ?? this.source,
       equipment: equipment ?? this.equipment,
       primaryMuscle: primaryMuscle ?? this.primaryMuscle,
@@ -9409,6 +9695,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
       trackingType: trackingType ?? this.trackingType,
       notes: notes ?? this.notes,
       cachedImagePath: cachedImagePath ?? this.cachedImagePath,
+      visualRefs: visualRefs ?? this.visualRefs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9439,6 +9726,15 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (nameEs.present) {
+      map['name_es'] = Variable<String>(nameEs.value);
+    }
+    if (nameEn.present) {
+      map['name_en'] = Variable<String>(nameEn.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
     }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
@@ -9473,6 +9769,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
     if (cachedImagePath.present) {
       map['cached_image_path'] = Variable<String>(cachedImagePath.value);
     }
+    if (visualRefs.present) {
+      map['visual_refs'] = Variable<String>(visualRefs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9490,6 +9789,9 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
           ..write('ownerUserId: $ownerUserId, ')
           ..write('wgerId: $wgerId, ')
           ..write('name: $name, ')
+          ..write('nameEs: $nameEs, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('category: $category, ')
           ..write('source: $source, ')
           ..write('equipment: $equipment, ')
           ..write('primaryMuscle: $primaryMuscle, ')
@@ -9499,6 +9801,7 @@ class LocalExercisesCompanion extends UpdateCompanion<LocalExercise> {
           ..write('trackingType: $trackingType, ')
           ..write('notes: $notes, ')
           ..write('cachedImagePath: $cachedImagePath, ')
+          ..write('visualRefs: $visualRefs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -16440,6 +16743,17 @@ class $SyncMetadataTable extends SyncMetadata
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _exercisesCatalogEtagMeta =
+      const VerificationMeta('exercisesCatalogEtag');
+  @override
+  late final GeneratedColumn<String> exercisesCatalogEtag =
+      GeneratedColumn<String>(
+        'exercises_catalog_etag',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _lastPulledAtMsMeta = const VerificationMeta(
     'lastPulledAtMs',
   );
@@ -16467,6 +16781,7 @@ class $SyncMetadataTable extends SyncMetadata
     streamKey,
     cursorTs,
     cursorId,
+    exercisesCatalogEtag,
     lastPulledAtMs,
     lastPushedAtMs,
   ];
@@ -16500,6 +16815,15 @@ class $SyncMetadataTable extends SyncMetadata
       context.handle(
         _cursorIdMeta,
         cursorId.isAcceptableOrUnknown(data['cursor_id']!, _cursorIdMeta),
+      );
+    }
+    if (data.containsKey('exercises_catalog_etag')) {
+      context.handle(
+        _exercisesCatalogEtagMeta,
+        exercisesCatalogEtag.isAcceptableOrUnknown(
+          data['exercises_catalog_etag']!,
+          _exercisesCatalogEtagMeta,
+        ),
       );
     }
     if (data.containsKey('last_pulled_at_ms')) {
@@ -16541,6 +16865,10 @@ class $SyncMetadataTable extends SyncMetadata
         DriftSqlType.string,
         data['${effectivePrefix}cursor_id'],
       ),
+      exercisesCatalogEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercises_catalog_etag'],
+      ),
       lastPulledAtMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_pulled_at_ms'],
@@ -16563,12 +16891,14 @@ class SyncMetadataData extends DataClass
   final String streamKey;
   final String? cursorTs;
   final String? cursorId;
+  final String? exercisesCatalogEtag;
   final int? lastPulledAtMs;
   final int? lastPushedAtMs;
   const SyncMetadataData({
     required this.streamKey,
     this.cursorTs,
     this.cursorId,
+    this.exercisesCatalogEtag,
     this.lastPulledAtMs,
     this.lastPushedAtMs,
   });
@@ -16581,6 +16911,9 @@ class SyncMetadataData extends DataClass
     }
     if (!nullToAbsent || cursorId != null) {
       map['cursor_id'] = Variable<String>(cursorId);
+    }
+    if (!nullToAbsent || exercisesCatalogEtag != null) {
+      map['exercises_catalog_etag'] = Variable<String>(exercisesCatalogEtag);
     }
     if (!nullToAbsent || lastPulledAtMs != null) {
       map['last_pulled_at_ms'] = Variable<int>(lastPulledAtMs);
@@ -16600,6 +16933,9 @@ class SyncMetadataData extends DataClass
       cursorId: cursorId == null && nullToAbsent
           ? const Value.absent()
           : Value(cursorId),
+      exercisesCatalogEtag: exercisesCatalogEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exercisesCatalogEtag),
       lastPulledAtMs: lastPulledAtMs == null && nullToAbsent
           ? const Value.absent()
           : Value(lastPulledAtMs),
@@ -16618,6 +16954,9 @@ class SyncMetadataData extends DataClass
       streamKey: serializer.fromJson<String>(json['streamKey']),
       cursorTs: serializer.fromJson<String?>(json['cursorTs']),
       cursorId: serializer.fromJson<String?>(json['cursorId']),
+      exercisesCatalogEtag: serializer.fromJson<String?>(
+        json['exercisesCatalogEtag'],
+      ),
       lastPulledAtMs: serializer.fromJson<int?>(json['lastPulledAtMs']),
       lastPushedAtMs: serializer.fromJson<int?>(json['lastPushedAtMs']),
     );
@@ -16629,6 +16968,7 @@ class SyncMetadataData extends DataClass
       'streamKey': serializer.toJson<String>(streamKey),
       'cursorTs': serializer.toJson<String?>(cursorTs),
       'cursorId': serializer.toJson<String?>(cursorId),
+      'exercisesCatalogEtag': serializer.toJson<String?>(exercisesCatalogEtag),
       'lastPulledAtMs': serializer.toJson<int?>(lastPulledAtMs),
       'lastPushedAtMs': serializer.toJson<int?>(lastPushedAtMs),
     };
@@ -16638,12 +16978,16 @@ class SyncMetadataData extends DataClass
     String? streamKey,
     Value<String?> cursorTs = const Value.absent(),
     Value<String?> cursorId = const Value.absent(),
+    Value<String?> exercisesCatalogEtag = const Value.absent(),
     Value<int?> lastPulledAtMs = const Value.absent(),
     Value<int?> lastPushedAtMs = const Value.absent(),
   }) => SyncMetadataData(
     streamKey: streamKey ?? this.streamKey,
     cursorTs: cursorTs.present ? cursorTs.value : this.cursorTs,
     cursorId: cursorId.present ? cursorId.value : this.cursorId,
+    exercisesCatalogEtag: exercisesCatalogEtag.present
+        ? exercisesCatalogEtag.value
+        : this.exercisesCatalogEtag,
     lastPulledAtMs: lastPulledAtMs.present
         ? lastPulledAtMs.value
         : this.lastPulledAtMs,
@@ -16656,6 +17000,9 @@ class SyncMetadataData extends DataClass
       streamKey: data.streamKey.present ? data.streamKey.value : this.streamKey,
       cursorTs: data.cursorTs.present ? data.cursorTs.value : this.cursorTs,
       cursorId: data.cursorId.present ? data.cursorId.value : this.cursorId,
+      exercisesCatalogEtag: data.exercisesCatalogEtag.present
+          ? data.exercisesCatalogEtag.value
+          : this.exercisesCatalogEtag,
       lastPulledAtMs: data.lastPulledAtMs.present
           ? data.lastPulledAtMs.value
           : this.lastPulledAtMs,
@@ -16671,6 +17018,7 @@ class SyncMetadataData extends DataClass
           ..write('streamKey: $streamKey, ')
           ..write('cursorTs: $cursorTs, ')
           ..write('cursorId: $cursorId, ')
+          ..write('exercisesCatalogEtag: $exercisesCatalogEtag, ')
           ..write('lastPulledAtMs: $lastPulledAtMs, ')
           ..write('lastPushedAtMs: $lastPushedAtMs')
           ..write(')'))
@@ -16682,6 +17030,7 @@ class SyncMetadataData extends DataClass
     streamKey,
     cursorTs,
     cursorId,
+    exercisesCatalogEtag,
     lastPulledAtMs,
     lastPushedAtMs,
   );
@@ -16692,6 +17041,7 @@ class SyncMetadataData extends DataClass
           other.streamKey == this.streamKey &&
           other.cursorTs == this.cursorTs &&
           other.cursorId == this.cursorId &&
+          other.exercisesCatalogEtag == this.exercisesCatalogEtag &&
           other.lastPulledAtMs == this.lastPulledAtMs &&
           other.lastPushedAtMs == this.lastPushedAtMs);
 }
@@ -16700,6 +17050,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
   final Value<String> streamKey;
   final Value<String?> cursorTs;
   final Value<String?> cursorId;
+  final Value<String?> exercisesCatalogEtag;
   final Value<int?> lastPulledAtMs;
   final Value<int?> lastPushedAtMs;
   final Value<int> rowid;
@@ -16707,6 +17058,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     this.streamKey = const Value.absent(),
     this.cursorTs = const Value.absent(),
     this.cursorId = const Value.absent(),
+    this.exercisesCatalogEtag = const Value.absent(),
     this.lastPulledAtMs = const Value.absent(),
     this.lastPushedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -16715,6 +17067,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     required String streamKey,
     this.cursorTs = const Value.absent(),
     this.cursorId = const Value.absent(),
+    this.exercisesCatalogEtag = const Value.absent(),
     this.lastPulledAtMs = const Value.absent(),
     this.lastPushedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -16723,6 +17076,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     Expression<String>? streamKey,
     Expression<String>? cursorTs,
     Expression<String>? cursorId,
+    Expression<String>? exercisesCatalogEtag,
     Expression<int>? lastPulledAtMs,
     Expression<int>? lastPushedAtMs,
     Expression<int>? rowid,
@@ -16731,6 +17085,8 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
       if (streamKey != null) 'stream_key': streamKey,
       if (cursorTs != null) 'cursor_ts': cursorTs,
       if (cursorId != null) 'cursor_id': cursorId,
+      if (exercisesCatalogEtag != null)
+        'exercises_catalog_etag': exercisesCatalogEtag,
       if (lastPulledAtMs != null) 'last_pulled_at_ms': lastPulledAtMs,
       if (lastPushedAtMs != null) 'last_pushed_at_ms': lastPushedAtMs,
       if (rowid != null) 'rowid': rowid,
@@ -16741,6 +17097,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     Value<String>? streamKey,
     Value<String?>? cursorTs,
     Value<String?>? cursorId,
+    Value<String?>? exercisesCatalogEtag,
     Value<int?>? lastPulledAtMs,
     Value<int?>? lastPushedAtMs,
     Value<int>? rowid,
@@ -16749,6 +17106,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
       streamKey: streamKey ?? this.streamKey,
       cursorTs: cursorTs ?? this.cursorTs,
       cursorId: cursorId ?? this.cursorId,
+      exercisesCatalogEtag: exercisesCatalogEtag ?? this.exercisesCatalogEtag,
       lastPulledAtMs: lastPulledAtMs ?? this.lastPulledAtMs,
       lastPushedAtMs: lastPushedAtMs ?? this.lastPushedAtMs,
       rowid: rowid ?? this.rowid,
@@ -16766,6 +17124,11 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     }
     if (cursorId.present) {
       map['cursor_id'] = Variable<String>(cursorId.value);
+    }
+    if (exercisesCatalogEtag.present) {
+      map['exercises_catalog_etag'] = Variable<String>(
+        exercisesCatalogEtag.value,
+      );
     }
     if (lastPulledAtMs.present) {
       map['last_pulled_at_ms'] = Variable<int>(lastPulledAtMs.value);
@@ -16785,6 +17148,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
           ..write('streamKey: $streamKey, ')
           ..write('cursorTs: $cursorTs, ')
           ..write('cursorId: $cursorId, ')
+          ..write('exercisesCatalogEtag: $exercisesCatalogEtag, ')
           ..write('lastPulledAtMs: $lastPulledAtMs, ')
           ..write('lastPushedAtMs: $lastPushedAtMs, ')
           ..write('rowid: $rowid')
@@ -16883,6 +17247,7 @@ typedef $$LocalUsersTableCreateCompanionBuilder =
       Value<String> planTier,
       Value<int?> maxCustomExercises,
       Value<int?> maxCustomWorkouts,
+      Value<int?> entitlementValidUntilMs,
       Value<int> rowid,
     });
 typedef $$LocalUsersTableUpdateCompanionBuilder =
@@ -16907,6 +17272,7 @@ typedef $$LocalUsersTableUpdateCompanionBuilder =
       Value<String> planTier,
       Value<int?> maxCustomExercises,
       Value<int?> maxCustomWorkouts,
+      Value<int?> entitlementValidUntilMs,
       Value<int> rowid,
     });
 
@@ -17016,6 +17382,11 @@ class $$LocalUsersTableFilterComposer
 
   ColumnFilters<int> get maxCustomWorkouts => $composableBuilder(
     column: $table.maxCustomWorkouts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entitlementValidUntilMs => $composableBuilder(
+    column: $table.entitlementValidUntilMs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -17128,6 +17499,11 @@ class $$LocalUsersTableOrderingComposer
     column: $table.maxCustomWorkouts,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get entitlementValidUntilMs => $composableBuilder(
+    column: $table.entitlementValidUntilMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LocalUsersTableAnnotationComposer
@@ -17220,6 +17596,11 @@ class $$LocalUsersTableAnnotationComposer
     column: $table.maxCustomWorkouts,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get entitlementValidUntilMs => $composableBuilder(
+    column: $table.entitlementValidUntilMs,
+    builder: (column) => column,
+  );
 }
 
 class $$LocalUsersTableTableManager
@@ -17273,6 +17654,7 @@ class $$LocalUsersTableTableManager
                 Value<String> planTier = const Value.absent(),
                 Value<int?> maxCustomExercises = const Value.absent(),
                 Value<int?> maxCustomWorkouts = const Value.absent(),
+                Value<int?> entitlementValidUntilMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalUsersCompanion(
                 id: id,
@@ -17295,6 +17677,7 @@ class $$LocalUsersTableTableManager
                 planTier: planTier,
                 maxCustomExercises: maxCustomExercises,
                 maxCustomWorkouts: maxCustomWorkouts,
+                entitlementValidUntilMs: entitlementValidUntilMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -17319,6 +17702,7 @@ class $$LocalUsersTableTableManager
                 Value<String> planTier = const Value.absent(),
                 Value<int?> maxCustomExercises = const Value.absent(),
                 Value<int?> maxCustomWorkouts = const Value.absent(),
+                Value<int?> entitlementValidUntilMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalUsersCompanion.insert(
                 id: id,
@@ -17341,6 +17725,7 @@ class $$LocalUsersTableTableManager
                 planTier: planTier,
                 maxCustomExercises: maxCustomExercises,
                 maxCustomWorkouts: maxCustomWorkouts,
+                entitlementValidUntilMs: entitlementValidUntilMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -18167,6 +18552,7 @@ typedef $$LocalNutritionGoalsTableCreateCompanionBuilder =
       Value<int> exerciseDaysPerWeek,
       Value<double> goalDeltaPct,
       Value<int> waterGoalMl,
+      Value<int?> bmrKcal,
       Value<int> rowid,
     });
 typedef $$LocalNutritionGoalsTableUpdateCompanionBuilder =
@@ -18187,6 +18573,7 @@ typedef $$LocalNutritionGoalsTableUpdateCompanionBuilder =
       Value<int> exerciseDaysPerWeek,
       Value<double> goalDeltaPct,
       Value<int> waterGoalMl,
+      Value<int?> bmrKcal,
       Value<int> rowid,
     });
 
@@ -18276,6 +18663,11 @@ class $$LocalNutritionGoalsTableFilterComposer
 
   ColumnFilters<int> get waterGoalMl => $composableBuilder(
     column: $table.waterGoalMl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bmrKcal => $composableBuilder(
+    column: $table.bmrKcal,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -18368,6 +18760,11 @@ class $$LocalNutritionGoalsTableOrderingComposer
     column: $table.waterGoalMl,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get bmrKcal => $composableBuilder(
+    column: $table.bmrKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LocalNutritionGoalsTableAnnotationComposer
@@ -18446,6 +18843,9 @@ class $$LocalNutritionGoalsTableAnnotationComposer
     column: $table.waterGoalMl,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get bmrKcal =>
+      $composableBuilder(column: $table.bmrKcal, builder: (column) => column);
 }
 
 class $$LocalNutritionGoalsTableTableManager
@@ -18507,6 +18907,7 @@ class $$LocalNutritionGoalsTableTableManager
                 Value<int> exerciseDaysPerWeek = const Value.absent(),
                 Value<double> goalDeltaPct = const Value.absent(),
                 Value<int> waterGoalMl = const Value.absent(),
+                Value<int?> bmrKcal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalNutritionGoalsCompanion(
                 id: id,
@@ -18525,6 +18926,7 @@ class $$LocalNutritionGoalsTableTableManager
                 exerciseDaysPerWeek: exerciseDaysPerWeek,
                 goalDeltaPct: goalDeltaPct,
                 waterGoalMl: waterGoalMl,
+                bmrKcal: bmrKcal,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -18545,6 +18947,7 @@ class $$LocalNutritionGoalsTableTableManager
                 Value<int> exerciseDaysPerWeek = const Value.absent(),
                 Value<double> goalDeltaPct = const Value.absent(),
                 Value<int> waterGoalMl = const Value.absent(),
+                Value<int?> bmrKcal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalNutritionGoalsCompanion.insert(
                 id: id,
@@ -18563,6 +18966,7 @@ class $$LocalNutritionGoalsTableTableManager
                 exerciseDaysPerWeek: exerciseDaysPerWeek,
                 goalDeltaPct: goalDeltaPct,
                 waterGoalMl: waterGoalMl,
+                bmrKcal: bmrKcal,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -20887,6 +21291,9 @@ typedef $$LocalExercisesTableCreateCompanionBuilder =
       Value<String?> ownerUserId,
       Value<int?> wgerId,
       required String name,
+      Value<String?> nameEs,
+      Value<String?> nameEn,
+      Value<String> category,
       required String source,
       required String equipment,
       required String primaryMuscle,
@@ -20896,6 +21303,7 @@ typedef $$LocalExercisesTableCreateCompanionBuilder =
       Value<String> trackingType,
       Value<String?> notes,
       Value<String?> cachedImagePath,
+      Value<String> visualRefs,
       Value<int> rowid,
     });
 typedef $$LocalExercisesTableUpdateCompanionBuilder =
@@ -20908,6 +21316,9 @@ typedef $$LocalExercisesTableUpdateCompanionBuilder =
       Value<String?> ownerUserId,
       Value<int?> wgerId,
       Value<String> name,
+      Value<String?> nameEs,
+      Value<String?> nameEn,
+      Value<String> category,
       Value<String> source,
       Value<String> equipment,
       Value<String> primaryMuscle,
@@ -20917,6 +21328,7 @@ typedef $$LocalExercisesTableUpdateCompanionBuilder =
       Value<String> trackingType,
       Value<String?> notes,
       Value<String?> cachedImagePath,
+      Value<String> visualRefs,
       Value<int> rowid,
     });
 
@@ -20969,6 +21381,21 @@ class $$LocalExercisesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get nameEs => $composableBuilder(
+    column: $table.nameEs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnFilters(column),
@@ -21011,6 +21438,11 @@ class $$LocalExercisesTableFilterComposer
 
   ColumnFilters<String> get cachedImagePath => $composableBuilder(
     column: $table.cachedImagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get visualRefs => $composableBuilder(
+    column: $table.visualRefs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -21064,6 +21496,21 @@ class $$LocalExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nameEs => $composableBuilder(
+    column: $table.nameEs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -21106,6 +21553,11 @@ class $$LocalExercisesTableOrderingComposer
 
   ColumnOrderings<String> get cachedImagePath => $composableBuilder(
     column: $table.cachedImagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get visualRefs => $composableBuilder(
+    column: $table.visualRefs,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -21151,6 +21603,15 @@ class $$LocalExercisesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  GeneratedColumn<String> get nameEs =>
+      $composableBuilder(column: $table.nameEs, builder: (column) => column);
+
+  GeneratedColumn<String> get nameEn =>
+      $composableBuilder(column: $table.nameEn, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
@@ -21187,6 +21648,11 @@ class $$LocalExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get cachedImagePath => $composableBuilder(
     column: $table.cachedImagePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get visualRefs => $composableBuilder(
+    column: $table.visualRefs,
     builder: (column) => column,
   );
 }
@@ -21232,6 +21698,9 @@ class $$LocalExercisesTableTableManager
                 Value<String?> ownerUserId = const Value.absent(),
                 Value<int?> wgerId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> nameEs = const Value.absent(),
+                Value<String?> nameEn = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> equipment = const Value.absent(),
                 Value<String> primaryMuscle = const Value.absent(),
@@ -21241,6 +21710,7 @@ class $$LocalExercisesTableTableManager
                 Value<String> trackingType = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> cachedImagePath = const Value.absent(),
+                Value<String> visualRefs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalExercisesCompanion(
                 id: id,
@@ -21251,6 +21721,9 @@ class $$LocalExercisesTableTableManager
                 ownerUserId: ownerUserId,
                 wgerId: wgerId,
                 name: name,
+                nameEs: nameEs,
+                nameEn: nameEn,
+                category: category,
                 source: source,
                 equipment: equipment,
                 primaryMuscle: primaryMuscle,
@@ -21260,6 +21733,7 @@ class $$LocalExercisesTableTableManager
                 trackingType: trackingType,
                 notes: notes,
                 cachedImagePath: cachedImagePath,
+                visualRefs: visualRefs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -21272,6 +21746,9 @@ class $$LocalExercisesTableTableManager
                 Value<String?> ownerUserId = const Value.absent(),
                 Value<int?> wgerId = const Value.absent(),
                 required String name,
+                Value<String?> nameEs = const Value.absent(),
+                Value<String?> nameEn = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 required String source,
                 required String equipment,
                 required String primaryMuscle,
@@ -21281,6 +21758,7 @@ class $$LocalExercisesTableTableManager
                 Value<String> trackingType = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> cachedImagePath = const Value.absent(),
+                Value<String> visualRefs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalExercisesCompanion.insert(
                 id: id,
@@ -21291,6 +21769,9 @@ class $$LocalExercisesTableTableManager
                 ownerUserId: ownerUserId,
                 wgerId: wgerId,
                 name: name,
+                nameEs: nameEs,
+                nameEn: nameEn,
+                category: category,
                 source: source,
                 equipment: equipment,
                 primaryMuscle: primaryMuscle,
@@ -21300,6 +21781,7 @@ class $$LocalExercisesTableTableManager
                 trackingType: trackingType,
                 notes: notes,
                 cachedImagePath: cachedImagePath,
+                visualRefs: visualRefs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24690,6 +25172,7 @@ typedef $$SyncMetadataTableCreateCompanionBuilder =
       required String streamKey,
       Value<String?> cursorTs,
       Value<String?> cursorId,
+      Value<String?> exercisesCatalogEtag,
       Value<int?> lastPulledAtMs,
       Value<int?> lastPushedAtMs,
       Value<int> rowid,
@@ -24699,6 +25182,7 @@ typedef $$SyncMetadataTableUpdateCompanionBuilder =
       Value<String> streamKey,
       Value<String?> cursorTs,
       Value<String?> cursorId,
+      Value<String?> exercisesCatalogEtag,
       Value<int?> lastPulledAtMs,
       Value<int?> lastPushedAtMs,
       Value<int> rowid,
@@ -24725,6 +25209,11 @@ class $$SyncMetadataTableFilterComposer
 
   ColumnFilters<String> get cursorId => $composableBuilder(
     column: $table.cursorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exercisesCatalogEtag => $composableBuilder(
+    column: $table.exercisesCatalogEtag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24763,6 +25252,11 @@ class $$SyncMetadataTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get exercisesCatalogEtag => $composableBuilder(
+    column: $table.exercisesCatalogEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastPulledAtMs => $composableBuilder(
     column: $table.lastPulledAtMs,
     builder: (column) => ColumnOrderings(column),
@@ -24791,6 +25285,11 @@ class $$SyncMetadataTableAnnotationComposer
 
   GeneratedColumn<String> get cursorId =>
       $composableBuilder(column: $table.cursorId, builder: (column) => column);
+
+  GeneratedColumn<String> get exercisesCatalogEtag => $composableBuilder(
+    column: $table.exercisesCatalogEtag,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get lastPulledAtMs => $composableBuilder(
     column: $table.lastPulledAtMs,
@@ -24837,6 +25336,7 @@ class $$SyncMetadataTableTableManager
                 Value<String> streamKey = const Value.absent(),
                 Value<String?> cursorTs = const Value.absent(),
                 Value<String?> cursorId = const Value.absent(),
+                Value<String?> exercisesCatalogEtag = const Value.absent(),
                 Value<int?> lastPulledAtMs = const Value.absent(),
                 Value<int?> lastPushedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -24844,6 +25344,7 @@ class $$SyncMetadataTableTableManager
                 streamKey: streamKey,
                 cursorTs: cursorTs,
                 cursorId: cursorId,
+                exercisesCatalogEtag: exercisesCatalogEtag,
                 lastPulledAtMs: lastPulledAtMs,
                 lastPushedAtMs: lastPushedAtMs,
                 rowid: rowid,
@@ -24853,6 +25354,7 @@ class $$SyncMetadataTableTableManager
                 required String streamKey,
                 Value<String?> cursorTs = const Value.absent(),
                 Value<String?> cursorId = const Value.absent(),
+                Value<String?> exercisesCatalogEtag = const Value.absent(),
                 Value<int?> lastPulledAtMs = const Value.absent(),
                 Value<int?> lastPushedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -24860,6 +25362,7 @@ class $$SyncMetadataTableTableManager
                 streamKey: streamKey,
                 cursorTs: cursorTs,
                 cursorId: cursorId,
+                exercisesCatalogEtag: exercisesCatalogEtag,
                 lastPulledAtMs: lastPulledAtMs,
                 lastPushedAtMs: lastPushedAtMs,
                 rowid: rowid,

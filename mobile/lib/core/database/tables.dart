@@ -33,6 +33,7 @@ class LocalUsers extends Table with SyncEntityColumns {
   TextColumn get planTier => text().withDefault(const Constant<String>('free'))();
   IntColumn get maxCustomExercises => integer().nullable().withDefault(const Constant<int>(6))();
   IntColumn get maxCustomWorkouts => integer().nullable().withDefault(const Constant<int>(4))();
+  IntColumn get entitlementValidUntilMs => integer().nullable()();
 }
 
 class LocalUserPreferences extends Table with SyncEntityColumns {
@@ -70,6 +71,7 @@ class LocalNutritionGoals extends Table with SyncEntityColumns {
   IntColumn get exerciseDaysPerWeek => integer().withDefault(const Constant<int>(4))();
   RealColumn get goalDeltaPct => real().withDefault(const Constant<double>(0))();
   IntColumn get waterGoalMl => integer().withDefault(const Constant<int>(2500))();
+  IntColumn get bmrKcal => integer().nullable()();
 }
 
 class LocalWeightEntries extends Table with SyncEntityColumns {
@@ -147,6 +149,9 @@ class LocalExercises extends Table with SyncEntityColumns {
   TextColumn get ownerUserId => text().nullable()();
   IntColumn get wgerId => integer().nullable()();
   TextColumn get name => text()();
+  TextColumn get nameEs => text().nullable()();
+  TextColumn get nameEn => text().nullable()();
+  TextColumn get category => text().withDefault(const Constant<String>('other'))();
   TextColumn get source => text()();
   TextColumn get equipment => text()();
   TextColumn get primaryMuscle => text()();
@@ -156,6 +161,7 @@ class LocalExercises extends Table with SyncEntityColumns {
   TextColumn get trackingType => text().withDefault(const Constant<String>('weight_reps'))();
   TextColumn get notes => text().nullable()();
   TextColumn get cachedImagePath => text().nullable()();
+  TextColumn get visualRefs => text().withDefault(const Constant<String>('[]'))();
 }
 
 class LocalTrainingPlans extends Table with SyncEntityColumns {
@@ -263,11 +269,12 @@ class SyncOutbox extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{operationId};
 }
 
-/// Persists `/api/v1/sync/pull` TIMESTAMPTZ(3) cursors and sync watermarks.
+/// Persists `/api/v1/sync/pull` TIMESTAMPTZ(3) cursors, watermarks, and public catalog ETags.
 class SyncMetadata extends Table {
   TextColumn get streamKey => text()();
   TextColumn get cursorTs => text().nullable()();
   TextColumn get cursorId => text().nullable()();
+  TextColumn get exercisesCatalogEtag => text().nullable()();
   IntColumn get lastPulledAtMs => integer().nullable()();
   IntColumn get lastPushedAtMs => integer().nullable()();
 

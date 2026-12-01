@@ -157,35 +157,50 @@ void main() {
   testWidgets('IronApp boots cleanly, renders reactive Hub state, and navigates GoRouter shells', (
     WidgetTester tester,
   ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
     final nowMs = DateTime.utc(2026, 11, 30, 21, 0, 0, 123).millisecondsSinceEpoch;
-    final seededUser = LocalUser(
-      id: '01937e50-0000-7000-8000-000000000001',
-      createdAtMs: nowMs,
-      updatedAtMs: nowMs,
-      deletedAtMs: null,
-      version: 1,
-      email: 'elena@iron.app',
-      handle: 'elena456',
-      displayName: 'Elena Morales',
-      bio: '',
-      specialty: 'general',
-      avatarPreset: null,
-      avatarUrl: null,
-      birthDateIso: null,
-      biologicalSex: 'female',
-      heightCm: 168.0,
-      startWeightKg: 64.0,
-      goalWeightKg: 60.0,
-      planTier: 'free',
-      maxCustomExercises: 6,
-      maxCustomWorkouts: 4,
-    );
+    const userId = '01937e50-0000-7000-8000-000000000001';
+    await db.into(db.localUsers).insert(
+          LocalUsersCompanion.insert(
+            id: userId,
+            email: 'elena@iron.app',
+            handle: 'elena456',
+            displayName: 'Elena Morales',
+            biologicalSex: const Value<String?>('female'),
+            heightCm: const Value<double?>(168.0),
+            startWeightKg: const Value<double?>(64.0),
+            goalWeightKg: const Value<double?>(60.0),
+            createdAtMs: nowMs,
+            updatedAtMs: nowMs,
+          ),
+        );
+    await db.into(db.syncOutbox).insert(
+          SyncOutboxCompanion.insert(
+            operationId: 'op-1',
+            entityType: 'weight_entry',
+            entityId: 'w-1',
+            opType: 'UPSERT',
+            payloadJson: '{}',
+            clientUpdatedAtMs: nowMs,
+          ),
+        );
+    await db.into(db.syncOutbox).insert(
+          SyncOutboxCompanion.insert(
+            operationId: 'op-2',
+            entityType: 'weight_entry',
+            entityId: 'w-2',
+            opType: 'UPSERT',
+            payloadJson: '{}',
+            clientUpdatedAtMs: nowMs,
+          ),
+        );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
-          primaryUserStreamProvider.overrideWith((_) => Stream<LocalUser?>.value(seededUser)),
-          pendingOutboxCountProvider.overrideWith((_) => Stream<int>.value(2)),
+          appDatabaseProvider.overrideWithValue(db),
         ],
         child: const IronApp(),
       ),
@@ -198,11 +213,17 @@ void main() {
     expect(find.text('Nutrición'), findsOneWidget);
     expect(find.text('Gym'), findsOneWidget);
 
+    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Gym'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gym · Tu plan'), findsOneWidget);
     expect(find.text('Biblioteca'), findsOneWidget);
     expect(find.text('Libre'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
   });
 }

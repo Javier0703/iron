@@ -74,6 +74,40 @@ abstract final class IronColors {
   static const Color scrimModal = Color.fromRGBO(20, 27, 23, 0.48);
   static const Color heroBorderSubtle = Color.fromRGBO(255, 255, 255, 0.08);
   static const Color heroTrackTranslucent = Color.fromRGBO(255, 255, 255, 0.14);
+
+  // Additional UI tokens for B2 screens (100% faithful to /design/ prototypes)
+  static const Color transparent = Color(0x00000000);
+  static const Color dangerHover = Color(0xFFFADEDE);
+  static const Color dangerBorder = Color(0xFFF5D0D0);
+  static const Color borderChipOlive = Color(0xFFDCE3CE);
+  static const Color trackLightEmpty = Color(0xFFE8ECE2);
+  static const Color switchTrackOff = Color(0xFFDDE1D8);
+  static const Color bodyChipText = Color(0xFF4A514C);
+  static const Color darkFieldBg = Color(0xFF1A221E);
+  static const Color darkFieldBorder = Color(0xFF34413A);
+  static const Color darkBorderMuted = Color(0xFF36433C);
+  static const Color darkSubtleText = Color(0xFF7F8883);
+  static const Color chartGridLine = Color(0xFFEDF0E9);
+  static const Color chartGoalLine = Color(0xFF9EA89D);
+  static const Color chartTooltipLine = Color(0xFFC8D1C2);
+  static const Color bmiUnderweight = Color(0xFF60A5FA);
+  static const Color bmiOverweight = Color(0xFFE5A067);
+  static const Color bmiObese = Color(0xFFF87171);
+  static const Color googleBlue = Color(0xFF4285F4);
+  static const Color googleGreen = Color(0xFF34A853);
+  static const Color googleYellow = Color(0xFFFBBC05);
+  static const Color googleRed = Color(0xFFEA4335);
+  static const Color warningBgLight = Color(0xFFFFF8EC);
+  static const Color warningBorderLight = Color(0xFFF3DEC0);
+  static const Color heroLimeGlow = Color.fromRGBO(210, 248, 94, 0.14);
+  static const Color heroLimeTintBg = Color.fromRGBO(210, 248, 94, 0.12);
+  static const Color heroLimeTintBorder = Color.fromRGBO(210, 248, 94, 0.30);
+  static const Color heroWhiteTint = Color.fromRGBO(255, 255, 255, 0.08);
+  static const Color heroWhiteTintStrong = Color.fromRGBO(255, 255, 255, 0.12);
+  static const Color heroWhiteBorder = Color.fromRGBO(255, 255, 255, 0.14);
+  static const Color heroWhiteSubtle = Color.fromRGBO(255, 255, 255, 0.55);
+  static const Color tabBarBg = Color.fromRGBO(255, 255, 255, 0.95);
+  static const Color tabBarBorder = Color.fromRGBO(236, 238, 233, 0.90);
 }
 
 /// Canonical IRON typography tokens using offline-bundled `Inter` and `tabular-nums`.
