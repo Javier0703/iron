@@ -393,10 +393,11 @@ func (h *HTTPHandler) writeDomainError(w http.ResponseWriter, r *http.Request, e
 }
 
 func decodeNullableString(raw json.RawMessage, val **string, clear *bool) error {
-	if len(raw) == 0 {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" {
 		return nil
 	}
-	if string(raw) == "null" {
+	if trimmed == "null" {
 		*clear = true
 		return nil
 	}
@@ -409,10 +410,11 @@ func decodeNullableString(raw json.RawMessage, val **string, clear *bool) error 
 }
 
 func decodeNullableFloat(raw json.RawMessage, val **float64, clear *bool) error {
-	if len(raw) == 0 {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" {
 		return nil
 	}
-	if string(raw) == "null" {
+	if trimmed == "null" {
 		*clear = true
 		return nil
 	}

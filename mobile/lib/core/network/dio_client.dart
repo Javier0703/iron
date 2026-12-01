@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iron_mobile/core/auth/auth_models.dart';
 import 'package:iron_mobile/core/auth/session_lifecycle_manager.dart';
@@ -87,16 +89,35 @@ class ApiFailure implements Exception {
       'ApiFailure($code, status=$statusCode, req=$requestId): $message';
 }
 
-const String _defaultBaseUrl = String.fromEnvironment(
-  'IRON_API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8080/api/v1',
-);
+const String _envBaseUrl = String.fromEnvironment('IRON_API_BASE_URL');
+
+/// Resolves the platform-appropriate default API base URL unless overridden via
+/// `--dart-define=IRON_API_BASE_URL=...` or explicit test overrides.
+String resolveDefaultIronBaseUrl({
+  String? envOverride,
+  TargetPlatform? platformOverride,
+  bool? isWebOverride,
+}) {
+  final configured = (envOverride ?? _envBaseUrl).trim();
+  if (configured.isNotEmpty) {
+    return configured;
+  }
+  final isWeb = isWebOverride ?? kIsWeb;
+  if (isWeb) {
+    return 'http://127.0.0.1:8080/api/v1';
+  }
+  final platform = platformOverride ?? defaultTargetPlatform;
+  if (platform == TargetPlatform.android) {
+    return 'http://10.0.2.2:8080/api/v1';
+  }
+  return 'http://127.0.0.1:8080/api/v1';
+}
 
 /// Builds the IRON Dio client exclusively for remote repositories and `SyncEngine`.
 /// When [tokenStorage] and [sessionLifecycle] are provided, attaches [AuthInterceptor]
 /// for Bearer injection and serialized single-flight refresh token rotation.
 Dio createIronDioClient({
-  String baseUrl = _defaultBaseUrl,
+  String? baseUrl,
   TokenStorage? tokenStorage,
   SessionLifecycleManager? sessionLifecycle,
   Future<void> Function(AuthSessionDto session)? onSessionRefreshed,
@@ -105,7 +126,7 @@ Dio createIronDioClient({
 }) {
   final dio = Dio(
     BaseOptions(
-      baseUrl: baseUrl,
+      baseUrl: baseUrl ?? resolveDefaultIronBaseUrl(),
       connectTimeout: const Duration(seconds: 8),
       receiveTimeout: const Duration(seconds: 12),
       sendTimeout: const Duration(seconds: 12),

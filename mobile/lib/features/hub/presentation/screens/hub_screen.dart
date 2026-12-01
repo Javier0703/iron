@@ -80,78 +80,93 @@ class IronHubScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 const IronBrandPill(),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (pendingOps > 0) ...<Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: IronColors.tintOlive,
-                          borderRadius: IronRadii.pillBorder,
-                          border: Border.all(color: IronColors.borderChipOlive),
-                        ),
-                        child: Text(
-                          'Outbox: $pendingOps',
-                          style: IronTypography.labelCompact.tabular.copyWith(
-                            fontSize: 11,
-                            color: IronColors.accentOlive,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (pendingOps > 0) ...<Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (overview?.profile != null)
-                      Material(
-                        color: IronColors.card,
-                        shape: const StadiumBorder(
-                          side: BorderSide(color: IronColors.borderCard),
-                        ),
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: () => showIronBottomSheet<void>(
-                            context: context,
-                            builder: (_) => AccountManagementSheet(
-                              profile: overview!.profile,
+                          decoration: BoxDecoration(
+                            color: IronColors.tintOlive,
+                            borderRadius: IronRadii.pillBorder,
+                            border: Border.all(color: IronColors.borderChipOlive),
+                          ),
+                          child: Text(
+                            'Outbox: $pendingOps',
+                            style: IronTypography.labelCompact.tabular.copyWith(
+                              fontSize: 11,
+                              color: IronColors.accentOlive,
                             ),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: const BoxDecoration(
-                                    color: IronColors.hero,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    _initialsFrom(displayName),
-                                    style: IronTypography.labelCompact.copyWith(
-                                      fontSize: 11,
-                                      color: IronColors.accentLime,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (overview?.profile != null)
+                        Flexible(
+                          child: Material(
+                            color: IronColors.card,
+                            shape: const StadiumBorder(
+                              side: BorderSide(color: IronColors.borderCard),
+                            ),
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: () => showIronBottomSheet<void>(
+                                context: context,
+                                builder: (_) => AccountManagementSheet(
+                                  profile: overview!.profile,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: const BoxDecoration(
+                                        color: IronColors.hero,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _initialsFrom(displayName),
+                                        style: IronTypography.labelCompact.copyWith(
+                                          fontSize: 11,
+                                          color: IronColors.accentLime,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 112,
+                                        ),
+                                        child: Text(
+                                          '@$handle',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style:
+                                              IronTypography.labelCompact.copyWith(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '@$handle',
-                                  style: IronTypography.labelCompact.copyWith(
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -172,23 +187,26 @@ class IronHubScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text('VISIÓN DIARIA', style: IronTypography.kickerUppercase),
-                            SizedBox(height: 6),
-                            Text('Resumen general', style: IronTypography.heroCardTitle),
-                            SizedBox(height: 4),
-                            Text(
-                              'Calorías, entreno y evolución hoy',
-                              style: TextStyle(
-                                fontFamily: IronTypography.fontFamily,
-                                fontSize: 13,
-                                color: IronColors.textDarkMuted,
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text('VISIÓN DIARIA', style: IronTypography.kickerUppercase),
+                              SizedBox(height: 6),
+                              Text('Resumen general', style: IronTypography.heroCardTitle),
+                              SizedBox(height: 4),
+                              Text(
+                                'Calorías, entreno y evolución hoy',
+                                style: TextStyle(
+                                  fontFamily: IronTypography.fontFamily,
+                                  fontSize: 13,
+                                  color: IronColors.textDarkMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 10),
                         Container(
                           width: 40,
                           height: 40,
@@ -293,13 +311,18 @@ class IronHubScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(
-                          '${UnitConverter.formatEnergy(consumedKcal.toDouble(), prefs)} / ${UnitConverter.formatEnergy(targetKcal.toDouble(), prefs)}',
-                          style: IronTypography.labelCompact.tabular.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text(
+                            '${UnitConverter.formatEnergy(consumedKcal.toDouble(), prefs)} / ${UnitConverter.formatEnergy(targetKcal.toDouble(), prefs)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IronTypography.labelCompact.tabular.copyWith(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 9,
@@ -335,20 +358,20 @@ class IronHubScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
                       children: <Widget>[
                         _MacroMiniPill(
                           dotColor: IronColors.macroProteinDot,
                           label:
                               'P ${UnitConverter.formatFoodGrams(overview?.consumedProteinG ?? 0, prefs)}',
                         ),
-                        const SizedBox(width: 12),
                         _MacroMiniPill(
                           dotColor: IronColors.macroCarbs,
                           label:
                               'C ${UnitConverter.formatFoodGrams(overview?.consumedCarbsG ?? 0, prefs)}',
                         ),
-                        const SizedBox(width: 12),
                         _MacroMiniPill(
                           dotColor: IronColors.macroFats,
                           label:

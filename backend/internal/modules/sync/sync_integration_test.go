@@ -509,3 +509,223 @@ func TestSyncPushPullIdempotencyLWWSoftDeletePaginationAndAntiIDOR(t *testing.T)
 		t.Fatalf("expected distinct user IDs")
 	}
 }
+
+func TestSyncAuditRegressionsProfileClearingBMRMealSlotReplacementAndExerciseValidation(t *testing.T) {
+	env := setupSyncTestEnv(t)
+	user, tok := createSyncUser(t, env, "audit_reg")
+
+	mustUUID := func() uuid.UUID {
+		id, err := uuid.NewV7()
+		if err != nil {
+			t.Fatalf("uuid.NewV7: %v", err)
+		}
+		return id
+	}
+
+	baseTS := timeutil.NowUTC().Add(time.Minute)
+
+	// 1. Set anthropometric profile fields + nutrition_goal -> verify bmr_kcal computed & returned in push snapshot
+	goalID := mustUUID()
+	status, raw := doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tok, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_profile",
+				"entity_id":            user.ID,
+				"op_type":              "UPSERT",
+				"base_version":         user.Version,
+				"client_updated_at_ms": baseTS.UnixMilli(),
+				"payload": map[string]any{
+					"birth_date":      "1996-05-10",
+					"biological_sex":  "male",
+					"height_cm":       180.0,
+					"start_weight_kg": 80.0,
+					"goal_weight_kg":  75.0,
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "nutrition_goal",
+				"entity_id":            goalID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": baseTS.Add(10 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"id":                     goalID,
+					"target_kcal":            2300,
+					"maintenance_kcal":       2600,
+					"diet_type":              "high_protein",
+					"protein_pct":            35,
+					"carbs_pct":              40,
+					"fats_pct":               25,
+					"exercise_days_per_week": 4,
+					"goal_delta_pct":         -11.5,
+					"water_goal_ml":          3000,
+				},
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 setting profile + goal, got %d: %s", status, string(raw))
+	}
+	var pushResp sync.PushResponse
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode pushResp: %v", err)
+	}
+	if pushResp.Results[1].Status != sync.StatusApplied || pushResp.Results[1].ServerSnapshot == nil {
+		t.Fatalf("expected nutrition_goal applied with snapshot, got %+v", pushResp.Results[1])
+	}
+	if bmrVal, ok := pushResp.Results[1].ServerSnapshot["bmr_kcal"].(float64); !ok || bmrVal <= 0 {
+		t.Fatalf("expected positive bmr_kcal in nutrition_goal push snapshot, got %v", pushResp.Results[1].ServerSnapshot["bmr_kcal"])
+	}
+
+	// Verify /sync/pull includes bmr_kcal for nutrition_goal
+	status, raw = doSyncReq(t, env.router, http.MethodGet, "/api/v1/sync/pull?since="+timeutil.FormatCursorISO(baseTS.Add(-time.Second)), tok, nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 on sync/pull, got %d: %s", status, string(raw))
+	}
+	var pullResp sync.PullResponse
+	if err := json.Unmarshal(raw, &pullResp); err != nil {
+		t.Fatalf("decode pullResp: %v", err)
+	}
+	foundGoalBMR := false
+	for _, ch := range pullResp.Changes {
+		if ch.EntityType == "nutrition_goal" && ch.Data != nil {
+			if bmrVal, ok := ch.Data["bmr_kcal"].(float64); ok && bmrVal > 0 {
+				foundGoalBMR = true
+			}
+		}
+	}
+	if !foundGoalBMR {
+		t.Fatalf("expected /sync/pull nutrition_goal data to include positive bmr_kcal")
+	}
+
+	// 2. Explicit JSON null clears nullable profile fields via /sync/push
+	clearTS := baseTS.Add(100 * time.Millisecond)
+	status, raw = doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tok, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_profile",
+				"entity_id":            user.ID,
+				"op_type":              "UPSERT",
+				"base_version":         2,
+				"client_updated_at_ms": clearTS.UnixMilli(),
+				"payload": map[string]any{
+					"height_cm":      nil,
+					"goal_weight_kg": nil,
+				},
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 clearing nullable profile fields, got %d: %s", status, string(raw))
+	}
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode clear pushResp: %v", err)
+	}
+	snap := pushResp.Results[0].ServerSnapshot
+	if pushResp.Results[0].Status != sync.StatusApplied || snap == nil {
+		t.Fatalf("expected applied profile clear, got %+v", pushResp.Results[0])
+	}
+	if snap["height_cm"] != nil || snap["goal_weight_kg"] != nil {
+		t.Fatalf("expected height_cm and goal_weight_kg cleared to nil, got height=%v goal=%v", snap["height_cm"], snap["goal_weight_kg"])
+	}
+
+	// 3. Offline user_meal_slot replacement at occupied slot_index 0 displaces server default cleanly,
+	// and deleting below minimum 2 active slots is rejected with VALIDATION_ERROR.
+	initialSlots, err := env.usersSvc.ListMealSlots(context.Background(), user.ID)
+	if err != nil || len(initialSlots) != 4 {
+		t.Fatalf("expected 4 initial meal slots, got len=%d err=%v", len(initialSlots), err)
+	}
+	newSlot0 := mustUUID()
+	slotTS := clearTS.Add(50 * time.Millisecond)
+	status, raw = doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tok, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_meal_slot",
+				"entity_id":            newSlot0,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": slotTS.UnixMilli(),
+				"payload": map[string]any{
+					"slot_index": 0,
+					"name":       "Pre-Entreno Offline",
+				},
+			},
+			// Delete slots 2 & 3 -> leaves 2 active slots (allowed)
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_meal_slot",
+				"entity_id":            initialSlots[2].ID,
+				"op_type":              "DELETE",
+				"base_version":         initialSlots[2].Version,
+				"client_updated_at_ms": slotTS.Add(1 * time.Millisecond).UnixMilli(),
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_meal_slot",
+				"entity_id":            initialSlots[3].ID,
+				"op_type":              "DELETE",
+				"base_version":         initialSlots[3].Version,
+				"client_updated_at_ms": slotTS.Add(2 * time.Millisecond).UnixMilli(),
+			},
+			// Attempt deleting slot 1 -> only 1 slot would remain -> MUST be rejected
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "user_meal_slot",
+				"entity_id":            initialSlots[1].ID,
+				"op_type":              "DELETE",
+				"base_version":         initialSlots[1].Version,
+				"client_updated_at_ms": slotTS.Add(3 * time.Millisecond).UnixMilli(),
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 on meal slot batch, got %d: %s", status, string(raw))
+	}
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode meal slot pushResp: %v", err)
+	}
+	for i := 0; i < 3; i++ {
+		if pushResp.Results[i].Status != sync.StatusApplied {
+			t.Fatalf("slot op %d expected applied, got %+v", i, pushResp.Results[i])
+		}
+	}
+	if pushResp.Results[3].Status != sync.StatusRejected || pushResp.Results[3].ErrorCode == nil || *pushResp.Results[3].ErrorCode != "VALIDATION_ERROR" {
+		t.Fatalf("expected 4th delete (below 2 slots) rejected with VALIDATION_ERROR, got %+v", pushResp.Results[3])
+	}
+
+	// 4. Invalid exercise category must reject cleanly with VALIDATION_ERROR (never 500 PG CHECK error)
+	badExID := mustUUID()
+	status, raw = doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tok, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "exercise",
+				"entity_id":            badExID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": slotTS.Add(10 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"name":              "Bad Cat Exercise",
+					"category":          "invalid_cat",
+					"equipment":         "dumbbells",
+					"primary_muscle":    "chest",
+					"secondary_muscles": []string{},
+					"tracking_type":     "weight_reps",
+				},
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 with per-op rejection on invalid exercise category, got %d: %s", status, string(raw))
+	}
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode badEx pushResp: %v", err)
+	}
+	if pushResp.Results[0].Status != sync.StatusRejected || pushResp.Results[0].ErrorCode == nil || *pushResp.Results[0].ErrorCode != "VALIDATION_ERROR" {
+		t.Fatalf("expected VALIDATION_ERROR for invalid exercise category, got %+v", pushResp.Results[0])
+	}
+}

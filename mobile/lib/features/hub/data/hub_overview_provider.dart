@@ -154,6 +154,14 @@ Stream<HubOverviewData?> _combineHubStreams({
   var hasWater = false;
   var hasSessions = false;
   var hasOutbox = false;
+  var doneCount = 0;
+
+  void handleUpstreamDone() {
+    doneCount++;
+    if (doneCount >= 8 && !controller.isClosed) {
+      unawaited(controller.close());
+    }
+  }
 
   void emit() {
     if (controller.isClosed ||
@@ -243,6 +251,7 @@ Stream<HubOverviewData?> _combineHubStreams({
 
   controller = StreamController<HubOverviewData?>.broadcast(
     onListen: () {
+      doneCount = 0;
       subs
         ..add(
           profileStream.listen(
@@ -252,6 +261,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -262,6 +272,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -272,6 +283,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -282,6 +294,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -292,6 +305,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -302,6 +316,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -312,6 +327,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         )
         ..add(
@@ -322,6 +338,7 @@ Stream<HubOverviewData?> _combineHubStreams({
               emit();
             },
             onError: controller.addError,
+            onDone: handleUpstreamDone,
           ),
         );
     },
@@ -330,9 +347,22 @@ Stream<HubOverviewData?> _combineHubStreams({
         unawaited(sub.cancel());
       }
       subs.clear();
-      if (!controller.isClosed) {
-        unawaited(controller.close());
-      }
+      hasProfile = false;
+      hasPrefs = false;
+      hasGoals = false;
+      hasWeights = false;
+      hasDiary = false;
+      hasWater = false;
+      hasSessions = false;
+      hasOutbox = false;
+      profile = null;
+      prefs = null;
+      goals = null;
+      weights = const <WeightEntryEntity>[];
+      diary = const <LocalDiaryEntry>[];
+      water = const <LocalWaterLog>[];
+      sessions = const <LocalWorkoutSession>[];
+      pendingOutbox = 0;
     },
   );
 

@@ -212,8 +212,8 @@ final class ExerciseCatalogSyncService {
 
     return _CatalogPage(
       items: items,
-      nextCursorTs: json['next_cursor_ts'] as String?,
-      nextCursorId: json['next_cursor_id'] as String?,
+      nextCursorTs: _optString(json['next_cursor_ts']),
+      nextCursorId: _optString(json['next_cursor_id']),
       hasMore: hasMore,
       etag: etag is String ? etag : null,
     );
@@ -222,12 +222,12 @@ final class ExerciseCatalogSyncService {
   LocalExercisesCompanion _mapCatalogExerciseToCompanion(
     Map<String, Object?> json,
   ) {
-    final id = json['id'] as String;
-    final name = json['name'] as String;
-    final primaryMuscle = json['primary_muscle'] as String;
-    final equipment = (json['equipment'] as String?) ?? 'other';
-    final source = (json['source'] as String?) ?? 'wger';
-    final trackingType = (json['tracking_type'] as String?) ?? 'weight_reps';
+    final id = _reqString(json['id'], 'id');
+    final name = _reqString(json['name'], 'name');
+    final primaryMuscle = _reqString(json['primary_muscle'], 'primary_muscle');
+    final equipment = _optString(json['equipment']) ?? 'other';
+    final source = _optString(json['source']) ?? 'wger';
+    final trackingType = _optString(json['tracking_type']) ?? 'weight_reps';
     final version = _asInt(json['version']) ?? 1;
     final createdAtMs = _asInt(json['created_at_ms']) ?? _clock.nowUtcMs();
     final updatedAtMs = _asInt(json['updated_at_ms']) ?? createdAtMs;
@@ -237,9 +237,9 @@ final class ExerciseCatalogSyncService {
       ownerUserId: const Value<String?>(null),
       wgerId: Value<int?>(_asInt(json['wger_id'])),
       name: Value<String>(name),
-      nameEs: Value<String?>(json['name_es'] as String?),
-      nameEn: Value<String?>(json['name_en'] as String?),
-      category: Value<String>((json['category'] as String?) ?? 'other'),
+      nameEs: Value<String?>(_optString(json['name_es'])),
+      nameEn: Value<String?>(_optString(json['name_en'])),
+      category: Value<String>(_optString(json['category']) ?? 'other'),
       source: Value<String>(source),
       equipment: Value<String>(equipment),
       primaryMuscle: Value<String>(primaryMuscle),
@@ -253,8 +253,8 @@ final class ExerciseCatalogSyncService {
         _encodeStringList(json['back_anatomy_zones']),
       ),
       trackingType: Value<String>(trackingType),
-      notes: Value<String?>(json['notes'] as String?),
-      cachedImagePath: Value<String?>(json['cached_image_path'] as String?),
+      notes: Value<String?>(_optString(json['notes'])),
+      cachedImagePath: Value<String?>(_optString(json['cached_image_path'])),
       visualRefs: Value<String>(_encodeStringList(json['visual_refs'])),
       version: Value<int>(version),
       createdAtMs: Value<int>(createdAtMs),
@@ -285,6 +285,29 @@ String _encodeStringList(Object? raw) {
     return jsonEncode(raw.whereType<String>().toList(growable: false));
   }
   return '[]';
+}
+
+String _reqString(Object? raw, String field) {
+  if (raw is String && raw.isNotEmpty) {
+    return raw;
+  }
+  throw ApiFailure(
+    code: 'INVALID_RESPONSE',
+    message: 'Malformed $field in exercise catalog payload.',
+  );
+}
+
+String? _optString(Object? raw) {
+  if (raw == null) {
+    return null;
+  }
+  if (raw is String) {
+    return raw;
+  }
+  throw const ApiFailure(
+    code: 'INVALID_RESPONSE',
+    message: 'Malformed string field in exercise catalog payload.',
+  );
 }
 
 int? _asInt(Object? raw) {

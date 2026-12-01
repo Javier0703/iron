@@ -137,6 +137,14 @@ class _ProfileFieldModalState extends ConsumerState<ProfileFieldModal> {
               return;
             }
             heightCm = UnitConverter.feetInchesToCm(feet: ft, inches: inc);
+            if (heightCm < 80 || heightCm > 260) {
+              setState(() {
+                _saving = false;
+                _errorText =
+                    'La altura equivale a fuera del rango permitido (80–260 cm).';
+              });
+              return;
+            }
           } else {
             final cm = double.tryParse(
               _primaryController.text.trim().replaceAll(',', '.'),

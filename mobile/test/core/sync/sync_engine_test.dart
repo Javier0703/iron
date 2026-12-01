@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_mobile/core/auth/session_lifecycle_manager.dart';
@@ -9,6 +12,7 @@ import 'package:iron_mobile/core/sync/connectivity_monitor.dart';
 import 'package:iron_mobile/core/sync/outbox_manager.dart';
 import 'package:iron_mobile/core/sync/sync_constants.dart';
 import 'package:iron_mobile/core/sync/sync_engine.dart';
+import 'package:iron_mobile/core/sync/sync_entity_applier.dart';
 import 'package:iron_mobile/core/sync/sync_models.dart';
 
 import '../../support/test_fakes.dart';
@@ -529,6 +533,505 @@ void main() {
       );
 
       await engine.dispose();
+    },
+  );
+
+  test(
+    'SyncEngine reconciles singleton canonical IDs without duplicating rows, retargets outbox, and preserves bmr_kcal when omitted (C-02)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 12, 1, 10, 0, 0, 0));
+      final tokenStorage = InMemoryTokenStorage();
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'access-1',
+          refreshToken: 'refresh-123456789012345678901234567890',
+          expiresAtMs: 1764700000000,
+          userId: userId,
+        ),
+      );
+      final connectivity = NetworkConnectivityMonitor(initialOnline: true);
+      addTearDown(connectivity.dispose);
+      final outbox = OutboxManager(db);
+
+      const provPrefId = '01937e50-0000-7000-8000-000000009001';
+      const canonPrefId = '01937e50-0000-7000-8000-000000000010';
+      const provGoalId = '01937e50-0000-7000-8000-000000009002';
+      const canonGoalId = '01937e50-0000-7000-8000-000000000020';
+      final tsMs = clock.nowUtcMs();
+
+      await db.into(db.localUsers).insert(
+            LocalUsersCompanion.insert(
+              id: userId,
+              email: 'elena@iron.app',
+              handle: 'elena456',
+              displayName: 'Elena',
+              createdAtMs: tsMs,
+              updatedAtMs: tsMs,
+            ),
+          );
+      await db.into(db.localUserPreferences).insert(
+            LocalUserPreferencesCompanion.insert(
+              id: provPrefId,
+              userId: userId,
+              createdAtMs: tsMs,
+              updatedAtMs: tsMs,
+            ),
+          );
+      await db.into(db.localNutritionGoals).insert(
+            LocalNutritionGoalsCompanion.insert(
+              id: provGoalId,
+              userId: userId,
+              targetKcal: 2100,
+              maintenanceKcal: 2300,
+              proteinPct: 30,
+              carbsPct: 40,
+              fatsPct: 30,
+              bmrKcal: const Value<int?>(1540),
+              createdAtMs: tsMs,
+              updatedAtMs: tsMs,
+            ),
+          );
+
+      // Pending outbox mutations referencing provisional IDs with OLDER timestamps
+      await outbox.enqueueUpsert(
+        entityType: SyncEntityTypes.userPreferences,
+        entityId: provPrefId,
+        payload: <String, Object?>{'weight_unit': 'kg'},
+        baseVersion: 0,
+        clientUpdatedAtMs: tsMs,
+      );
+      await outbox.enqueueUpsert(
+        entityType: SyncEntityTypes.nutritionGoal,
+        entityId: provGoalId,
+        payload: <String, Object?>{'target_kcal': 2100},
+        baseVersion: 0,
+        clientUpdatedAtMs: tsMs,
+      );
+
+      final serverTsMs = tsMs + 2000;
+      final serverTsIso = DateTime.fromMillisecondsSinceEpoch(
+        serverTsMs,
+        isUtc: true,
+      ).toIso8601String();
+
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        if (options.path == '/sync/pull') {
+          return jsonResponseBody(<String, Object?>{
+            'changes': <Map<String, Object?>>[
+              <String, Object?>{
+                'entity_type': 'user_preferences',
+                'entity_id': canonPrefId,
+                'version': 2,
+                'updated_at': serverTsIso,
+                'updated_at_ms': serverTsMs,
+                'deleted_at_ms': null,
+                'is_deleted': false,
+                'data': <String, Object?>{
+                  'id': canonPrefId,
+                  'weight_unit': 'lb',
+                  'height_unit': 'ft_in',
+                  'food_unit': 'oz',
+                  'energy_unit': 'kj',
+                  'water_unit': 'fl_oz',
+                  'decimal_separator': 'dot',
+                },
+              },
+              <String, Object?>{
+                'entity_type': 'nutrition_goal',
+                'entity_id': canonGoalId,
+                'version': 3,
+                'updated_at': serverTsIso,
+                'updated_at_ms': serverTsMs,
+                'deleted_at_ms': null,
+                'is_deleted': false,
+                'data': <String, Object?>{
+                  'id': canonGoalId,
+                  'target_kcal': 2450,
+                  'maintenance_kcal': 2450,
+                  'diet_type': 'balanced',
+                  'protein_pct': 30,
+                  'carbs_pct': 45,
+                  'fats_pct': 25,
+                  'bmr_kcal': 1610,
+                },
+              },
+            ],
+            'next_cursor_ts': serverTsIso,
+            'next_cursor_id': canonGoalId,
+            'has_more': false,
+            'server_time_ms': serverTsMs,
+          });
+        }
+        return jsonResponseBody(<String, Object?>{
+          'results': <Object?>[],
+          'server_time_ms': serverTsMs,
+        });
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final engine = SyncEngine(
+        db: db,
+        dio: dio,
+        tokenStorage: tokenStorage,
+        connectivity: connectivity,
+        clock: clock,
+        outboxManager: outbox,
+      );
+      addTearDown(engine.dispose);
+
+      final pullRes = await engine.pull();
+      expect(pullRes.pulledChanges, 2);
+
+      // Zero duplicate singleton rows; canonical UUIDs adopted
+      final prefsRows = await db.select(db.localUserPreferences).get();
+      expect(prefsRows, hasLength(1));
+      expect(prefsRows.single.id, canonPrefId);
+      expect(prefsRows.single.weightUnit, 'lb');
+
+      final goalRows = await db.select(db.localNutritionGoals).get();
+      expect(goalRows, hasLength(1));
+      expect(goalRows.single.id, canonGoalId);
+      expect(goalRows.single.bmrKcal, 1610);
+
+      // Pending outbox retargeted from provisional IDs to canonical IDs
+      final outboxRows = await db.select(db.syncOutbox).get();
+      expect(
+        outboxRows.map((SyncOutboxData r) => r.entityId).toSet(),
+        equals(<String>{canonPrefId, canonGoalId}),
+      );
+
+      // Authoritative snapshot omitting bmr_kcal preserves existing bmrKcal (1610)
+      await db.transaction(() async {
+        await outbox.enqueueUpsert(
+          entityType: SyncEntityTypes.nutritionGoal,
+          entityId: canonGoalId,
+          payload: <String, Object?>{'target_kcal': 2450},
+          baseVersion: 3,
+          clientUpdatedAtMs: serverTsMs + 10,
+        );
+      });
+      await SyncEntityApplier(db, outbox).applyAuthoritativeSnapshot(
+        entityType: SyncEntityTypes.nutritionGoal,
+        entityId: canonGoalId,
+        snapshot: <String, Object?>{
+          'id': canonGoalId,
+          'target_kcal': 2500,
+          'maintenance_kcal': 2500,
+          'diet_type': 'balanced',
+          'protein_pct': 30,
+          'carbs_pct': 45,
+          'fats_pct': 25,
+        },
+        userId: userId,
+        serverVersion: 4,
+        serverUpdatedAtMs: serverTsMs + 20,
+      );
+      final afterOmitBmr = await db.select(db.localNutritionGoals).get();
+      expect(afterOmitBmr.single.targetKcal, 2500);
+      expect(afterOmitBmr.single.bmrKcal, 1610);
+    },
+  );
+
+  test(
+    'SyncEngine preserves newer local pending outbox edit on push stale_conflict (A-05)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 12, 1, 11, 0, 0, 0));
+      final tokenStorage = InMemoryTokenStorage();
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'access-1',
+          refreshToken: 'refresh-123456789012345678901234567890',
+          expiresAtMs: 1764700000000,
+          userId: userId,
+        ),
+      );
+      final connectivity = NetworkConnectivityMonitor(initialOnline: true);
+      addTearDown(connectivity.dispose);
+      final outbox = OutboxManager(db);
+
+      const weightId = '01937e50-0000-7000-8000-000000009011';
+      final t1 = clock.nowUtcMs();
+
+      await db.into(db.localWeightEntries).insert(
+            LocalWeightEntriesCompanion.insert(
+              id: weightId,
+              userId: userId,
+              weightKg: 70.0,
+              loggedDateIso: '2026-12-01',
+              recordedAtMs: t1,
+              createdAtMs: t1,
+              updatedAtMs: t1,
+            ),
+          );
+      await outbox.enqueueUpsert(
+        entityType: SyncEntityTypes.weightEntry,
+        entityId: weightId,
+        payload: <String, Object?>{
+          'weight_kg': 70.0,
+          'logged_date': '2026-12-01',
+          'recorded_at_ms': t1,
+        },
+        baseVersion: 1,
+        clientUpdatedAtMs: t1,
+      );
+
+      final tLocalNewer = t1 + 5000;
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        expect(options.path, '/sync/push');
+        final data = options.data as Map<String, Object?>;
+        final ops = (data['operations'] as List<Object?>).cast<Map<String, Object?>>();
+
+        // Simulate user editing the weight locally AFTER the batch left the client
+        // with a timestamp newer than server_updated_at_ms!
+        await (db.update(db.localWeightEntries)
+              ..where(($LocalWeightEntriesTable t) => t.id.equals(weightId)))
+            .write(
+          LocalWeightEntriesCompanion(
+            weightKg: const Value<double>(72.5),
+            updatedAtMs: Value<int>(tLocalNewer),
+          ),
+        );
+        await outbox.enqueueUpsert(
+          entityType: SyncEntityTypes.weightEntry,
+          entityId: weightId,
+          payload: <String, Object?>{
+            'weight_kg': 72.5,
+            'logged_date': '2026-12-01',
+            'recorded_at_ms': tLocalNewer,
+          },
+          baseVersion: 1,
+          clientUpdatedAtMs: tLocalNewer,
+        );
+
+        return jsonResponseBody(<String, Object?>{
+          'results': <Map<String, Object?>>[
+            <String, Object?>{
+              'operation_id': ops.first['operation_id'],
+              'entity_id': weightId,
+              'status': 'stale_conflict',
+              'server_version': 3,
+              'server_updated_at_ms': t1 + 1000,
+              'server_snapshot': <String, Object?>{
+                'id': weightId,
+                'weight_kg': 68.0,
+                'logged_date': '2026-12-01',
+                'recorded_at_ms': t1 + 1000,
+                'version': 3,
+                'created_at_ms': t1,
+                'updated_at_ms': t1 + 1000,
+                'deleted_at_ms': null,
+              },
+            },
+          ],
+          'server_time_ms': t1 + 1000,
+        });
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final engine = SyncEngine(
+        db: db,
+        dio: dio,
+        tokenStorage: tokenStorage,
+        connectivity: connectivity,
+        clock: clock,
+        outboxManager: outbox,
+      );
+      addTearDown(engine.dispose);
+
+      await engine.push();
+
+      final row = await (db.select(db.localWeightEntries)
+            ..where(($LocalWeightEntriesTable t) => t.id.equals(weightId)))
+          .getSingle();
+      expect(row.weightKg, 72.5);
+    },
+  );
+
+  test(
+    'SyncEngine.stop() during in-flight /sync/pull cancels request and writes zero rows/cursors (C-03)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 12, 1, 12, 0, 0, 0));
+      final tokenStorage = InMemoryTokenStorage();
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'access-1',
+          refreshToken: 'refresh-123456789012345678901234567890',
+          expiresAtMs: 1764700000000,
+          userId: userId,
+        ),
+      );
+      final connectivity = NetworkConnectivityMonitor(initialOnline: true);
+      addTearDown(connectivity.dispose);
+      final lifecycle = SessionLifecycleManager(
+        tokenStorage: tokenStorage,
+        db: db,
+      );
+      addTearDown(lifecycle.dispose);
+
+      final pullStarted = Completer<void>();
+      final releasePull = Completer<void>();
+      final nowMs = clock.nowUtcMs();
+      final nowIso = DateTime.fromMillisecondsSinceEpoch(
+        nowMs,
+        isUtc: true,
+      ).toIso8601String();
+
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        expect(options.path, '/sync/pull');
+        if (!pullStarted.isCompleted) {
+          pullStarted.complete();
+        }
+        await releasePull.future;
+        return jsonResponseBody(<String, Object?>{
+          'changes': <Map<String, Object?>>[
+            <String, Object?>{
+              'entity_type': 'weight_entry',
+              'entity_id': '01937e50-0000-7000-8000-000000009099',
+              'version': 1,
+              'updated_at': nowIso,
+              'updated_at_ms': nowMs,
+              'deleted_at_ms': null,
+              'is_deleted': false,
+              'data': <String, Object?>{
+                'id': '01937e50-0000-7000-8000-000000009099',
+                'weight_kg': 75.0,
+                'logged_date': '2026-12-01',
+                'recorded_at_ms': nowMs,
+              },
+            },
+          ],
+          'next_cursor_ts': nowIso,
+          'next_cursor_id': '01937e50-0000-7000-8000-000000009099',
+          'has_more': false,
+          'server_time_ms': nowMs,
+        });
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        sessionLifecycle: lifecycle,
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final engine = SyncEngine(
+        db: db,
+        dio: dio,
+        tokenStorage: tokenStorage,
+        connectivity: connectivity,
+        clock: clock,
+        sessionLifecycle: lifecycle,
+      );
+      addTearDown(engine.dispose);
+      await engine.start();
+
+      final pullFuture = engine.pull();
+      await pullStarted.future;
+
+      await lifecycle.revokeSessionAndPurge();
+      releasePull.complete();
+
+      final result = await pullFuture;
+      expect(result.skippedUnauthenticated, isTrue);
+      expect(await db.select(db.localWeightEntries).get(), isEmpty);
+      expect(await db.select(db.syncMetadata).get(), isEmpty);
+    },
+  );
+
+  test(
+    'SyncEngine reverting failed /sync/push waits for exponential backoff instead of looping at outboxDebounce',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 12, 1, 13, 0, 0, 0));
+      final tokenStorage = InMemoryTokenStorage();
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'access-1',
+          refreshToken: 'refresh-123456789012345678901234567890',
+          expiresAtMs: 1764700000000,
+          userId: userId,
+        ),
+      );
+      final connectivity = NetworkConnectivityMonitor(initialOnline: true);
+      addTearDown(connectivity.dispose);
+      final outbox = OutboxManager(db);
+
+      var pushCalls = 0;
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        if (options.path == '/sync/push') {
+          pushCalls++;
+          return emptyResponseBody(statusCode: 500);
+        }
+        return jsonResponseBody(<String, Object?>{
+          'changes': <Object?>[],
+          'next_cursor_ts': null,
+          'next_cursor_id': null,
+          'has_more': false,
+          'server_time_ms': clock.nowUtcMs(),
+        });
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final engine = SyncEngine(
+        db: db,
+        dio: dio,
+        tokenStorage: tokenStorage,
+        connectivity: connectivity,
+        clock: clock,
+        outboxManager: outbox,
+        outboxDebounce: const Duration(milliseconds: 20),
+        initialBackoff: const Duration(milliseconds: 400),
+      );
+      addTearDown(engine.dispose);
+      await engine.start();
+
+      await outbox.enqueueUpsert(
+        entityType: SyncEntityTypes.weightEntry,
+        entityId: '01937e50-0000-7000-8000-000000009088',
+        payload: <String, Object?>{
+          'weight_kg': 70.0,
+          'logged_date': '2026-12-01',
+          'recorded_at_ms': clock.nowUtcMs(),
+        },
+        baseVersion: 0,
+        clientUpdatedAtMs: clock.nowUtcMs(),
+      );
+
+      // Wait longer than outboxDebounce (20ms) x 6, but shorter than initialBackoff (400ms):
+      // pushCalls must stay at 1 (no tight 20ms retry storm).
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+      expect(pushCalls, 1);
+
+      final pendingRows = await db.select(db.syncOutbox).get();
+      expect(pendingRows, hasLength(1));
+      expect(pendingRows.single.status, SyncOutboxStatus.pending);
+      expect(pendingRows.single.retryCount, 1);
     },
   );
 }

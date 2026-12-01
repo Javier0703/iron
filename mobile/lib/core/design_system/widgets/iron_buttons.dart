@@ -136,12 +136,16 @@ class IronSecondaryDarkButton extends StatelessWidget {
                     leading!,
                     const SizedBox(width: 8),
                   ],
-                  Text(
-                    label,
-                    style: IronTypography.labelCompact.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: IronColors.card,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IronTypography.labelCompact.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: IronColors.card,
+                      ),
                     ),
                   ),
                 ],
@@ -207,12 +211,16 @@ class IronOutlineButton extends StatelessWidget {
                     leading!,
                     const SizedBox(width: 8),
                   ],
-                  Text(
-                    label,
-                    style: IronTypography.labelCompact.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: foregroundColor,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IronTypography.labelCompact.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: foregroundColor,
+                      ),
                     ),
                   ),
                 ],

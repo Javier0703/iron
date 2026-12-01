@@ -109,6 +109,13 @@ class _GoalHeightModalState extends ConsumerState<GoalHeightModal> {
         return;
       }
       heightCm = UnitConverter.feetInchesToCm(feet: ft, inches: inc);
+      if (heightCm < 80 || heightCm > 260) {
+        setState(
+          () => _errorText =
+              'La altura equivale a fuera del rango permitido (80–260 cm).',
+        );
+        return;
+      }
     } else {
       final parsedCm = _parseNumber(_cmController.text);
       if (parsedCm == null || parsedCm < 80 || parsedCm > 260) {

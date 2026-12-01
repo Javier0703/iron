@@ -160,21 +160,25 @@ class _CalorieCalculatorSheetState extends State<CalorieCalculatorSheet> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text(
-                          'Datos corporales usados',
-                          style: IronTypography.labelCompact,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${UnitConverter.formatWeight(_weightKg, widget.preferences)} · ${UnitConverter.formatNumber(_heightCm, decimals: 0, separator: widget.preferences.decimalSeparator)} cm · $_ageYears años',
-                          style: IronTypography.bodySecondary.tabular.copyWith(
-                            fontSize: 12,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const Text(
+                            'Datos corporales usados',
+                            style: IronTypography.labelCompact,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            '${UnitConverter.formatWeight(_weightKg, widget.preferences)} · ${UnitConverter.formatHeight(_heightCm, widget.preferences)} · $_ageYears años',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IronTypography.bodySecondary.tabular.copyWith(
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     Icon(
                       _profileDrawerOpen
@@ -274,10 +278,15 @@ class _CalorieCalculatorSheetState extends State<CalorieCalculatorSheet> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'TMB $bmrKcal · Mant. ${UnitConverter.formatEnergy(maintenanceKcal.toDouble(), widget.preferences)}',
-                    style: IronTypography.bodySecondary.tabular.copyWith(
-                      fontSize: 11.5,
+                  Flexible(
+                    child: Text(
+                      'TMB ${UnitConverter.formatEnergy(bmrKcal.toDouble(), widget.preferences)} · Mant. ${UnitConverter.formatEnergy(maintenanceKcal.toDouble(), widget.preferences)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: IronTypography.bodySecondary.tabular.copyWith(
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
                 ],
@@ -335,10 +344,15 @@ class _CalorieCalculatorSheetState extends State<CalorieCalculatorSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  const Text(
-                    'Ajuste sobre mantenimiento',
-                    style: IronTypography.labelCompact,
+                  const Expanded(
+                    child: Text(
+                      'Ajuste sobre mantenimiento',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IronTypography.labelCompact,
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '$deltaPrefix$signedDeltaPct%',
                     style: IronTypography.cardTitle.tabular.copyWith(
@@ -413,25 +427,36 @@ class _CalorieCalculatorSheetState extends State<CalorieCalculatorSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  const Text(
-                    'OBJETIVO CALCULADO',
-                    style: IronTypography.kickerUppercase,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: IronColors.heroLimeTintBg,
-                      borderRadius: IronRadii.pillBorder,
-                      border: Border.all(color: IronColors.heroLimeTintBorder),
-                    ),
+                  const Expanded(
                     child: Text(
-                      paceLabel,
-                      style: IronTypography.labelCompact.tabular.copyWith(
-                        fontSize: 11,
-                        color: IronColors.accentLime,
+                      'OBJETIVO CALCULADO',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: IronTypography.kickerUppercase,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: IronColors.heroLimeTintBg,
+                        borderRadius: IronRadii.pillBorder,
+                        border: Border.all(
+                          color: IronColors.heroLimeTintBorder,
+                        ),
+                      ),
+                      child: Text(
+                        paceLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: IronTypography.labelCompact.tabular.copyWith(
+                          fontSize: 11,
+                          color: IronColors.accentLime,
+                        ),
                       ),
                     ),
                   ),
@@ -459,16 +484,27 @@ class _CalorieCalculatorSheetState extends State<CalorieCalculatorSheet> {
                       ),
                     ),
                   ),
-                  Text(
-                    UnitConverter.formatEnergy(
-                      targetKcal.toDouble(),
-                      widget.preferences,
-                    ),
-                    style: IronTypography.displayHeroMetric.tabular.copyWith(
-                      fontSize: 32,
-                      color: IronColors.accentLime,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          UnitConverter.formatEnergy(
+                            targetKcal.toDouble(),
+                            widget.preferences,
+                          ),
+                          maxLines: 1,
+                          style: IronTypography.displayHeroMetric.tabular
+                              .copyWith(
+                            fontSize: 32,
+                            color: IronColors.accentLime,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   OutlinedButton(
                     onPressed: () =>
                         setState(() => _manualFineOffsetKcal += 25),

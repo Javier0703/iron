@@ -69,6 +69,9 @@ final class SyncEngine {
   bool _started = false;
   bool _disposed = false;
   int _consecutiveFailures = 0;
+  int _sessionGeneration = 0;
+  int _lastKnownPendingCount = 0;
+  CancelToken? _activeCancelToken;
 
   StreamSubscription<bool>? _connectivitySub;
   StreamSubscription<int>? _outboxSub;
@@ -89,44 +92,52 @@ final class SyncEngine {
     _unregisterLifecycleCleanup ??=
         _sessionLifecycle?.registerCleanupCallback(stop);
 
-    final connSub = _connectivity.onConnectivityChanged.listen((bool isOnline) {
+    _connectivitySub = _connectivity.onConnectivityChanged.listen((bool isOnline) {
       if (isOnline && !_disposed && _started) {
         _consecutiveFailures = 0;
         _cancelBackoffTimer();
         unawaited(_triggerBackgroundSync());
       }
     });
-    _connectivitySub = connSub;
-    _sessionLifecycle?.registerSubscription(connSub);
 
-    final outboxSub = _db.watchPendingOutboxCount().listen((int pendingCount) {
-      if (pendingCount > 0 && !_disposed && _started && !_isSyncing) {
+    _outboxSub = _db.watchPendingOutboxCount().listen((int pendingCount) {
+      final previousPending = _lastKnownPendingCount;
+      _lastKnownPendingCount = pendingCount;
+      final hasNewLocalMutation = pendingCount > previousPending;
+      if (pendingCount > 0 &&
+          !_disposed &&
+          _started &&
+          !_isSyncing &&
+          ((_consecutiveFailures == 0 && _backoffTimer == null) ||
+              hasNewLocalMutation)) {
         _scheduleDebouncedSync();
       }
     });
-    _outboxSub = outboxSub;
-    _sessionLifecycle?.registerSubscription(outboxSub);
   }
 
-  /// Stops background listeners and pending timers (e.g. on logout).
+  /// Stops background listeners, cancels active HTTP sync requests, and clears pending timers.
   Future<void> stop() async {
     _started = false;
+    _sessionGeneration++;
     _consecutiveFailures = 0;
+    _lastKnownPendingCount = 0;
     _cancelBackoffTimer();
     _cancelDebounceTimer();
 
-    final connSub = _connectivitySub;
-    _connectivitySub = null;
-    if (connSub != null) {
-      _sessionLifecycle?.unregisterSubscription(connSub);
-      await connSub.cancel();
+    final activeCancel = _activeCancelToken;
+    _activeCancelToken = null;
+    if (activeCancel != null && !activeCancel.isCancelled) {
+      activeCancel.cancel('SyncEngine stopped');
     }
 
-    final outboxSub = _outboxSub;
-    _outboxSub = null;
-    if (outboxSub != null) {
-      _sessionLifecycle?.unregisterSubscription(outboxSub);
-      await outboxSub.cancel();
+    if (_connectivitySub != null) {
+      unawaited(_connectivitySub?.cancel());
+      _connectivitySub = null;
+    }
+
+    if (_outboxSub != null) {
+      unawaited(_outboxSub?.cancel());
+      _outboxSub = null;
     }
   }
 
@@ -144,38 +155,70 @@ final class SyncEngine {
 
   /// Runs a full push-then-pull cycle protected by an anti-race mutex.
   Future<SyncRunResult> syncNow() {
-    return _runUnderMutex((String userId) async {
-      final pushRes = await _pushInternal(userId: userId);
-      final pullRes = await _pullInternal(userId: userId);
-      _consecutiveFailures = 0;
-      _cancelBackoffTimer();
-      return SyncRunResult(
-        skippedBusy: false,
-        skippedUnauthenticated: false,
-        skippedOffline: false,
-        pushedApplied: pushRes.pushedApplied,
-        pushedDuplicateIgnored: pushRes.pushedDuplicateIgnored,
-        pushedStaleConflicts: pushRes.pushedStaleConflicts,
-        pushedRejected: pushRes.pushedRejected,
-        pulledChanges: pullRes.pulledChanges,
-        nextCursorTs: pullRes.nextCursorTs,
-        nextCursorId: pullRes.nextCursorId,
-      );
-    });
+    return _runUnderMutex(
+      (String userId, int generation, CancelToken cancelToken) async {
+        final pushRes = await _pushInternal(
+          userId: userId,
+          generation: generation,
+          cancelToken: cancelToken,
+        );
+        if (_disposed || generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
+        final pullRes = await _pullInternal(
+          userId: userId,
+          generation: generation,
+          cancelToken: cancelToken,
+        );
+        if (_disposed || generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
+        _consecutiveFailures = 0;
+        _cancelBackoffTimer();
+        return SyncRunResult(
+          skippedBusy: false,
+          skippedUnauthenticated: false,
+          skippedOffline: false,
+          pushedApplied: pushRes.pushedApplied,
+          pushedDuplicateIgnored: pushRes.pushedDuplicateIgnored,
+          pushedStaleConflicts: pushRes.pushedStaleConflicts,
+          pushedRejected: pushRes.pushedRejected,
+          pulledChanges: pullRes.pulledChanges,
+          nextCursorTs: pullRes.nextCursorTs,
+          nextCursorId: pullRes.nextCursorId,
+        );
+      },
+    );
   }
 
   /// Drains pending `sync_outbox` mutations via `POST /api/v1/sync/push` under mutex.
   Future<SyncRunResult> push() {
-    return _runUnderMutex((String userId) => _pushInternal(userId: userId));
+    return _runUnderMutex(
+      (String userId, int generation, CancelToken cancelToken) => _pushInternal(
+        userId: userId,
+        generation: generation,
+        cancelToken: cancelToken,
+      ),
+    );
   }
 
   /// Pulls incremental server deltas via `GET /api/v1/sync/pull` under mutex.
   Future<SyncRunResult> pull() {
-    return _runUnderMutex((String userId) => _pullInternal(userId: userId));
+    return _runUnderMutex(
+      (String userId, int generation, CancelToken cancelToken) => _pullInternal(
+        userId: userId,
+        generation: generation,
+        cancelToken: cancelToken,
+      ),
+    );
   }
 
   Future<SyncRunResult> _runUnderMutex(
-    Future<SyncRunResult> Function(String userId) action,
+    Future<SyncRunResult> Function(
+      String userId,
+      int generation,
+      CancelToken cancelToken,
+    ) action,
   ) async {
     if (_disposed) {
       return const SyncRunResult.skippedOffline();
@@ -185,32 +228,60 @@ final class SyncEngine {
     }
 
     _isSyncing = true;
+    final generation = _sessionGeneration;
+    final cancelToken = CancelToken();
+    _activeCancelToken = cancelToken;
     try {
       final tokens = await _tokenStorage.readTokens();
-      if (tokens == null || tokens.accessToken.isEmpty) {
+      if (tokens == null ||
+          tokens.accessToken.isEmpty ||
+          generation != _sessionGeneration) {
         return const SyncRunResult.skippedUnauthenticated();
       }
       final isOnline = await _connectivity.checkOnline();
+      if (_disposed || generation != _sessionGeneration) {
+        return const SyncRunResult.skippedUnauthenticated();
+      }
       if (!isOnline) {
         return const SyncRunResult.skippedOffline();
       }
-      return await action(tokens.userId);
+      return await action(tokens.userId, generation, cancelToken);
     } finally {
+      if (identical(_activeCancelToken, cancelToken)) {
+        _activeCancelToken = null;
+      }
       _isSyncing = false;
     }
   }
 
-  Future<SyncRunResult> _pushInternal({required String userId}) async {
+  Future<bool> _isSessionStillActive(String expectedUserId, int generation) async {
+    if (_disposed || generation != _sessionGeneration) {
+      return false;
+    }
+    final tokens = await _tokenStorage.readTokens();
+    return tokens != null &&
+        tokens.accessToken.isNotEmpty &&
+        tokens.userId == expectedUserId &&
+        !_disposed &&
+        generation == _sessionGeneration;
+  }
+
+  Future<SyncRunResult> _pushInternal({
+    required String userId,
+    required int generation,
+    required CancelToken cancelToken,
+  }) async {
     var appliedCount = 0;
     var duplicateCount = 0;
     var staleCount = 0;
     var rejectedCount = 0;
 
-    while (!_disposed) {
+    while (!_disposed && generation == _sessionGeneration) {
       final batch = await _outbox.selectOrderedPendingBatch(
         limit: _pushBatchSize,
       );
       if (batch.isEmpty) {
+        _lastKnownPendingCount = 0;
         break;
       }
 
@@ -230,6 +301,7 @@ final class SyncEngine {
       try {
         final response = await _dio.post<Map<String, Object?>>(
           '/sync/push',
+          cancelToken: cancelToken,
           data: <String, Object?>{
             'operations': operations
                 .map((SyncPushOperationDto op) => op.toJson())
@@ -242,19 +314,38 @@ final class SyncEngine {
         }
         pushResponse = SyncPushResponseDto.fromJson(data);
       } on DioException catch (err) {
+        if (err.type == DioExceptionType.cancel ||
+            _disposed ||
+            generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
         final failure = ApiFailure.fromDioException(err);
+        _lastKnownPendingCount = math.max(_lastKnownPendingCount, opIds.length);
         await _outbox.revertBatchToPending(
           opIds,
           errorMessage: failure.message,
         );
         throw failure;
       } on FormatException catch (err) {
+        if (_disposed || generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
+        _lastKnownPendingCount = math.max(_lastKnownPendingCount, opIds.length);
         await _outbox.revertBatchToPending(opIds, errorMessage: err.message);
         throw ApiFailure(code: 'INVALID_RESPONSE', message: err.message);
       }
 
+      if (!await _isSessionStillActive(userId, generation)) {
+        return const SyncRunResult.skippedUnauthenticated();
+      }
+
       final ackedOperationIds = <String>[];
+      var abortedByLogout = false;
       await _db.transaction(() async {
+        if (!await _isSessionStillActive(userId, generation)) {
+          abortedByLogout = true;
+          return;
+        }
         for (final result in pushResponse.results) {
           final original = byOpId[result.operationId];
           if (original == null) {
@@ -302,14 +393,21 @@ final class SyncEngine {
               staleCount++;
               ackedOperationIds.add(result.operationId);
               if (result.serverSnapshot != null) {
-                await _applier.applyAuthoritativeSnapshot(
+                final hasNewer = await _outbox.hasNewerLocalMutation(
                   entityType: original.entityType,
                   entityId: original.entityId,
-                  snapshot: result.serverSnapshot!,
-                  userId: userId,
-                  serverVersion: result.serverVersion,
-                  serverUpdatedAtMs: result.serverUpdatedAtMs,
+                  updatedAtMs: result.serverUpdatedAtMs,
                 );
+                if (!hasNewer) {
+                  await _applier.applyAuthoritativeSnapshot(
+                    entityType: original.entityType,
+                    entityId: original.entityId,
+                    snapshot: result.serverSnapshot!,
+                    userId: userId,
+                    serverVersion: result.serverVersion,
+                    serverUpdatedAtMs: result.serverUpdatedAtMs,
+                  );
+                }
               }
             case SyncPushResultStatus.rejected:
               rejectedCount++;
@@ -352,6 +450,10 @@ final class SyncEngine {
         await _updateWatermark(lastPushedAtMs: _clock.nowUtcMs());
       });
 
+      if (abortedByLogout || _disposed || generation != _sessionGeneration) {
+        return const SyncRunResult.skippedUnauthenticated();
+      }
+
       if (batch.length < _pushBatchSize) {
         break;
       }
@@ -369,7 +471,11 @@ final class SyncEngine {
     );
   }
 
-  Future<SyncRunResult> _pullInternal({required String userId}) async {
+  Future<SyncRunResult> _pullInternal({
+    required String userId,
+    required int generation,
+    required CancelToken cancelToken,
+  }) async {
     final existingMeta = await (_db.select(_db.syncMetadata)
           ..where(
             ($SyncMetadataTable t) =>
@@ -381,7 +487,7 @@ final class SyncEngine {
     var cursorId = existingMeta?.cursorId;
     var pulledCount = 0;
 
-    while (!_disposed) {
+    while (!_disposed && generation == _sessionGeneration) {
       final queryParams = <String, Object?>{'limit': _pullPageLimit};
       if (cursorTs != null && cursorTs.isNotEmpty) {
         if (!isValidRfc3339Milli(cursorTs)) {
@@ -397,6 +503,7 @@ final class SyncEngine {
       try {
         final response = await _dio.get<Map<String, Object?>>(
           '/sync/pull',
+          cancelToken: cancelToken,
           queryParameters: queryParams,
         );
         final data = response.data;
@@ -405,9 +512,21 @@ final class SyncEngine {
         }
         pullResponse = SyncPullResponseDto.fromJson(data);
       } on DioException catch (err) {
+        if (err.type == DioExceptionType.cancel ||
+            _disposed ||
+            generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
         throw ApiFailure.fromDioException(err);
       } on FormatException catch (err) {
+        if (_disposed || generation != _sessionGeneration) {
+          return const SyncRunResult.skippedUnauthenticated();
+        }
         throw ApiFailure(code: 'INVALID_RESPONSE', message: err.message);
+      }
+
+      if (!await _isSessionStillActive(userId, generation)) {
+        return const SyncRunResult.skippedUnauthenticated();
       }
 
       final nextTs = pullResponse.nextCursorTs ?? cursorTs;
@@ -419,7 +538,12 @@ final class SyncEngine {
         );
       }
 
+      var abortedByLogout = false;
       await _db.transaction(() async {
+        if (!await _isSessionStillActive(userId, generation)) {
+          abortedByLogout = true;
+          return;
+        }
         for (final change in pullResponse.changes) {
           final applied = await _applier.applyPulledChange(
             change,
@@ -436,6 +560,10 @@ final class SyncEngine {
           lastPulledAtMs: _clock.nowUtcMs(),
         );
       });
+
+      if (abortedByLogout || _disposed || generation != _sessionGeneration) {
+        return const SyncRunResult.skippedUnauthenticated();
+      }
 
       final cursorAdvanced = nextTs != cursorTs || nextId != cursorId;
       cursorTs = nextTs;

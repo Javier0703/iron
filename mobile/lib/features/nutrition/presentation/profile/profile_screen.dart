@@ -126,30 +126,39 @@ class ProfileScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Text(
-                        'PESO ACTUAL',
-                        style: IronTypography.kickerUppercase,
-                      ),
-                      TextButton.icon(
-                        onPressed: () =>
-                            context.push(IronRoutes.nutritionWeight),
-                        style: TextButton.styleFrom(
-                          backgroundColor: IronColors.heroSub,
-                          foregroundColor: IronColors.accentLime,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: IronRadii.pillBorder,
-                          ),
+                      const Expanded(
+                        child: Text(
+                          'PESO ACTUAL',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.kickerUppercase,
                         ),
-                        icon: const Icon(Icons.show_chart_rounded, size: 15),
-                        label: Text(
-                          'Ver evolución',
-                          style: IronTypography.labelCompact.copyWith(
-                            fontSize: 11.5,
-                            color: IronColors.accentLime,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: TextButton.icon(
+                          onPressed: () =>
+                              context.push(IronRoutes.nutritionWeight),
+                          style: TextButton.styleFrom(
+                            backgroundColor: IronColors.heroSub,
+                            foregroundColor: IronColors.accentLime,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: IronRadii.pillBorder,
+                            ),
+                          ),
+                          icon: const Icon(Icons.show_chart_rounded, size: 15),
+                          label: Text(
+                            'Ver evolución',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IronTypography.labelCompact.copyWith(
+                              fontSize: 11.5,
+                              color: IronColors.accentLime,
+                            ),
                           ),
                         ),
                       ),
@@ -312,20 +321,23 @@ class ProfileScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Mis comidas diarias',
-                      style: IronTypography.sectionTitle,
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Entre 2 y 8 tomas configurables',
-                      style: IronTypography.bodySecondary,
-                    ),
-                  ],
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Mis comidas diarias',
+                        style: IronTypography.sectionTitle,
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Entre 2 y 8 tomas configurables',
+                        style: IronTypography.bodySecondary,
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
@@ -613,10 +625,15 @@ class _PersonalStatCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Text(
-                  label,
-                  style: IronTypography.bodySecondary.copyWith(fontSize: 11.5),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IronTypography.bodySecondary.copyWith(fontSize: 11.5),
+                  ),
                 ),
+                const SizedBox(width: 4),
                 const Icon(
                   Icons.edit_outlined,
                   size: 13,
@@ -667,12 +684,17 @@ class _BmiGaugeCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(
-                'Índice de Masa Corporal (IMC) · ${UnitConverter.formatNumber(bmi, decimals: 1, separator: separator)}',
-                style: IronTypography.labelCompact.tabular.copyWith(
-                  fontSize: 12.5,
+              Expanded(
+                child: Text(
+                  'Índice de Masa Corporal (IMC) · ${UnitConverter.formatNumber(bmi, decimals: 1, separator: separator)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: IronTypography.labelCompact.tabular.copyWith(
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(

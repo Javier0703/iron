@@ -20,6 +20,7 @@ var (
 	validMuscles      = map[string]struct{}{"chest": {}, "back": {}, "legs": {}, "quads": {}, "hamstrings": {}, "glutes": {}, "shoulders": {}, "arms": {}, "biceps": {}, "triceps": {}, "core": {}}
 	validEquipments   = map[string]struct{}{"dumbbells": {}, "barbell": {}, "machine": {}, "cable": {}, "bodyweight": {}, "kettlebell": {}, "other": {}}
 	validTrackingType = map[string]struct{}{"weight_reps": {}, "reps_only": {}, "duration": {}}
+	validCategories   = map[string]struct{}{"chest": {}, "back": {}, "legs": {}, "shoulders": {}, "arms": {}, "core": {}, "calves": {}, "cardio": {}, "other": {}}
 )
 
 // SyncHandlers returns the 6 EntitySyncHandlers owned by the training module.
@@ -131,6 +132,32 @@ func (h *exerciseSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UU
 	name := strings.TrimSpace(payload.Name)
 	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 120 {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+	}
+	if payload.NameES != nil {
+		trimmed := strings.TrimSpace(*payload.NameES)
+		if utf8.RuneCountInString(trimmed) > 120 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		payload.NameES = &trimmed
+	}
+	if payload.NameEN != nil {
+		trimmed := strings.TrimSpace(*payload.NameEN)
+		if utf8.RuneCountInString(trimmed) > 120 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		payload.NameEN = &trimmed
+	}
+	if payload.Category != nil && *payload.Category != "" {
+		if _, ok := validCategories[*payload.Category]; !ok {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+	}
+	if payload.Notes != nil {
+		trimmed := strings.TrimSpace(*payload.Notes)
+		if utf8.RuneCountInString(trimmed) > 1000 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		payload.Notes = &trimmed
 	}
 	if _, ok := validEquipments[payload.Equipment]; !ok {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil

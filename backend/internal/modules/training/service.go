@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -118,6 +119,9 @@ func (s *Service) GetExerciseByID(ctx context.Context, userID, exerciseID uuid.U
 
 func validateCatalogFilter(filter *CatalogFilter, defaultLimit int) error {
 	filter.Query = strings.TrimSpace(filter.Query)
+	if utf8.RuneCountInString(filter.Query) > 120 {
+		return fmt.Errorf("%w: query must be at most 120 characters", ErrValidation)
+	}
 	if filter.PrimaryMuscle != "" {
 		if _, ok := validMuscles[filter.PrimaryMuscle]; !ok {
 			return fmt.Errorf("%w: invalid primary_muscle", ErrValidation)

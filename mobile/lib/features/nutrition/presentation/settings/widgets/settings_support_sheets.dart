@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:iron_mobile/core/design_system/design_system.dart';
 
 /// Clean informational sheet for Sprint 2 catalog entries (`Mis alimentos`, `Mis recetas`)
-/// keeping navigation strictly functional with zero broken routes or `TODO` markers.
+/// keeping navigation strictly functional with zero broken routes or unfinished stubs.
 class LibraryModulePreviewSheet extends StatelessWidget {
   const LibraryModulePreviewSheet({
     required this.title,

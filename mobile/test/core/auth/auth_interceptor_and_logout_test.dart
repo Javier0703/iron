@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_mobile/core/auth/auth_repository.dart';
 import 'package:iron_mobile/core/auth/oauth_providers.dart';
@@ -436,4 +438,193 @@ void main() {
       );
     },
   );
+
+  test(
+    'AuthInterceptor does not close shared HttpClientAdapter during 401 refresh + retry (C-01)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokenStorage = InMemoryTokenStorage();
+      final lifecycle = SessionLifecycleManager(
+        tokenStorage: tokenStorage,
+        db: db,
+      );
+      addTearDown(lifecycle.dispose);
+
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'expired-access-1',
+          refreshToken: 'valid-refresh-1234567890123456789012345',
+          expiresAtMs: 1764500000000,
+          userId: '01937e50-0000-7000-8000-000000000001',
+        ),
+      );
+
+      final inner = FakeHttpAdapter((RequestOptions options, int _) async {
+        if (options.path == '/auth/refresh') {
+          return jsonResponseBody(
+            sampleAuthSessionMap(
+              accessToken: 'fresh-access-2',
+              refreshToken: 'rotated-refresh-2345678901234567890123',
+            ),
+          );
+        }
+        if (options.headers['Authorization'] == 'Bearer fresh-access-2') {
+          return jsonResponseBody(<String, Object?>{'ok': true});
+        }
+        return jsonResponseBody(
+          <String, Object?>{
+            'code': 'UNAUTHORIZED',
+            'message': 'Expired',
+          },
+          statusCode: 401,
+        );
+      });
+      final spyAdapter = _ClosingSpyAdapter(inner);
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        sessionLifecycle: lifecycle,
+        httpClientAdapter: spyAdapter,
+      );
+      addTearDown(dio.close);
+
+      final first = await dio.get<Map<String, Object?>>('/users/me');
+      expect(first.data?['ok'], isTrue);
+      expect(spyAdapter.closeCalls, 0);
+
+      final second = await dio.get<Map<String, Object?>>('/users/me');
+      expect(second.data?['ok'], isTrue);
+      expect(spyAdapter.closeCalls, 0);
+    },
+  );
+
+  test(
+    '401 on POST /auth/logout skips /auth/refresh rotation (A-01)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokenStorage = InMemoryTokenStorage();
+      final lifecycle = SessionLifecycleManager(
+        tokenStorage: tokenStorage,
+        db: db,
+      );
+      addTearDown(lifecycle.dispose);
+
+      await tokenStorage.writeTokens(
+        const AuthTokens(
+          accessToken: 'access-1',
+          refreshToken: 'refresh-1234567890123456789012345678',
+          expiresAtMs: 1764500000000,
+          userId: '01937e50-0000-7000-8000-000000000001',
+        ),
+      );
+
+      var refreshCalls = 0;
+      var logoutCalls = 0;
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        if (options.path == '/auth/refresh') {
+          refreshCalls++;
+          return jsonResponseBody(sampleAuthSessionMap());
+        }
+        if (options.path == '/auth/logout') {
+          logoutCalls++;
+          return jsonResponseBody(
+            <String, Object?>{'code': 'UNAUTHORIZED', 'message': 'Expired'},
+            statusCode: 401,
+          );
+        }
+        return emptyResponseBody(statusCode: 404);
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        tokenStorage: tokenStorage,
+        sessionLifecycle: lifecycle,
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final repo = IronAuthRepository(
+        dio: dio,
+        db: db,
+        tokenStorage: tokenStorage,
+        sessionLifecycle: lifecycle,
+      );
+      await repo.logout();
+
+      expect(logoutCalls, 1);
+      expect(refreshCalls, 0);
+      expect(await tokenStorage.readTokens(), isNull);
+    },
+  );
+
+  test(
+    'resolveDefaultIronBaseUrl returns platform-appropriate loopback defaults and honors envOverride (M-01)',
+    () {
+      expect(
+        resolveDefaultIronBaseUrl(
+          envOverride: '',
+          platformOverride: TargetPlatform.android,
+          isWebOverride: false,
+        ),
+        'http://10.0.2.2:8080/api/v1',
+      );
+      expect(
+        resolveDefaultIronBaseUrl(
+          envOverride: '',
+          platformOverride: TargetPlatform.iOS,
+          isWebOverride: false,
+        ),
+        'http://127.0.0.1:8080/api/v1',
+      );
+      expect(
+        resolveDefaultIronBaseUrl(
+          envOverride: '',
+          platformOverride: TargetPlatform.windows,
+          isWebOverride: false,
+        ),
+        'http://127.0.0.1:8080/api/v1',
+      );
+      expect(
+        resolveDefaultIronBaseUrl(
+          envOverride: '',
+          platformOverride: TargetPlatform.android,
+          isWebOverride: true,
+        ),
+        'http://127.0.0.1:8080/api/v1',
+      );
+      expect(
+        resolveDefaultIronBaseUrl(
+          envOverride: 'https://api.iron.fit/api/v1',
+          platformOverride: TargetPlatform.android,
+          isWebOverride: false,
+        ),
+        'https://api.iron.fit/api/v1',
+      );
+    },
+  );
+}
+
+final class _ClosingSpyAdapter implements HttpClientAdapter {
+  _ClosingSpyAdapter(this._inner);
+
+  final HttpClientAdapter _inner;
+  int closeCalls = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    return _inner.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) {
+    closeCalls++;
+    _inner.close(force: force);
+  }
 }

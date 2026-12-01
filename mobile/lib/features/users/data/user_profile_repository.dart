@@ -242,12 +242,12 @@ final class UserProfileRepository {
         'display_name': displayName,
         'bio': bio,
         'specialty': specialty,
-        'avatar_preset': ?avatarPreset,
-        'birth_date': ?birthDateIso,
-        'biological_sex': ?biologicalSex,
-        'height_cm': ?heightCm,
-        'start_weight_kg': ?startWeightKg,
-        'goal_weight_kg': ?goalWeightKg,
+        'avatar_preset': avatarPreset,
+        'birth_date': birthDateIso,
+        'biological_sex': biologicalSex,
+        'height_cm': heightCm,
+        'start_weight_kg': startWeightKg,
+        'goal_weight_kg': goalWeightKg,
       };
 
       await _outbox.enqueueUpsert(
@@ -332,9 +332,7 @@ final class UserProfileRepository {
         );
       }
       final dto = UserProfileDto.fromJson(data);
-      await _db
-          .into(_db.localUsers)
-          .insertOnConflictUpdate(dto.toLocalUserCompanion());
+      await _upsertServerProfileSafely(dto);
       final row = await (_db.select(_db.localUsers)
             ..where(($LocalUsersTable t) => t.id.equals(dto.id)))
           .getSingle();
@@ -358,9 +356,7 @@ final class UserProfileRepository {
         );
       }
       final dto = UserProfileDto.fromJson(data);
-      await _db
-          .into(_db.localUsers)
-          .insertOnConflictUpdate(dto.toLocalUserCompanion());
+      await _upsertServerProfileSafely(dto);
       final row = await (_db.select(_db.localUsers)
             ..where(($LocalUsersTable t) => t.id.equals(dto.id)))
           .getSingle();
@@ -370,6 +366,39 @@ final class UserProfileRepository {
     } on FormatException catch (err) {
       throw ApiFailure(code: 'INVALID_RESPONSE', message: err.message);
     }
+  }
+
+  Future<void> _upsertServerProfileSafely(UserProfileDto dto) async {
+    await _db.transaction(() async {
+      final hasPendingEdit = await _outbox.hasNewerLocalMutation(
+        entityType: SyncEntityTypes.userProfile,
+        entityId: dto.id,
+        updatedAtMs: 0,
+      );
+      if (!hasPendingEdit) {
+        await _db
+            .into(_db.localUsers)
+            .insertOnConflictUpdate(dto.toLocalUserCompanion());
+        return;
+      }
+
+      // Preserve uncommitted local profile fields while still updating server-owned
+      // handle, email, avatar URL, and entitlements.
+      await (_db.update(_db.localUsers)
+            ..where(($LocalUsersTable t) => t.id.equals(dto.id)))
+          .write(
+        LocalUsersCompanion(
+          email: Value<String>(dto.email),
+          handle: Value<String>(dto.handle),
+          avatarUrl: Value<String?>(dto.avatarUrl),
+          planTier: Value<String>(dto.entitlements.planTier),
+          maxCustomExercises: Value<int?>(dto.entitlements.maxCustomExercises),
+          maxCustomWorkouts: Value<int?>(dto.entitlements.maxCustomWorkouts),
+          entitlementValidUntilMs: Value<int?>(dto.entitlements.validUntilMs),
+          version: Value<int>(dto.version),
+        ),
+      );
+    });
   }
 
   UserProfileEntity _mapUserToEntity(
@@ -472,6 +501,7 @@ Stream<R> _combineLatest2<A, B, R>(
   B? latestB;
   var hasA = false;
   var hasB = false;
+  var doneCount = 0;
 
   void emitIfReady() {
     if (hasA && hasB && !controller.isClosed) {
@@ -479,8 +509,16 @@ Stream<R> _combineLatest2<A, B, R>(
     }
   }
 
+  void handleUpstreamDone() {
+    doneCount++;
+    if (doneCount >= 2 && !controller.isClosed) {
+      unawaited(controller.close());
+    }
+  }
+
   controller = StreamController<R>.broadcast(
     onListen: () {
+      doneCount = 0;
       subA = streamA.listen(
         (A a) {
           latestA = a;
@@ -488,6 +526,7 @@ Stream<R> _combineLatest2<A, B, R>(
           emitIfReady();
         },
         onError: controller.addError,
+        onDone: handleUpstreamDone,
       );
       subB = streamB.listen(
         (B b) {
@@ -496,18 +535,22 @@ Stream<R> _combineLatest2<A, B, R>(
           emitIfReady();
         },
         onError: controller.addError,
+        onDone: handleUpstreamDone,
       );
     },
     onCancel: () {
       if (subA != null) {
         unawaited(subA!.cancel());
+        subA = null;
       }
       if (subB != null) {
         unawaited(subB!.cancel());
+        subB = null;
       }
-      if (!controller.isClosed) {
-        unawaited(controller.close());
-      }
+      hasA = false;
+      hasB = false;
+      latestA = null;
+      latestB = null;
     },
   );
 

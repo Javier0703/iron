@@ -125,6 +125,65 @@ final Provider<ExerciseCatalogSyncService> exerciseCatalogSyncServiceProvider =
   ),
 );
 
+/// Coordinates background [SyncEngine] and public catalog ETag synchronization
+/// automatically whenever the authenticated user session starts or switches.
+final Provider<void> sessionSyncCoordinatorProvider = Provider<void>((Ref ref) {
+  final lifecycle = ref.watch(sessionLifecycleManagerProvider);
+  final syncEngine = ref.watch(syncEngineProvider);
+  final catalogSync = ref.watch(exerciseCatalogSyncServiceProvider);
+
+  String? activeBootstrappedUserId;
+  var disposed = false;
+
+  Future<void> onSessionState(AuthSessionState state) async {
+    if (disposed) {
+      return;
+    }
+    if (state.isAuthenticated && state.userId != null) {
+      if (activeBootstrappedUserId == state.userId) {
+        return;
+      }
+      activeBootstrappedUserId = state.userId;
+      await syncEngine.start();
+      if (disposed || activeBootstrappedUserId != state.userId) {
+        return;
+      }
+      unawaited(
+        syncEngine
+            .syncNow()
+            .then<void>((_) {})
+            .catchError((Object _) {}),
+      );
+      unawaited(
+        catalogSync
+            .syncCatalog()
+            .then<void>((_) {})
+            .catchError((Object _) {}),
+      );
+    } else if (state.status == AuthSessionStatus.unauthenticated) {
+      activeBootstrappedUserId = null;
+    }
+  }
+
+  final sub = lifecycle.onStateChanged.listen(
+    (AuthSessionState s) => unawaited(onSessionState(s)),
+  );
+  if (lifecycle.currentState.status == AuthSessionStatus.unknown) {
+    unawaited(
+      lifecycle.restoreSession().catchError(
+            (Object _) => const AuthSessionState.unauthenticated(),
+          ),
+    );
+  } else {
+    unawaited(onSessionState(lifecycle.currentState));
+  }
+
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(sub.cancel());
+  });
+});
+
 final StreamProvider<List<ExerciseEntity>> publicExercisesCatalogProvider =
     StreamProvider<List<ExerciseEntity>>((Ref ref) {
   return ref.watch(exerciseCatalogSyncServiceProvider).watchPublicExercises();

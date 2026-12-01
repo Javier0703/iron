@@ -81,13 +81,13 @@ final class UserProfileDto {
       email: email,
       displayName: displayName,
       handle: handle,
-      bio: (json['bio'] as String?) ?? '',
-      specialty: (json['specialty'] as String?) ?? 'general',
-      avatarPreset: json['avatar_preset'] as String?,
-      avatarUrl: json['avatar_url'] as String?,
-      birthDate: json['birth_date'] as String?,
+      bio: _asNullableString(json['bio']) ?? '',
+      specialty: _asNullableString(json['specialty']) ?? 'general',
+      avatarPreset: _asNullableString(json['avatar_preset']),
+      avatarUrl: _asNullableString(json['avatar_url']),
+      birthDate: _asNullableString(json['birth_date']),
       ageYears: _asNullableInt(json['age_years']),
-      biologicalSex: json['biological_sex'] as String?,
+      biologicalSex: _asNullableString(json['biological_sex']),
       heightCm: _asNullableDouble(json['height_cm']),
       startWeightKg: _asNullableDouble(json['start_weight_kg']),
       goalWeightKg: _asNullableDouble(json['goal_weight_kg']),
@@ -207,4 +207,14 @@ double? _asNullableDouble(Object? raw) {
     return raw.toDouble();
   }
   throw FormatException('Expected double?, got ${raw.runtimeType}');
+}
+
+String? _asNullableString(Object? raw) {
+  if (raw == null) {
+    return null;
+  }
+  if (raw is String) {
+    return raw;
+  }
+  throw FormatException('Expected String?, got ${raw.runtimeType}');
 }

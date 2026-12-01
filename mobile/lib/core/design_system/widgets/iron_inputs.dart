@@ -98,7 +98,8 @@ class IronTextField extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Expanded(
+            Flexible(
+              flex: 2,
               child: Text(
                 label,
                 maxLines: 1,
@@ -108,8 +109,13 @@ class IronTextField extends StatelessWidget {
                 ),
               ),
             ),
-            if (labelTrailing != null) const SizedBox(width: 8),
-            ?labelTrailing,
+            if (labelTrailing != null) ...<Widget>[
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 3,
+                child: labelTrailing!,
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 6),

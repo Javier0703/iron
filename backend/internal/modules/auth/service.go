@@ -161,6 +161,9 @@ func (s *Authenticator) Login(ctx context.Context, rawEmail, password, userAgent
 	if password == "" {
 		return Session{}, newValidationError("password is required", map[string]any{"field": "password"})
 	}
+	if utf8.RuneCountInString(password) > 128 {
+		return Session{}, newValidationError("password must be at most 128 characters", map[string]any{"field": "password"})
+	}
 
 	ident, err := s.repo.FindIdentity(ctx, ProviderPassword, email)
 	if err != nil {

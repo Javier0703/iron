@@ -73,7 +73,9 @@ final class AuthInterceptor extends QueuedInterceptor {
     final statusCode = err.response?.statusCode;
     final requestOptions = err.requestOptions;
 
-    if (statusCode != 401 || _isPublicPath(requestOptions.path)) {
+    if (statusCode != 401 ||
+        _isPublicPath(requestOptions.path) ||
+        _normalizePath(requestOptions.path) == '/auth/logout') {
       handler.next(err);
       return;
     }
@@ -86,7 +88,10 @@ final class AuthInterceptor extends QueuedInterceptor {
 
     final stored = await _tokenStorage.readTokens();
     if (stored == null || stored.refreshToken.isEmpty) {
-      await _safeRevokeAndPurge();
+      if (_sessionLifecycle.currentState.status !=
+          AuthSessionStatus.unauthenticated) {
+        await _safeRevokeAndPurge();
+      }
       handler.reject(err);
       return;
     }
@@ -175,8 +180,6 @@ final class AuthInterceptor extends QueuedInterceptor {
         ),
         shouldRevokeSession: true,
       );
-    } finally {
-      refreshDio.close(force: false);
     }
   }
 
@@ -185,40 +188,38 @@ final class AuthInterceptor extends QueuedInterceptor {
     String accessToken,
   ) async {
     final retryDio = _newBareDio();
-    try {
-      final headers = Map<String, Object?>.from(original.headers);
-      headers['Authorization'] = 'Bearer $accessToken';
-      headers['X-Request-ID'] = _uuid.v7();
+    final headers = Map<String, Object?>.from(original.headers);
+    headers['Authorization'] = 'Bearer $accessToken';
+    headers['X-Request-ID'] = _uuid.v7();
 
-      final extra = Map<String, Object?>.from(original.extra);
-      extra[_retriedExtraKey] = true;
+    final extra = Map<String, Object?>.from(original.extra);
+    extra[_retriedExtraKey] = true;
 
-      return await retryDio.request<Object?>(
-        original.path,
-        data: original.data,
-        queryParameters: original.queryParameters,
-        cancelToken: original.cancelToken,
-        onSendProgress: original.onSendProgress,
-        onReceiveProgress: original.onReceiveProgress,
-        options: Options(
-          method: original.method,
-          sendTimeout: original.sendTimeout,
-          receiveTimeout: original.receiveTimeout,
-          extra: extra,
-          headers: headers,
-          responseType: original.responseType,
-          contentType: original.contentType,
-          validateStatus: original.validateStatus,
-          receiveDataWhenStatusError: original.receiveDataWhenStatusError,
-          followRedirects: original.followRedirects,
-          maxRedirects: original.maxRedirects,
-        ),
-      );
-    } finally {
-      retryDio.close(force: false);
-    }
+    return retryDio.request<Object?>(
+      original.path,
+      data: original.data,
+      queryParameters: original.queryParameters,
+      cancelToken: original.cancelToken,
+      onSendProgress: original.onSendProgress,
+      onReceiveProgress: original.onReceiveProgress,
+      options: Options(
+        method: original.method,
+        sendTimeout: original.sendTimeout,
+        receiveTimeout: original.receiveTimeout,
+        extra: extra,
+        headers: headers,
+        responseType: original.responseType,
+        contentType: original.contentType,
+        validateStatus: original.validateStatus,
+        receiveDataWhenStatusError: original.receiveDataWhenStatusError,
+        followRedirects: original.followRedirects,
+        maxRedirects: original.maxRedirects,
+      ),
+    );
   }
 
+  // _ownerDio owns the shared HttpClientAdapter lifecycle; temporary bare Dio instances
+  // share that adapter without closing it after refresh/retry calls.
   Dio _newBareDio() {
     final dio = Dio(
       BaseOptions(

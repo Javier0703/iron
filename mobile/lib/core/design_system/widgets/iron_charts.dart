@@ -195,11 +195,16 @@ class _IronEvolutionLineChartState extends State<IronEvolutionLineChart> {
               ? Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    Text(
-                      'Toca un punto para ver el detalle',
-                      style: IronTypography.bodySecondary.copyWith(fontSize: 11.5),
+                    Expanded(
+                      child: Text(
+                        'Toca un punto para ver el detalle',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: IronTypography.bodySecondary.copyWith(fontSize: 11.5),
+                      ),
                     ),
-                    if (widget.goalLabel != null)
+                    if (widget.goalLabel != null) ...<Widget>[
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -218,6 +223,7 @@ class _IronEvolutionLineChartState extends State<IronEvolutionLineChart> {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 )
               : Container(
@@ -229,14 +235,19 @@ class _IronEvolutionLineChartState extends State<IronEvolutionLineChart> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(
-                        '${selectedPoint.formattedValue} · ${selectedPoint.label}',
-                        style: IronTypography.labelCompact.tabular.copyWith(
-                          color: IronColors.accentLime,
-                          fontSize: 12,
+                      Expanded(
+                        child: Text(
+                          '${selectedPoint.formattedValue} · ${selectedPoint.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.labelCompact.tabular.copyWith(
+                            color: IronColors.accentLime,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                      if (selectedPoint.deltaLabel != null)
+                      if (selectedPoint.deltaLabel != null) ...<Widget>[
+                        const SizedBox(width: 8),
                         Text(
                           selectedPoint.deltaLabel!,
                           style: IronTypography.labelCompact.tabular.copyWith(
@@ -244,6 +255,7 @@ class _IronEvolutionLineChartState extends State<IronEvolutionLineChart> {
                             fontSize: 11.5,
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),

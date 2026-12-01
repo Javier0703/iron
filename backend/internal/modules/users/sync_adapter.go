@@ -73,18 +73,41 @@ func (h *userProfileSyncHandler) ApplyOperation(ctx context.Context, userID uuid
 	}
 
 	var payload struct {
-		DisplayName   *string  `json:"display_name"`
-		Handle        *string  `json:"handle"`
-		Bio           *string  `json:"bio"`
-		Specialty     *string  `json:"specialty"`
-		AvatarPreset  *string  `json:"avatar_preset"`
-		BirthDate     *string  `json:"birth_date"`
-		BiologicalSex *string  `json:"biological_sex"`
-		HeightCm      *float64 `json:"height_cm"`
-		StartWeightKg *float64 `json:"start_weight_kg"`
-		GoalWeightKg  *float64 `json:"goal_weight_kg"`
+		DisplayName   *string         `json:"display_name"`
+		Handle        *string         `json:"handle"`
+		Bio           *string         `json:"bio"`
+		Specialty     *string         `json:"specialty"`
+		AvatarPreset  json.RawMessage `json:"avatar_preset"`
+		BirthDate     json.RawMessage `json:"birth_date"`
+		BiologicalSex json.RawMessage `json:"biological_sex"`
+		HeightCm      json.RawMessage `json:"height_cm"`
+		StartWeightKg json.RawMessage `json:"start_weight_kg"`
+		GoalWeightKg  json.RawMessage `json:"goal_weight_kg"`
 	}
 	if !decodeSyncPayload(op.Payload, &payload) {
+		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+	}
+
+	var (
+		avatarPreset  *string
+		clearPreset   bool
+		birthDate     *string
+		clearBirth    bool
+		biologicalSex *string
+		clearSex      bool
+		heightCm      *float64
+		clearHeight   bool
+		startWeightKg *float64
+		clearStartWt  bool
+		goalWeightKg  *float64
+		clearGoalWt   bool
+	)
+	if decodeNullableString(payload.AvatarPreset, &avatarPreset, &clearPreset) != nil ||
+		decodeNullableString(payload.BirthDate, &birthDate, &clearBirth) != nil ||
+		decodeNullableString(payload.BiologicalSex, &biologicalSex, &clearSex) != nil ||
+		decodeNullableFloat(payload.HeightCm, &heightCm, &clearHeight) != nil ||
+		decodeNullableFloat(payload.StartWeightKg, &startWeightKg, &clearStartWt) != nil ||
+		decodeNullableFloat(payload.GoalWeightKg, &goalWeightKg, &clearGoalWt) != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
 
@@ -140,16 +163,23 @@ func (h *userProfileSyncHandler) ApplyOperation(ctx context.Context, userID uuid
 		}
 		existing.Specialty = *payload.Specialty
 	}
-	if payload.AvatarPreset != nil {
-		v := strings.TrimSpace(*payload.AvatarPreset)
+	if clearPreset {
+		existing.AvatarPreset = nil
+	} else if avatarPreset != nil {
+		v := strings.TrimSpace(*avatarPreset)
+		if utf8.RuneCountInString(v) > 64 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
 		if v == "" {
 			existing.AvatarPreset = nil
 		} else {
 			existing.AvatarPreset = &v
 		}
 	}
-	if payload.BirthDate != nil {
-		parsed, pErr := time.Parse("2006-01-02", strings.TrimSpace(*payload.BirthDate))
+	if clearBirth {
+		existing.BirthDate = nil
+	} else if birthDate != nil {
+		parsed, pErr := time.Parse("2006-01-02", strings.TrimSpace(*birthDate))
 		if pErr != nil {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
@@ -160,32 +190,40 @@ func (h *userProfileSyncHandler) ApplyOperation(ctx context.Context, userID uuid
 		formatted := parsed.UTC().Format("2006-01-02")
 		existing.BirthDate = &formatted
 	}
-	if payload.BiologicalSex != nil {
-		if _, ok := validSexes[*payload.BiologicalSex]; !ok {
+	if clearSex {
+		existing.BiologicalSex = nil
+	} else if biologicalSex != nil {
+		if _, ok := validSexes[*biologicalSex]; !ok {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
-		sCopy := *payload.BiologicalSex
+		sCopy := *biologicalSex
 		existing.BiologicalSex = &sCopy
 	}
-	if payload.HeightCm != nil {
-		if *payload.HeightCm < 80 || *payload.HeightCm > 260 {
+	if clearHeight {
+		existing.HeightCm = nil
+	} else if heightCm != nil {
+		if *heightCm < 80 || *heightCm > 260 {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
-		v := roundTo2(*payload.HeightCm)
+		v := roundTo2(*heightCm)
 		existing.HeightCm = &v
 	}
-	if payload.StartWeightKg != nil {
-		if *payload.StartWeightKg < 20 || *payload.StartWeightKg > 400 {
+	if clearStartWt {
+		existing.StartWeightKg = nil
+	} else if startWeightKg != nil {
+		if *startWeightKg < 20 || *startWeightKg > 400 {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
-		v := roundTo2(*payload.StartWeightKg)
+		v := roundTo2(*startWeightKg)
 		existing.StartWeightKg = &v
 	}
-	if payload.GoalWeightKg != nil {
-		if *payload.GoalWeightKg < 20 || *payload.GoalWeightKg > 400 {
+	if clearGoalWt {
+		existing.GoalWeightKg = nil
+	} else if goalWeightKg != nil {
+		if *goalWeightKg < 20 || *goalWeightKg > 400 {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
-		v := roundTo2(*payload.GoalWeightKg)
+		v := roundTo2(*goalWeightKg)
 		existing.GoalWeightKg = &v
 	}
 
@@ -338,6 +376,17 @@ func (h *userMealSlotSyncHandler) ApplyOperation(ctx context.Context, userID uui
 		if errors.Is(err, ErrNotFound) {
 			return sync.NewAppliedResult(op, 1, op.ClientUpdatedAtMs, nil), nil
 		}
+		if existing.DeletedAtMs != nil {
+			// Already soft-deleted (e.g. displaced by a newer upsert in the same batch).
+			return sync.NewAppliedResult(op, existing.Version, existing.UpdatedAtMs, nil), nil
+		}
+		activeSlots, listErr := h.svc.repo.ListActiveMealSlots(ctx, userID)
+		if listErr != nil {
+			return sync.PushResultItem{}, listErr
+		}
+		if len(activeSlots) <= 2 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
 		affected, delErr := h.svc.repo.SoftDeleteMealSlotSync(ctx, op.EntityID, userID, incomingTS)
 		if delErr != nil {
 			return sync.PushResultItem{}, delErr
@@ -367,6 +416,21 @@ func (h *userMealSlotSyncHandler) ApplyOperation(ctx context.Context, userID uui
 	createdTS := incomingTS
 	if payload.CreatedAtMs != nil && *payload.CreatedAtMs > 0 {
 		createdTS = timeutil.FromUnixMilli(*payload.CreatedAtMs)
+	}
+
+	activeSlots, listErr := h.svc.repo.ListActiveMealSlots(ctx, userID)
+	if listErr != nil {
+		return sync.PushResultItem{}, listErr
+	}
+	for _, slot := range activeSlots {
+		if slot.SlotIndex == payload.SlotIndex && slot.ID != op.EntityID {
+			if sync.IsStale(timeutil.FromUnixMilli(slot.UpdatedAtMs), slot.Version, op.ClientUpdatedAtMs, op.BaseVersion) {
+				return sync.NewStaleResult(op, slot.Version, slot.UpdatedAtMs, structToMap(slot)), nil
+			}
+			if _, delErr := h.svc.repo.SoftDeleteMealSlotSync(ctx, slot.ID, userID, incomingTS); delErr != nil {
+				return sync.PushResultItem{}, delErr
+			}
+		}
 	}
 
 	saved, saveErr := h.svc.repo.UpsertMealSlotSync(ctx, userID, op.EntityID, payload.SlotIndex, name, createdTS, incomingTS)
@@ -412,6 +476,7 @@ func (h *nutritionGoalSyncHandler) ApplyOperation(ctx context.Context, userID uu
 			return sync.NewRejectedResult(op, "FORBIDDEN"), nil
 		}
 		if sync.IsStale(timeutil.FromUnixMilli(existing.UpdatedAtMs), existing.Version, op.ClientUpdatedAtMs, op.BaseVersion) {
+			existing.BMRKcal = h.svc.computeUserBMR(ctx, userID)
 			return sync.NewStaleResult(op, existing.Version, existing.UpdatedAtMs, structToMap(existing)), nil
 		}
 	}
@@ -447,6 +512,7 @@ func (h *nutritionGoalSyncHandler) ApplyOperation(ctx context.Context, userID uu
 	if errors.Is(err, ErrNotFound) {
 		cur, curErr := h.svc.repo.GetNutritionGoalsByUserID(ctx, userID)
 		if curErr == nil && sync.IsStale(timeutil.FromUnixMilli(cur.UpdatedAtMs), cur.Version, op.ClientUpdatedAtMs, op.BaseVersion) {
+			cur.BMRKcal = h.svc.computeUserBMR(ctx, userID)
 			return sync.NewStaleResult(op, cur.Version, cur.UpdatedAtMs, structToMap(cur)), nil
 		}
 	}
@@ -455,6 +521,7 @@ func (h *nutritionGoalSyncHandler) ApplyOperation(ctx context.Context, userID uu
 	if saveErr != nil {
 		return sync.PushResultItem{}, saveErr
 	}
+	saved.BMRKcal = h.svc.computeUserBMR(ctx, userID)
 	return sync.NewAppliedResult(op, saved.Version, saved.UpdatedAtMs, structToMap(saved)), nil
 }
 
@@ -463,8 +530,15 @@ func (h *nutritionGoalSyncHandler) PullChanges(ctx context.Context, userID uuid.
 	if err != nil {
 		return nil, err
 	}
+	var bmr *int
+	if len(rows) > 0 {
+		bmr = h.svc.computeUserBMR(ctx, userID)
+	}
 	out := make([]sync.ChangeRecord, 0, len(rows))
 	for _, row := range rows {
+		if row.DeletedAtMs == nil {
+			row.BMRKcal = bmr
+		}
 		out = append(out, sync.NewChangeRecord(sync.EntityNutritionGoal, row.ID, row.Version, row.UpdatedAtMs, row.DeletedAtMs, structToMap(row)))
 	}
 	return out, nil

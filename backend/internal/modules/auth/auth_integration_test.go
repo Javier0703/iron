@@ -408,4 +408,14 @@ func TestAuthOAuthGoogleAppleAndPasswordResetFlow(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("expected 200 logging in with reset password, got %d", status)
 	}
+
+	// Oversized password (>128 chars) on /login must be rejected immediately with 422
+	oversizedPassword := strings.Repeat("A", 129)
+	status, raw = doJSONReq(t, h.router, http.MethodPost, "/api/v1/auth/login", "", map[string]any{
+		"email":    oauthEmail,
+		"password": oversizedPassword,
+	})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 on oversized password login, got %d: %s", status, string(raw))
+	}
 }

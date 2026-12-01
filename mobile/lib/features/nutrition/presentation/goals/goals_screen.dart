@@ -92,7 +92,25 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   }
 
   Future<void> _openDirectKcalDialog(UserPreferencesEntity prefs) async {
-    final ctrl = TextEditingController(text: _targetKcal.toString());
+    final isKj = prefs.energyUnit == EnergyUnit.kj;
+    final initialValue = isKj
+        ? UnitConverter.kcalToKj(_targetKcal.toDouble()).round()
+        : _targetKcal;
+    final unitLabel = isKj ? 'kJ' : 'kcal';
+    final minVal = isKj ? 3347 : 800;
+    final maxVal = isKj ? 41840 : 10000;
+    final minText = UnitConverter.formatNumber(
+      minVal.toDouble(),
+      decimals: 0,
+      separator: prefs.decimalSeparator,
+    );
+    final maxText = UnitConverter.formatNumber(
+      maxVal.toDouble(),
+      decimals: 0,
+      separator: prefs.decimalSeparator,
+    );
+
+    final ctrl = TextEditingController(text: initialValue.toString());
     final applied = await showIronCenterModal<int>(
       context: context,
       builder: (BuildContext modalCtx) {
@@ -100,12 +118,12 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const IronSheetHeader(
-              title: 'Objetivo calórico manual',
-              subtitle: 'Introduce un valor entre 800 y 10.000 kcal',
+            IronSheetHeader(
+              title: 'Objetivo energético manual',
+              subtitle: 'Introduce un valor entre $minText y $maxText $unitLabel',
             ),
             IronTextField(
-              label: 'Calorías diarias (kcal)',
+              label: 'Energía diaria ($unitLabel)',
               controller: ctrl,
               tabular: true,
               keyboardType: TextInputType.number,
@@ -115,11 +133,19 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               label: 'Aplicar',
               onPressed: () {
                 final parsed = int.tryParse(ctrl.text.trim());
-                if (parsed == null || parsed < 800 || parsed > 10000) {
-                  showIronToast(modalCtx, 'Rango permitido: 800–10.000 kcal');
+                if (parsed == null || parsed < minVal || parsed > maxVal) {
+                  showIronToast(
+                    modalCtx,
+                    'Rango permitido: $minText–$maxText $unitLabel',
+                  );
                   return;
                 }
-                Navigator.of(modalCtx).pop(parsed);
+                final kcal = isKj
+                    ? NutritionCalculator.clampKcal(
+                        UnitConverter.kjToKcal(parsed.toDouble()).round(),
+                      )
+                    : parsed;
+                Navigator.of(modalCtx).pop(kcal);
               },
             ),
           ],
@@ -291,15 +317,25 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Text(
-                        'OBJETIVO DIARIO',
-                        style: IronTypography.kickerUppercase,
+                      const Expanded(
+                        child: Text(
+                          'OBJETIVO DIARIO',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.kickerUppercase,
+                        ),
                       ),
-                      Text(
-                        'Mant. ${UnitConverter.formatEnergy(_maintenanceKcal.toDouble(), prefs)}',
-                        style: IronTypography.bodySecondary.tabular.copyWith(
-                          fontSize: 11.5,
-                          color: IronColors.textDarkMuted,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Mant. ${UnitConverter.formatEnergy(_maintenanceKcal.toDouble(), prefs)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: IronTypography.bodySecondary.tabular.copyWith(
+                            fontSize: 11.5,
+                            color: IronColors.textDarkMuted,
+                          ),
                         ),
                       ),
                     ],
@@ -328,16 +364,29 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                           ),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () => _openDirectKcalDialog(prefs),
-                        child: Text(
-                          UnitConverter.formatEnergy(
-                            _targetKcal.toDouble(),
-                            prefs,
-                          ),
-                          style: IronTypography.displayHeroMetric.tabular.copyWith(
-                            fontSize: 34,
-                            color: IronColors.accentLime,
+                      Expanded(
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: GestureDetector(
+                              onTap: () => _openDirectKcalDialog(prefs),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                child: Text(
+                                  UnitConverter.formatEnergy(
+                                    _targetKcal.toDouble(),
+                                    prefs,
+                                  ),
+                                  style: IronTypography
+                                      .displayHeroMetric.tabular
+                                      .copyWith(
+                                    fontSize: 34,
+                                    color: IronColors.accentLime,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -493,10 +542,15 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Text(
-                        'Reparto de macronutrientes',
-                        style: IronTypography.cardTitle,
+                      const Expanded(
+                        child: Text(
+                          'Reparto de macronutrientes',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.cardTitle,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 9,
@@ -807,13 +861,21 @@ class _MacroSliderRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: IronTypography.cardTitle.copyWith(fontSize: 14.5),
               ),
             ),
-            Text(
-              '${UnitConverter.formatFoodGrams(grams.toDouble(), prefs)} · ${UnitConverter.formatEnergy(kcal.toDouble(), prefs)}',
-              style: IronTypography.bodySecondary.tabular.copyWith(
-                fontSize: 11.5,
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                '${UnitConverter.formatFoodGrams(grams.toDouble(), prefs)} · ${UnitConverter.formatEnergy(kcal.toDouble(), prefs)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: IronTypography.bodySecondary.tabular.copyWith(
+                  fontSize: 11.5,
+                ),
               ),
             ),
             const SizedBox(width: 8),

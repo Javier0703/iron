@@ -303,6 +303,9 @@ func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, input Upd
 			rec.AvatarPreset = nil
 		} else if input.AvatarPreset != nil {
 			v := strings.TrimSpace(*input.AvatarPreset)
+			if utf8.RuneCountInString(v) > 64 {
+				return newValidationError("avatar_preset must be at most 64 characters", map[string]any{"field": "avatar_preset"})
+			}
 			if v == "" {
 				rec.AvatarPreset = nil
 			} else {

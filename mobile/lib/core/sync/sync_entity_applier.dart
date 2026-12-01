@@ -482,9 +482,37 @@ final class SyncEntityApplier {
               ),
             );
       case SyncEntityTypes.userPreferences:
+        final rawPrefId = _optString(data['id']);
+        final canonicalPrefId =
+            (rawPrefId != null && rawPrefId.isNotEmpty) ? rawPrefId : entityId;
+        final replacedPrefRows = await (_db.select(_db.localUserPreferences)
+              ..where(
+                ($LocalUserPreferencesTable t) =>
+                    t.userId.equals(userId) & t.id.equals(canonicalPrefId).not(),
+              ))
+            .get();
+        await (_db.delete(_db.localUserPreferences)
+              ..where(
+                ($LocalUserPreferencesTable t) =>
+                    t.userId.equals(userId) & t.id.equals(canonicalPrefId).not(),
+              ))
+            .go();
+        final stalePrefIds = <String>{
+          for (final r in replacedPrefRows) r.id,
+          if (canonicalPrefId != entityId) entityId,
+        }..remove(canonicalPrefId);
+        if (stalePrefIds.isNotEmpty) {
+          await (_db.update(_db.syncOutbox)
+                ..where(
+                  ($SyncOutboxTable t) =>
+                      t.entityType.equals(SyncEntityTypes.userPreferences) &
+                      t.entityId.isIn(stalePrefIds.toList(growable: false)),
+                ))
+              .write(SyncOutboxCompanion(entityId: Value<String>(canonicalPrefId)));
+        }
         await _db.into(_db.localUserPreferences).insertOnConflictUpdate(
               LocalUserPreferencesCompanion(
-                id: Value<String>(entityId),
+                id: Value<String>(canonicalPrefId),
                 userId: Value<String>(userId),
                 weightUnit:
                     Value<String>(_optString(data['weight_unit']) ?? 'kg'),
@@ -523,11 +551,40 @@ final class SyncEntityApplier {
               ),
             );
       case SyncEntityTypes.userMealSlot:
+        final slotIndex = _reqInt(data['slot_index'], 'slot_index');
+        if (deletedAtMs == null) {
+          final conflictingSlots = await (_db.select(_db.localUserMealSlots)
+                ..where(
+                  ($LocalUserMealSlotsTable t) =>
+                      t.userId.equals(userId) &
+                      t.slotIndex.equals(slotIndex) &
+                      t.id.equals(entityId).not() &
+                      t.deletedAtMs.isNull(),
+                ))
+              .get();
+          for (final other in conflictingSlots) {
+            final keepLocal = await _outbox.hasNewerLocalMutation(
+              entityType: SyncEntityTypes.userMealSlot,
+              entityId: other.id,
+              updatedAtMs: updatedAtMs,
+            );
+            if (!keepLocal) {
+              await (_db.update(_db.localUserMealSlots)
+                    ..where(($LocalUserMealSlotsTable t) => t.id.equals(other.id)))
+                  .write(
+                LocalUserMealSlotsCompanion(
+                  deletedAtMs: Value<int?>(updatedAtMs),
+                  updatedAtMs: Value<int>(updatedAtMs),
+                ),
+              );
+            }
+          }
+        }
         await _db.into(_db.localUserMealSlots).insertOnConflictUpdate(
               LocalUserMealSlotsCompanion(
                 id: Value<String>(entityId),
                 userId: Value<String>(userId),
-                slotIndex: Value<int>(_reqInt(data['slot_index'], 'slot_index')),
+                slotIndex: Value<int>(slotIndex),
                 name: Value<String>(_reqString(data['name'], 'name')),
                 version: Value<int>(version),
                 createdAtMs: Value<int>(createdAtMs),
@@ -536,9 +593,37 @@ final class SyncEntityApplier {
               ),
             );
       case SyncEntityTypes.nutritionGoal:
+        final rawGoalId = _optString(data['id']);
+        final canonicalGoalId =
+            (rawGoalId != null && rawGoalId.isNotEmpty) ? rawGoalId : entityId;
+        final replacedGoalRows = await (_db.select(_db.localNutritionGoals)
+              ..where(
+                ($LocalNutritionGoalsTable t) =>
+                    t.userId.equals(userId) & t.id.equals(canonicalGoalId).not(),
+              ))
+            .get();
+        await (_db.delete(_db.localNutritionGoals)
+              ..where(
+                ($LocalNutritionGoalsTable t) =>
+                    t.userId.equals(userId) & t.id.equals(canonicalGoalId).not(),
+              ))
+            .go();
+        final staleGoalIds = <String>{
+          for (final r in replacedGoalRows) r.id,
+          if (canonicalGoalId != entityId) entityId,
+        }..remove(canonicalGoalId);
+        if (staleGoalIds.isNotEmpty) {
+          await (_db.update(_db.syncOutbox)
+                ..where(
+                  ($SyncOutboxTable t) =>
+                      t.entityType.equals(SyncEntityTypes.nutritionGoal) &
+                      t.entityId.isIn(staleGoalIds.toList(growable: false)),
+                ))
+              .write(SyncOutboxCompanion(entityId: Value<String>(canonicalGoalId)));
+        }
         await _db.into(_db.localNutritionGoals).insertOnConflictUpdate(
               LocalNutritionGoalsCompanion(
-                id: Value<String>(entityId),
+                id: Value<String>(canonicalGoalId),
                 userId: Value<String>(userId),
                 targetKcal:
                     Value<int>(_reqInt(data['target_kcal'], 'target_kcal')),
@@ -558,7 +643,9 @@ final class SyncEntityApplier {
                 goalDeltaPct:
                     Value<double>(_optDouble(data['goal_delta_pct']) ?? 0),
                 waterGoalMl: Value<int>(_optInt(data['water_goal_ml']) ?? 2500),
-                bmrKcal: Value<int?>(_optInt(data['bmr_kcal'])),
+                bmrKcal: data.containsKey('bmr_kcal')
+                    ? Value<int?>(_optInt(data['bmr_kcal']))
+                    : const Value<int?>.absent(),
                 version: Value<int>(version),
                 createdAtMs: Value<int>(createdAtMs),
                 updatedAtMs: Value<int>(updatedAtMs),

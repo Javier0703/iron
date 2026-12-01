@@ -173,4 +173,56 @@ void main() {
       expect((await db.select(db.localExercises).get()).length, 2);
     },
   );
+
+  test(
+    'ExerciseCatalogSyncService rejects malformed non-string fields with typed ApiFailure (M-03)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 11, 30, 18, 0, 0, 0));
+
+      final adapter = FakeHttpAdapter((RequestOptions options, int _) async {
+        return jsonResponseBody(<String, Object?>{
+          'items': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': '01937e50-0000-7000-8000-000000000703',
+              'owner_user_id': null,
+              'name': 12345,
+              'name_es': 'Inválido',
+              'name_en': 999,
+              'source': 'wger',
+              'equipment': 'barbell',
+              'primary_muscle': 'chest',
+              'version': 1,
+              'created_at_ms': clock.nowUtcMs(),
+              'updated_at_ms': clock.nowUtcMs(),
+            },
+          ],
+          'has_more': false,
+          'total_count': 1,
+          'etag': '"wger-bad-1"',
+        });
+      });
+
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        httpClientAdapter: adapter,
+      );
+      addTearDown(dio.close);
+
+      final service = ExerciseCatalogSyncService(
+        db: db,
+        dio: dio,
+        clock: clock,
+      );
+
+      await expectLater(
+        service.syncCatalog(),
+        throwsA(
+          isA<ApiFailure>()
+              .having((ApiFailure f) => f.code, 'code', 'INVALID_RESPONSE'),
+        ),
+      );
+    },
+  );
 }

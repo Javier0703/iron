@@ -44,6 +44,7 @@ class _WeightEvolutionScreenState
   bool _showAllHistory = false;
   bool _savingWeight = false;
 
+  String? _hydratedUserId;
   double? _draftWeightKg;
   WeightContextTag _selectedContext = WeightContextTag.fasted;
   DateTime? _selectedDateTime;
@@ -142,7 +143,15 @@ class _WeightEvolutionScreenState
     final nowUtc = ref.read(ironClockProvider).nowUtc();
     final seedWeight =
         summary.latestKg ?? profile.currentWeightKg ?? profile.startWeightKg ?? 72.0;
-    _draftWeightKg ??= seedWeight;
+    if (_hydratedUserId != userId) {
+      _hydratedUserId = userId;
+      _draftWeightKg = seedWeight;
+      _selectedDateTime = null;
+      _showAllHistory = false;
+      _noteController.clear();
+    } else {
+      _draftWeightKg ??= seedWeight;
+    }
     final selectedDt = _selectedDateTime ?? nowUtc;
 
     final currentKg = summary.latestKg ?? profile.currentWeightKg ?? seedWeight;
@@ -212,7 +221,13 @@ class _WeightEvolutionScreenState
         ? summary.items
         : summary.items.take(4).toList(growable: false);
 
-    final stepUnit = prefs.weightUnit == WeightUnit.lb ? '0.1 lb' : '0,1 kg';
+    final stepNumber = UnitConverter.formatNumber(
+      0.1,
+      decimals: 1,
+      separator: prefs.decimalSeparator,
+    );
+    final stepUnit =
+        '$stepNumber ${prefs.weightUnit == WeightUnit.lb ? 'lb' : 'kg'}';
 
     return Scaffold(
       body: SafeArea(
@@ -257,11 +272,16 @@ class _WeightEvolutionScreenState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Text(
-                        'EVOLUCIÓN CORPORAL',
-                        style: IronTypography.kickerUppercase,
+                      const Expanded(
+                        child: Text(
+                          'EVOLUCIÓN CORPORAL',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.kickerUppercase,
+                        ),
                       ),
-                      if (bmi != null)
+                      if (bmi != null) ...<Widget>[
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -282,6 +302,7 @@ class _WeightEvolutionScreenState
                             ),
                           ),
                         ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -308,18 +329,28 @@ class _WeightEvolutionScreenState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(
-                          'Meta: ${UnitConverter.formatWeight(goalKg, prefs)}',
-                          style: IronTypography.bodySecondary.tabular.copyWith(
-                            fontSize: 12,
-                            color: IronColors.textDarkMuted,
+                        Flexible(
+                          child: Text(
+                            'Meta: ${UnitConverter.formatWeight(goalKg, prefs)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IronTypography.bodySecondary.tabular.copyWith(
+                              fontSize: 12,
+                              color: IronColors.textDarkMuted,
+                            ),
                           ),
                         ),
-                        Text(
-                          '${(progressRatio * 100).round()}% · Restan ${UnitConverter.formatWeight((currentKg - goalKg).abs(), prefs)}',
-                          style: IronTypography.labelCompact.tabular.copyWith(
-                            fontSize: 12,
-                            color: IronColors.accentLime,
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${(progressRatio * 100).round()}% · Restan ${UnitConverter.formatWeight((currentKg - goalKg).abs(), prefs)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: IronTypography.labelCompact.tabular.copyWith(
+                              fontSize: 12,
+                              color: IronColors.accentLime,
+                            ),
                           ),
                         ),
                       ],
@@ -491,13 +522,27 @@ class _WeightEvolutionScreenState
                             style: IronTypography.labelCompact.tabular,
                           ),
                         ),
-                        Text(
-                          UnitConverter.formatWeight(_draftWeightKg!, prefs),
-                          style: IronTypography.heroCardTitle.tabular.copyWith(
-                            fontSize: 24,
-                            color: IronColors.textPrimary,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                UnitConverter.formatWeight(
+                                  _draftWeightKg!,
+                                  prefs,
+                                ),
+                                maxLines: 1,
+                                style: IronTypography.heroCardTitle.tabular
+                                    .copyWith(
+                                  fontSize: 24,
+                                  color: IronColors.textPrimary,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         OutlinedButton(
                           onPressed: () => _stepDraftWeight(0.1, prefs),
                           style: OutlinedButton.styleFrom(
@@ -635,9 +680,13 @@ class _WeightEvolutionScreenState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(
-                        'Últimos registros (${summary.items.length})',
-                        style: IronTypography.cardTitle.tabular,
+                      Expanded(
+                        child: Text(
+                          'Últimos registros (${summary.items.length})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.cardTitle.tabular,
+                        ),
                       ),
                       if (summary.items.length > 4)
                         TextButton(
@@ -723,12 +772,13 @@ class _WeightEvolutionScreenState
     if (goalKg == null) {
       return 0.0;
     }
-    final total = (goalKg - startKg).abs();
-    if (total < 0.01) {
-      return 1.0;
+    final totalDelta = goalKg - startKg;
+    if (totalDelta.abs() < 0.01) {
+      return (currentKg - goalKg).abs() < 0.01 ? 1.0 : 0.0;
     }
-    final achieved = (currentKg - startKg).abs();
-    return (achieved / total).clamp(0.0, 1.0);
+    final progressed =
+        totalDelta > 0 ? currentKg - startKg : startKg - currentKg;
+    return (progressed / totalDelta.abs()).clamp(0.0, 1.0);
   }
 
   String _formatDeltaFromStart(double deltaKg, UserPreferencesEntity prefs) {

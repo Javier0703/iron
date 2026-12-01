@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -306,6 +308,77 @@ void main() {
         SyncEntityTypes.nutritionGoal,
         SyncEntityTypes.weightEntry,
       ]));
+    },
+  );
+
+  test(
+    'watchProfile broadcast stream survives cancel -> re-subscribe (A-04) and updateProfile emits explicit nulls on clear flags (A-03)',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final clock = FakeIronClock(DateTime.utc(2026, 11, 30, 12, 0, 0));
+      final outbox = OutboxManager(db);
+      final dio = createIronDioClient(
+        baseUrl: 'http://localhost:8080/api/v1',
+        httpClientAdapter: FakeHttpAdapter(
+          (_, _) async => emptyResponseBody(statusCode: 204),
+        ),
+      );
+      addTearDown(dio.close);
+
+      await db.into(db.localUsers).insert(
+            LocalUsersCompanion.insert(
+              id: userId,
+              email: 'elena@iron.app',
+              handle: 'elena456',
+              displayName: 'Elena Morales',
+              heightCm: const Value<double?>(168.0),
+              goalWeightKg: const Value<double?>(60.0),
+              createdAtMs: clock.nowUtcMs(),
+              updatedAtMs: clock.nowUtcMs(),
+            ),
+          );
+
+      final profileRepo = UserProfileRepository(
+        db: db,
+        outbox: outbox,
+        dio: dio,
+        clock: clock,
+      );
+
+      // A-04: Listen -> cancel -> re-listen on the SAME stream instance
+      final sharedStream = profileRepo.watchProfile(userId);
+      final firstSnapshot = await sharedStream.first;
+      expect(firstSnapshot?.heightCm, 168.0);
+
+      final updates = <UserProfileEntity?>[];
+      final sub = sharedStream.listen(updates.add);
+      addTearDown(sub.cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(updates, isNotEmpty);
+
+      // A-03: Clear nullable fields -> local columns cleared & outbox carries explicit nulls
+      clock.advance(const Duration(seconds: 5));
+      await profileRepo.updateProfile(
+        userId,
+        const UpdateUserProfileInput(
+          clearHeightCm: true,
+          clearGoalWeightKg: true,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(updates.last?.heightCm, isNull);
+      expect(updates.last?.goalWeightKg, isNull);
+
+      final outboxRows = await db.select(db.syncOutbox).get();
+      expect(outboxRows, hasLength(1));
+      final payload =
+          jsonDecode(outboxRows.first.payloadJson) as Map<String, Object?>;
+      expect(payload.containsKey('height_cm'), isTrue);
+      expect(payload['height_cm'], isNull);
+      expect(payload.containsKey('goal_weight_kg'), isTrue);
+      expect(payload['goal_weight_kg'], isNull);
     },
   );
 }

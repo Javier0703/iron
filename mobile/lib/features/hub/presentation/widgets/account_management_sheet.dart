@@ -49,7 +49,11 @@ class _AccountManagementSheetState
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile.displayName)
-      ..addListener(() => setState(() => _nameError = null));
+      ..addListener(() {
+        if (mounted) {
+          setState(() => _nameError = null);
+        }
+      });
     _handleController = TextEditingController(text: widget.profile.handle);
   }
 
@@ -108,14 +112,14 @@ class _AccountManagementSheetState
     }
   }
 
-  void _onHandleTextChanged(String raw) {
+  void _onHandleTextChanged(String raw, String currentHandle) {
     _debounceTimer?.cancel();
     var cleaned = raw.trim();
     if (cleaned.startsWith('@')) {
       cleaned = cleaned.substring(1);
     }
 
-    if (cleaned.toLowerCase() == widget.profile.handle.toLowerCase()) {
+    if (cleaned.toLowerCase() == currentHandle.toLowerCase()) {
       setState(() {
         _checkingHandle = false;
         _availability = null;
@@ -152,9 +156,7 @@ class _AccountManagementSheetState
         setState(() {
           _checkingHandle = false;
           _availability = res;
-          _handleError = res.available
-              ? null
-              : (res.reason ?? 'Este @handle ya está en uso.');
+          _handleError = res.available ? null : _mapHandleReason(res.reason);
         });
       } on Object catch (err) {
         if (!mounted || nonce != _checkNonce) {
@@ -167,6 +169,16 @@ class _AccountManagementSheetState
         });
       }
     });
+  }
+
+  String _mapHandleReason(String? reason) {
+    return switch (reason) {
+      'already_taken' => 'Este @handle ya está en uso.',
+      'reserved_handle' => 'Este @handle está reservado por IRON.',
+      _ => (reason != null && reason.isNotEmpty)
+          ? reason
+          : 'Este @handle no está disponible.',
+    };
   }
 
   Future<void> _saveHandle() async {
@@ -201,14 +213,24 @@ class _AccountManagementSheetState
   }
 
   Future<void> _logout() async {
+    _debounceTimer?.cancel();
     setState(() => _loggingOut = true);
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context);
-    await ref.read(authRepositoryProvider).logout();
-    if (mounted && navigator.canPop()) {
-      navigator.pop();
+    try {
+      await ref.read(authRepositoryProvider).logout();
+    } on Object {
+      // Tokens and Drift tables are purged inside SessionLifecycleManager even if
+      // an observer throws during teardown; always finish navigation to login.
+    } finally {
+      if (mounted) {
+        setState(() => _loggingOut = false);
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
+      }
+      router.go(IronRoutes.login);
     }
-    router.go(IronRoutes.login);
   }
 
   @override
@@ -319,20 +341,25 @@ class _AccountManagementSheetState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Text(
-                        'Nombre de usuario',
-                        style: IronTypography.labelCompact,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '@${liveProfile.handle}',
-                        style: IronTypography.bodySecondary,
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'Nombre de usuario',
+                          style: IronTypography.labelCompact,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '@${liveProfile.handle}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.bodySecondary,
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   TextButton(
                     onPressed: () {
                       setState(() {
@@ -381,7 +408,8 @@ class _AccountManagementSheetState
                                 controller: _handleController,
                                 prefixText: '@',
                                 placeholder: 'atleta_iron',
-                                onChanged: _onHandleTextChanged,
+                                onChanged: (String v) =>
+                                    _onHandleTextChanged(v, liveProfile.handle),
                               ),
                               const SizedBox(height: 8),
                               if (_checkingHandle)
@@ -438,6 +466,7 @@ class _AccountManagementSheetState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
                   const Text('Correo electrónico', style: IronTypography.labelCompact),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       liveProfile.email,

@@ -166,10 +166,15 @@ class SettingsScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Text(
-                        'VISTA PREVIA EN DIRECTO',
-                        style: IronTypography.kickerUppercase,
+                      const Expanded(
+                        child: Text(
+                          'VISTA PREVIA EN DIRECTO',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.kickerUppercase,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       IronSegmentedControl<_UnitSystemPreset>(
                         isDark: true,
                         selected: preset,
@@ -264,11 +269,17 @@ class SettingsScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      Text(
-                        'Semana: $previewWeek',
-                        style: IronTypography.bodySecondary.copyWith(
-                          fontSize: 11.5,
-                          color: IronColors.textDarkMuted,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Semana: $previewWeek',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: IronTypography.bodySecondary.copyWith(
+                            fontSize: 11.5,
+                            color: IronColors.textDarkMuted,
+                          ),
                         ),
                       ),
                     ],
@@ -604,10 +615,15 @@ class SettingsScreen extends ConsumerWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: <Widget>[
-                                  const Text(
-                                    'Hora del aviso principal',
-                                    style: IronTypography.bodySecondary,
+                                  const Expanded(
+                                    child: Text(
+                                      'Hora del aviso principal',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: IronTypography.bodySecondary,
+                                    ),
                                   ),
+                                  const SizedBox(width: 8),
                                   TextButton(
                                     onPressed: () async {
                                       final parts =
@@ -892,7 +908,14 @@ class _LibraryEntryCard extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Text(title, style: IronTypography.cardTitle),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: IronTypography.cardTitle,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(

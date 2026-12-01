@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show VoidCallback;
+import 'package:flutter/services.dart' show MissingPluginException;
 
 import 'package:iron_mobile/core/auth/token_storage.dart';
 import 'package:iron_mobile/core/database/app_database.dart';
@@ -75,7 +76,13 @@ final class SessionLifecycleManager {
 
   /// Restores initial session state from secure storage at bootstrap.
   Future<AuthSessionState> restoreSession() async {
-    final tokens = await _tokenStorage.readTokens();
+    AuthTokens? tokens;
+    try {
+      tokens = await _tokenStorage.readTokens();
+    } on MissingPluginException {
+      _emitState(const AuthSessionState.unauthenticated());
+      return _currentState;
+    }
     if (tokens == null) {
       _emitState(const AuthSessionState.unauthenticated());
       return _currentState;
