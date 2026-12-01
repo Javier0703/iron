@@ -11,7 +11,8 @@ RUN go mod download
 COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/iron-api ./cmd/api && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/iron-migrate ./cmd/migrate
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/iron-migrate ./cmd/migrate && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/iron-seeder ./cmd/seeder
 
 FROM alpine:3.21
 
@@ -22,6 +23,7 @@ WORKDIR /app
 
 COPY --from=builder /out/iron-api /app/iron-api
 COPY --from=builder /out/iron-migrate /app/iron-migrate
+COPY --from=builder /out/iron-seeder /app/iron-seeder
 
 USER iron:iron
 

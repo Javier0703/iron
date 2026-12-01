@@ -166,6 +166,52 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /auth/oauth/google:
+    post:
+      tags: [auth]
+      operationId: oauthGoogleSignIn
+      summary: Sign in or register via Google OAuth ID token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderOAuthRequest'
+      responses:
+        '200':
+          description: Authenticated Google OAuth session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/oauth/apple:
+    post:
+      tags: [auth]
+      operationId: oauthAppleSignIn
+      summary: Sign in or register via Apple Sign-In OAuth ID token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderOAuthRequest'
+      responses:
+        '200':
+          description: Authenticated Apple OAuth session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /auth/forgot-password:
     post:
       tags: [auth]
@@ -247,6 +293,35 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /users/me/handle:
+    patch:
+      tags: [users]
+      operationId: updateMyHandle
+      summary: Update authenticated user's unique case-insensitive @handle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHandleRequest'
+      responses:
+        '200':
+          description: Updated user profile with new @handle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /users/handles/availability:
     get:
@@ -532,6 +607,14 @@ paths:
       security:
         - bearerAuth: []
       parameters:
+        - name: since
+          in: query
+          required: false
+          description: Alias for `cursor_ts`; exact 3-digit millisecond ISO-8601 UTC cursor (`TIMESTAMPTZ(3)`)
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
         - name: cursor_ts
           in: query
           required: false
@@ -562,6 +645,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SyncPullResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -952,6 +1037,11 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/MuscleGroup'
+        - name: equipment
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EquipmentType'
         - name: source
           in: query
           required: false
@@ -959,7 +1049,27 @@ paths:
             type: string
             enum: [all, wger, user]
             default: all
-        - $ref: '#/components/parameters/LimitParam'
+        - name: cursor_ts
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
       responses:
         '200':
           description: Exercise catalog entries with front/back muscle map targets
@@ -973,6 +1083,16 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Exercise'
+                  next_cursor_ts:
+                    type: [string, 'null']
+                    format: date-time
+                  next_cursor_id:
+                    type: [string, 'null']
+                    format: uuid
+                  has_more:
+                    type: boolean
+                  total_count:
+                    type: integer
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -1000,6 +1120,83 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+
+  /training/exercises/catalog:
+    get:
+      tags: [training]
+      operationId: listExerciseCatalog
+      summary: Paginated and ETag-cacheable wger system exercise catalog for offline bootstrap
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: primary_muscle
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/MuscleGroup'
+        - name: equipment
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EquipmentType'
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_ts
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated wger catalog snapshot
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseCatalogResponse'
+        '304':
+          description: Catalog unchanged (ETag matched)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /training/exercises/{exerciseId}:
     parameters:
@@ -2118,6 +2315,17 @@ components:
           type: [string, 'null']
           maxLength: 60
 
+    ProviderOAuthRequest:
+      type: object
+      required: [id_token]
+      properties:
+        id_token:
+          type: string
+          minLength: 20
+        display_name:
+          type: [string, 'null']
+          maxLength: 60
+
     ForgotPasswordRequest:
       type: object
       required: [email]
@@ -2262,10 +2470,24 @@ components:
           type: [number, 'null']
           minimum: 80
           maximum: 260
+        start_weight_kg:
+          type: [number, 'null']
+          minimum: 20
+          maximum: 400
         goal_weight_kg:
           type: [number, 'null']
           minimum: 20
           maximum: 400
+
+    UpdateHandleRequest:
+      type: object
+      required: [handle]
+      properties:
+        handle:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: '^[a-zA-Z0-9_]+$'
 
     HandleAvailabilityResponse:
       type: object
@@ -2364,6 +2586,8 @@ components:
               type: integer
               minimum: 500
               maximum: 10000
+            bmr_kcal:
+              type: [integer, 'null']
 
     UpsertNutritionGoalsRequest:
       type: object
@@ -3104,6 +3328,13 @@ components:
               type: string
               minLength: 1
               maxLength: 120
+            name_es:
+              type: [string, 'null']
+            name_en:
+              type: [string, 'null']
+            category:
+              type: [string, 'null']
+              enum: [chest, back, legs, shoulders, arms, core, calves, cardio, other, null]
             source:
               type: string
               enum: [wger, user]
@@ -3132,6 +3363,32 @@ components:
               maxLength: 1000
             cached_image_path:
               type: [string, 'null']
+            visual_refs:
+              type: array
+              items:
+                type: string
+
+    ExerciseCatalogResponse:
+      type: object
+      required: [items, next_cursor_ts, next_cursor_id, has_more, total_count, etag]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Exercise'
+        next_cursor_ts:
+          type: [string, 'null']
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        next_cursor_id:
+          type: [string, 'null']
+          format: uuid
+        has_more:
+          type: boolean
+        total_count:
+          type: integer
+        etag:
+          type: string
 
     UpsertExerciseRequest:
       type: object

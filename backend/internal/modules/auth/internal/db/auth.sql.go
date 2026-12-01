@@ -12,6 +12,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const consumePasswordResetToken = `-- name: ConsumePasswordResetToken :execrows
+UPDATE password_reset_tokens
+SET consumed_at = $1
+WHERE id = $2
+  AND consumed_at IS NULL
+  AND expires_at > $1
+`
+
+type ConsumePasswordResetTokenParams struct {
+	ConsumedAt pgtype.Timestamptz `json:"consumed_at"`
+	ID         uuid.UUID          `json:"id"`
+}
+
+func (q *Queries) ConsumePasswordResetToken(ctx context.Context, arg ConsumePasswordResetTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, consumePasswordResetToken, arg.ConsumedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getActiveRefreshTokenByHash = `-- name: GetActiveRefreshTokenByHash :one
 SELECT id, user_id, family_id, token_hash, expires_at, revoked_at, replaced_by_id, created_at
 FROM refresh_tokens
@@ -71,4 +92,315 @@ func (q *Queries) GetAuthIdentityByProvider(ctx context.Context, arg GetAuthIden
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getAuthIdentityByUserAndProvider = `-- name: GetAuthIdentityByUserAndProvider :one
+SELECT id, user_id, provider, provider_subject, password_hash, created_at, updated_at
+FROM auth_identities
+WHERE user_id = $1
+  AND provider = $2
+`
+
+type GetAuthIdentityByUserAndProviderParams struct {
+	UserID   uuid.UUID `json:"user_id"`
+	Provider string    `json:"provider"`
+}
+
+func (q *Queries) GetAuthIdentityByUserAndProvider(ctx context.Context, arg GetAuthIdentityByUserAndProviderParams) (AuthIdentity, error) {
+	row := q.db.QueryRow(ctx, getAuthIdentityByUserAndProvider, arg.UserID, arg.Provider)
+	var i AuthIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.ProviderSubject,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPasswordResetTokenByHash = `-- name: GetPasswordResetTokenByHash :one
+SELECT id, user_id, token_hash, expires_at, consumed_at, created_at
+FROM password_reset_tokens
+WHERE token_hash = $1
+`
+
+func (q *Queries) GetPasswordResetTokenByHash(ctx context.Context, tokenHash string) (PasswordResetToken, error) {
+	row := q.db.QueryRow(ctx, getPasswordResetTokenByHash, tokenHash)
+	var i PasswordResetToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getRefreshTokenByHash = `-- name: GetRefreshTokenByHash :one
+SELECT id, user_id, family_id, token_hash, expires_at, revoked_at, replaced_by_id, user_agent, ip_address, created_at
+FROM refresh_tokens
+WHERE token_hash = $1
+`
+
+func (q *Queries) GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error) {
+	row := q.db.QueryRow(ctx, getRefreshTokenByHash, tokenHash)
+	var i RefreshToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.FamilyID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+		&i.ReplacedByID,
+		&i.UserAgent,
+		&i.IpAddress,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const insertAuthIdentity = `-- name: InsertAuthIdentity :one
+INSERT INTO auth_identities (
+    id, user_id, provider, provider_subject, password_hash, created_at, updated_at
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $6
+)
+RETURNING id, user_id, provider, provider_subject, password_hash, created_at, updated_at
+`
+
+type InsertAuthIdentityParams struct {
+	ID              uuid.UUID          `json:"id"`
+	UserID          uuid.UUID          `json:"user_id"`
+	Provider        string             `json:"provider"`
+	ProviderSubject string             `json:"provider_subject"`
+	PasswordHash    pgtype.Text        `json:"password_hash"`
+	NowTs           pgtype.Timestamptz `json:"now_ts"`
+}
+
+func (q *Queries) InsertAuthIdentity(ctx context.Context, arg InsertAuthIdentityParams) (AuthIdentity, error) {
+	row := q.db.QueryRow(ctx, insertAuthIdentity,
+		arg.ID,
+		arg.UserID,
+		arg.Provider,
+		arg.ProviderSubject,
+		arg.PasswordHash,
+		arg.NowTs,
+	)
+	var i AuthIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.ProviderSubject,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertPasswordResetToken = `-- name: InsertPasswordResetToken :one
+INSERT INTO password_reset_tokens (
+    id, user_id, token_hash, expires_at, consumed_at, created_at
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    NULL,
+    $5
+)
+RETURNING id, user_id, token_hash, expires_at, consumed_at, created_at
+`
+
+type InsertPasswordResetTokenParams struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	TokenHash string             `json:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	NowTs     pgtype.Timestamptz `json:"now_ts"`
+}
+
+func (q *Queries) InsertPasswordResetToken(ctx context.Context, arg InsertPasswordResetTokenParams) (PasswordResetToken, error) {
+	row := q.db.QueryRow(ctx, insertPasswordResetToken,
+		arg.ID,
+		arg.UserID,
+		arg.TokenHash,
+		arg.ExpiresAt,
+		arg.NowTs,
+	)
+	var i PasswordResetToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const insertRefreshToken = `-- name: InsertRefreshToken :one
+INSERT INTO refresh_tokens (
+    id, user_id, family_id, token_hash, expires_at, revoked_at, replaced_by_id, user_agent, ip_address, created_at
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    NULL,
+    NULL,
+    $6,
+    $7,
+    $8
+)
+RETURNING id, user_id, family_id, token_hash, expires_at, revoked_at, replaced_by_id, user_agent, ip_address, created_at
+`
+
+type InsertRefreshTokenParams struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	FamilyID  uuid.UUID          `json:"family_id"`
+	TokenHash string             `json:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	UserAgent pgtype.Text        `json:"user_agent"`
+	IpAddress pgtype.Text        `json:"ip_address"`
+	NowTs     pgtype.Timestamptz `json:"now_ts"`
+}
+
+func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (RefreshToken, error) {
+	row := q.db.QueryRow(ctx, insertRefreshToken,
+		arg.ID,
+		arg.UserID,
+		arg.FamilyID,
+		arg.TokenHash,
+		arg.ExpiresAt,
+		arg.UserAgent,
+		arg.IpAddress,
+		arg.NowTs,
+	)
+	var i RefreshToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.FamilyID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+		&i.ReplacedByID,
+		&i.UserAgent,
+		&i.IpAddress,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const invalidateUserPasswordResetTokens = `-- name: InvalidateUserPasswordResetTokens :exec
+UPDATE password_reset_tokens
+SET consumed_at = $1
+WHERE user_id = $2
+  AND consumed_at IS NULL
+`
+
+type InvalidateUserPasswordResetTokensParams struct {
+	ConsumedAt pgtype.Timestamptz `json:"consumed_at"`
+	UserID     uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) InvalidateUserPasswordResetTokens(ctx context.Context, arg InvalidateUserPasswordResetTokensParams) error {
+	_, err := q.db.Exec(ctx, invalidateUserPasswordResetTokens, arg.ConsumedAt, arg.UserID)
+	return err
+}
+
+const markRefreshTokenRotated = `-- name: MarkRefreshTokenRotated :execrows
+UPDATE refresh_tokens
+SET revoked_at = $1,
+    replaced_by_id = $2
+WHERE id = $3
+  AND revoked_at IS NULL
+  AND replaced_by_id IS NULL
+`
+
+type MarkRefreshTokenRotatedParams struct {
+	RevokedAt    pgtype.Timestamptz `json:"revoked_at"`
+	ReplacedByID pgtype.UUID        `json:"replaced_by_id"`
+	ID           uuid.UUID          `json:"id"`
+}
+
+func (q *Queries) MarkRefreshTokenRotated(ctx context.Context, arg MarkRefreshTokenRotatedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markRefreshTokenRotated, arg.RevokedAt, arg.ReplacedByID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeAllUserRefreshTokens = `-- name: RevokeAllUserRefreshTokens :exec
+UPDATE refresh_tokens
+SET revoked_at = COALESCE(revoked_at, $1)
+WHERE user_id = $2
+  AND revoked_at IS NULL
+`
+
+type RevokeAllUserRefreshTokensParams struct {
+	RevokedAt pgtype.Timestamptz `json:"revoked_at"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) RevokeAllUserRefreshTokens(ctx context.Context, arg RevokeAllUserRefreshTokensParams) error {
+	_, err := q.db.Exec(ctx, revokeAllUserRefreshTokens, arg.RevokedAt, arg.UserID)
+	return err
+}
+
+const revokeRefreshTokenFamily = `-- name: RevokeRefreshTokenFamily :exec
+UPDATE refresh_tokens
+SET revoked_at = COALESCE(revoked_at, $1)
+WHERE family_id = $2
+  AND revoked_at IS NULL
+`
+
+type RevokeRefreshTokenFamilyParams struct {
+	RevokedAt pgtype.Timestamptz `json:"revoked_at"`
+	FamilyID  uuid.UUID          `json:"family_id"`
+}
+
+func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, arg RevokeRefreshTokenFamilyParams) error {
+	_, err := q.db.Exec(ctx, revokeRefreshTokenFamily, arg.RevokedAt, arg.FamilyID)
+	return err
+}
+
+const updatePasswordHashByUser = `-- name: UpdatePasswordHashByUser :execrows
+UPDATE auth_identities
+SET password_hash = $1,
+    updated_at = $2
+WHERE user_id = $3
+  AND provider = 'password'
+`
+
+type UpdatePasswordHashByUserParams struct {
+	PasswordHash pgtype.Text        `json:"password_hash"`
+	NowTs        pgtype.Timestamptz `json:"now_ts"`
+	UserID       uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) UpdatePasswordHashByUser(ctx context.Context, arg UpdatePasswordHashByUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePasswordHashByUser, arg.PasswordHash, arg.NowTs, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

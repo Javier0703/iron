@@ -2,37 +2,36 @@ package repo
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Javier0703/iron/backend/internal/modules/auth"
 	"github.com/Javier0703/iron/backend/internal/modules/auth/internal/db"
+	"github.com/Javier0703/iron/backend/internal/platform/database"
 )
 
-// Repository encapsulates PostgreSQL access for the auth module.
-type Repository struct {
+// Store encapsulates private sqlc query access for the auth module.
+type Store struct {
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-// New constructs an auth Repository backed by pgx/v5 and sqlc.
-func New(pool *pgxpool.Pool) *Repository {
-	return &Repository{queries: db.New(pool)}
+// NewStore constructs an auth Store backed by pgx/v5 and sqlc.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{
+		pool:    pool,
+		queries: db.New(pool),
+	}
 }
 
-// FindIdentity looks up an auth identity by provider and subject.
-func (r *Repository) FindIdentity(ctx context.Context, provider, subject string) (auth.IdentityRecord, error) {
-	row, err := r.queries.GetAuthIdentityByProvider(ctx, db.GetAuthIdentityByProviderParams{
-		Provider:        provider,
-		ProviderSubject: subject,
-	})
-	if err != nil {
-		return auth.IdentityRecord{}, fmt.Errorf("auth.FindIdentity: %w", err)
+// Queries returns transaction-scoped sqlc Queries when a pgx.Tx is active in ctx.
+func (s *Store) Queries(ctx context.Context) *db.Queries {
+	if tx, ok := database.TxFromContext(ctx); ok {
+		return s.queries.WithTx(tx)
 	}
-	return auth.IdentityRecord{
-		ID:              row.ID,
-		UserID:          row.UserID,
-		Provider:        row.Provider,
-		ProviderSubject: row.ProviderSubject,
-	}, nil
+	return s.queries
+}
+
+// Pool returns the underlying pgxpool.Pool for transaction orchestration.
+func (s *Store) Pool() *pgxpool.Pool {
+	return s.pool
 }

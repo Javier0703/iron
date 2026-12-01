@@ -41,6 +41,500 @@ func (q *Queries) CountActiveUserWorkoutTemplates(ctx context.Context, userID uu
 	return column_1, err
 }
 
+const countExercisesForUser = `-- name: CountExercisesForUser :one
+SELECT COUNT(*)::BIGINT
+FROM exercises
+WHERE (owner_user_id IS NULL OR owner_user_id = $1)
+  AND deleted_at IS NULL
+  AND ($2::text IS NULL OR source = $2::text)
+  AND ($3::text IS NULL OR name ILIKE '%' || $3::text || '%' OR COALESCE(name_es, '') ILIKE '%' || $3::text || '%' OR COALESCE(name_en, '') ILIKE '%' || $3::text || '%')
+  AND ($4::text IS NULL OR primary_muscle = $4::text)
+  AND ($5::text IS NULL OR equipment = $5::text)
+`
+
+type CountExercisesForUserParams struct {
+	UserID        pgtype.UUID `json:"user_id"`
+	Source        pgtype.Text `json:"source"`
+	Q             pgtype.Text `json:"q"`
+	PrimaryMuscle pgtype.Text `json:"primary_muscle"`
+	Equipment     pgtype.Text `json:"equipment"`
+}
+
+func (q *Queries) CountExercisesForUser(ctx context.Context, arg CountExercisesForUserParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countExercisesForUser,
+		arg.UserID,
+		arg.Source,
+		arg.Q,
+		arg.PrimaryMuscle,
+		arg.Equipment,
+	)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const deactivateOtherUserTrainingPlans = `-- name: DeactivateOtherUserTrainingPlans :exec
+UPDATE training_plans
+SET is_active = FALSE,
+    updated_at = $1,
+    version = version + 1
+WHERE owner_user_id = $2
+  AND id <> $3
+  AND is_active = TRUE
+  AND deleted_at IS NULL
+`
+
+type DeactivateOtherUserTrainingPlansParams struct {
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	OwnerUserID pgtype.UUID        `json:"owner_user_id"`
+	ExceptID    uuid.UUID          `json:"except_id"`
+}
+
+func (q *Queries) DeactivateOtherUserTrainingPlans(ctx context.Context, arg DeactivateOtherUserTrainingPlansParams) error {
+	_, err := q.db.Exec(ctx, deactivateOtherUserTrainingPlans, arg.UpdatedAt, arg.OwnerUserID, arg.ExceptID)
+	return err
+}
+
+const getCatalogSummary = `-- name: GetCatalogSummary :one
+SELECT COUNT(*)::BIGINT AS total_count,
+       COALESCE(MAX(updated_at), '1970-01-01T00:00:00Z'::timestamptz)::TIMESTAMPTZ(3) AS max_updated_at
+FROM exercises
+WHERE owner_user_id IS NULL
+  AND source = 'wger'
+  AND deleted_at IS NULL
+  AND ($1::text IS NULL OR name ILIKE '%' || $1::text || '%' OR COALESCE(name_es, '') ILIKE '%' || $1::text || '%' OR COALESCE(name_en, '') ILIKE '%' || $1::text || '%')
+  AND ($2::text IS NULL OR primary_muscle = $2::text)
+  AND ($3::text IS NULL OR equipment = $3::text)
+`
+
+type GetCatalogSummaryParams struct {
+	Q             pgtype.Text `json:"q"`
+	PrimaryMuscle pgtype.Text `json:"primary_muscle"`
+	Equipment     pgtype.Text `json:"equipment"`
+}
+
+type GetCatalogSummaryRow struct {
+	TotalCount   int64              `json:"total_count"`
+	MaxUpdatedAt pgtype.Timestamptz `json:"max_updated_at"`
+}
+
+func (q *Queries) GetCatalogSummary(ctx context.Context, arg GetCatalogSummaryParams) (GetCatalogSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getCatalogSummary, arg.Q, arg.PrimaryMuscle, arg.Equipment)
+	var i GetCatalogSummaryRow
+	err := row.Scan(&i.TotalCount, &i.MaxUpdatedAt)
+	return i, err
+}
+
+const getExerciseByID = `-- name: GetExerciseByID :one
+SELECT id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+       front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+       created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+FROM exercises
+WHERE id = $1
+`
+
+func (q *Queries) GetExerciseByID(ctx context.Context, id uuid.UUID) (Exercise, error) {
+	row := q.db.QueryRow(ctx, getExerciseByID, id)
+	var i Exercise
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.WgerID,
+		&i.Name,
+		&i.Source,
+		&i.Equipment,
+		&i.PrimaryMuscle,
+		&i.SecondaryMuscles,
+		&i.FrontAnatomyZones,
+		&i.BackAnatomyZones,
+		&i.TrackingType,
+		&i.Notes,
+		&i.CachedImagePath,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.NameEs,
+		&i.NameEn,
+		&i.Category,
+		&i.VisualRefs,
+	)
+	return i, err
+}
+
+const getExerciseByIDForUser = `-- name: GetExerciseByIDForUser :one
+SELECT id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+       front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+       created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+FROM exercises
+WHERE id = $1
+  AND (owner_user_id IS NULL OR owner_user_id = $2)
+  AND deleted_at IS NULL
+`
+
+type GetExerciseByIDForUserParams struct {
+	ID     uuid.UUID   `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetExerciseByIDForUser(ctx context.Context, arg GetExerciseByIDForUserParams) (Exercise, error) {
+	row := q.db.QueryRow(ctx, getExerciseByIDForUser, arg.ID, arg.UserID)
+	var i Exercise
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.WgerID,
+		&i.Name,
+		&i.Source,
+		&i.Equipment,
+		&i.PrimaryMuscle,
+		&i.SecondaryMuscles,
+		&i.FrontAnatomyZones,
+		&i.BackAnatomyZones,
+		&i.TrackingType,
+		&i.Notes,
+		&i.CachedImagePath,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.NameEs,
+		&i.NameEn,
+		&i.Category,
+		&i.VisualRefs,
+	)
+	return i, err
+}
+
+const getPersonalRecordByID = `-- name: GetPersonalRecordByID :one
+SELECT id, user_id, exercise_id, session_id, record_type, value_kg, achieved_at,
+       created_at, updated_at, deleted_at, version
+FROM personal_records
+WHERE id = $1
+`
+
+func (q *Queries) GetPersonalRecordByID(ctx context.Context, id uuid.UUID) (PersonalRecord, error) {
+	row := q.db.QueryRow(ctx, getPersonalRecordByID, id)
+	var i PersonalRecord
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ExerciseID,
+		&i.SessionID,
+		&i.RecordType,
+		&i.ValueKg,
+		&i.AchievedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getTrainingPlanByID = `-- name: GetTrainingPlanByID :one
+SELECT id, owner_user_id, name, source, goal, level, is_active, created_at, updated_at, deleted_at, version
+FROM training_plans
+WHERE id = $1
+`
+
+func (q *Queries) GetTrainingPlanByID(ctx context.Context, id uuid.UUID) (TrainingPlan, error) {
+	row := q.db.QueryRow(ctx, getTrainingPlanByID, id)
+	var i TrainingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Source,
+		&i.Goal,
+		&i.Level,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getWorkoutSessionByID = `-- name: GetWorkoutSessionByID :one
+SELECT id, user_id, title, mode, status, plan_id, workout_template_id, started_at, ended_at,
+       duration_sec, total_volume_kg, estimated_kcal, pr_count, notes,
+       created_at, updated_at, deleted_at, version
+FROM workout_sessions
+WHERE id = $1
+`
+
+func (q *Queries) GetWorkoutSessionByID(ctx context.Context, id uuid.UUID) (WorkoutSession, error) {
+	row := q.db.QueryRow(ctx, getWorkoutSessionByID, id)
+	var i WorkoutSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Mode,
+		&i.Status,
+		&i.PlanID,
+		&i.WorkoutTemplateID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSec,
+		&i.TotalVolumeKg,
+		&i.EstimatedKcal,
+		&i.PrCount,
+		&i.Notes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getWorkoutSetByID = `-- name: GetWorkoutSetByID :one
+SELECT id, user_id, session_id, exercise_id, exercise_order, set_number, weight_kg, reps,
+       duration_sec, rest_planned_sec, rpe, is_warmup, is_completed, is_pr,
+       created_at, updated_at, deleted_at, version
+FROM workout_sets
+WHERE id = $1
+`
+
+func (q *Queries) GetWorkoutSetByID(ctx context.Context, id uuid.UUID) (WorkoutSet, error) {
+	row := q.db.QueryRow(ctx, getWorkoutSetByID, id)
+	var i WorkoutSet
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SessionID,
+		&i.ExerciseID,
+		&i.ExerciseOrder,
+		&i.SetNumber,
+		&i.WeightKg,
+		&i.Reps,
+		&i.DurationSec,
+		&i.RestPlannedSec,
+		&i.Rpe,
+		&i.IsWarmup,
+		&i.IsCompleted,
+		&i.IsPr,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getWorkoutTemplateByID = `-- name: GetWorkoutTemplateByID :one
+SELECT id, user_id, name, focus, estimated_duration_min, cloned_from_post_id,
+       created_at, updated_at, deleted_at, version
+FROM workout_templates
+WHERE id = $1
+`
+
+func (q *Queries) GetWorkoutTemplateByID(ctx context.Context, id uuid.UUID) (WorkoutTemplate, error) {
+	row := q.db.QueryRow(ctx, getWorkoutTemplateByID, id)
+	var i WorkoutTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Focus,
+		&i.EstimatedDurationMin,
+		&i.ClonedFromPostID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const listActiveTrainingPlanDaysByPlan = `-- name: ListActiveTrainingPlanDaysByPlan :many
+SELECT id, plan_id, day_of_week, is_rest_day, focus_title, estimated_duration_min,
+       workout_template_id, created_at, updated_at, version
+FROM training_plan_days
+WHERE plan_id = $1
+  AND deleted_at IS NULL
+ORDER BY day_of_week ASC
+`
+
+type ListActiveTrainingPlanDaysByPlanRow struct {
+	ID                   uuid.UUID          `json:"id"`
+	PlanID               uuid.UUID          `json:"plan_id"`
+	DayOfWeek            int16              `json:"day_of_week"`
+	IsRestDay            bool               `json:"is_rest_day"`
+	FocusTitle           pgtype.Text        `json:"focus_title"`
+	EstimatedDurationMin pgtype.Int4        `json:"estimated_duration_min"`
+	WorkoutTemplateID    pgtype.UUID        `json:"workout_template_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	Version              int32              `json:"version"`
+}
+
+func (q *Queries) ListActiveTrainingPlanDaysByPlan(ctx context.Context, planID uuid.UUID) ([]ListActiveTrainingPlanDaysByPlanRow, error) {
+	rows, err := q.db.Query(ctx, listActiveTrainingPlanDaysByPlan, planID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveTrainingPlanDaysByPlanRow{}
+	for rows.Next() {
+		var i ListActiveTrainingPlanDaysByPlanRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlanID,
+			&i.DayOfWeek,
+			&i.IsRestDay,
+			&i.FocusTitle,
+			&i.EstimatedDurationMin,
+			&i.WorkoutTemplateID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveWorkoutTemplateExercises = `-- name: ListActiveWorkoutTemplateExercises :many
+SELECT id, workout_template_id, exercise_id, position, target_sets, target_reps_min, target_reps_max,
+       rest_seconds, created_at, updated_at, version
+FROM workout_template_exercises
+WHERE workout_template_id = $1
+  AND deleted_at IS NULL
+ORDER BY position ASC
+`
+
+type ListActiveWorkoutTemplateExercisesRow struct {
+	ID                uuid.UUID          `json:"id"`
+	WorkoutTemplateID uuid.UUID          `json:"workout_template_id"`
+	ExerciseID        uuid.UUID          `json:"exercise_id"`
+	Position          int16              `json:"position"`
+	TargetSets        int16              `json:"target_sets"`
+	TargetRepsMin     pgtype.Int2        `json:"target_reps_min"`
+	TargetRepsMax     pgtype.Int2        `json:"target_reps_max"`
+	RestSeconds       int32              `json:"rest_seconds"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Version           int32              `json:"version"`
+}
+
+func (q *Queries) ListActiveWorkoutTemplateExercises(ctx context.Context, workoutTemplateID uuid.UUID) ([]ListActiveWorkoutTemplateExercisesRow, error) {
+	rows, err := q.db.Query(ctx, listActiveWorkoutTemplateExercises, workoutTemplateID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveWorkoutTemplateExercisesRow{}
+	for rows.Next() {
+		var i ListActiveWorkoutTemplateExercisesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkoutTemplateID,
+			&i.ExerciseID,
+			&i.Position,
+			&i.TargetSets,
+			&i.TargetRepsMin,
+			&i.TargetRepsMax,
+			&i.RestSeconds,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCatalogExercises = `-- name: ListCatalogExercises :many
+SELECT id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+       front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+       created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+FROM exercises
+WHERE owner_user_id IS NULL
+  AND source = 'wger'
+  AND deleted_at IS NULL
+  AND ($1::text IS NULL OR name ILIKE '%' || $1::text || '%' OR COALESCE(name_es, '') ILIKE '%' || $1::text || '%' OR COALESCE(name_en, '') ILIKE '%' || $1::text || '%')
+  AND ($2::text IS NULL OR primary_muscle = $2::text)
+  AND ($3::text IS NULL OR equipment = $3::text)
+  AND (
+      updated_at > $4
+      OR (updated_at = $4 AND id > $5)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $6
+`
+
+type ListCatalogExercisesParams struct {
+	Q             pgtype.Text        `json:"q"`
+	PrimaryMuscle pgtype.Text        `json:"primary_muscle"`
+	Equipment     pgtype.Text        `json:"equipment"`
+	CursorTs      pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID      uuid.UUID          `json:"cursor_id"`
+	Lim           int32              `json:"lim"`
+}
+
+func (q *Queries) ListCatalogExercises(ctx context.Context, arg ListCatalogExercisesParams) ([]Exercise, error) {
+	rows, err := q.db.Query(ctx, listCatalogExercises,
+		arg.Q,
+		arg.PrimaryMuscle,
+		arg.Equipment,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Exercise{}
+	for rows.Next() {
+		var i Exercise
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.WgerID,
+			&i.Name,
+			&i.Source,
+			&i.Equipment,
+			&i.PrimaryMuscle,
+			&i.SecondaryMuscles,
+			&i.FrontAnatomyZones,
+			&i.BackAnatomyZones,
+			&i.TrackingType,
+			&i.Notes,
+			&i.CachedImagePath,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.NameEs,
+			&i.NameEn,
+			&i.Category,
+			&i.VisualRefs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCompletedSessionsInRange = `-- name: ListCompletedSessionsInRange :many
 SELECT id, user_id, title, mode, status, started_at, ended_at, duration_sec,
        total_volume_kg, estimated_kcal, pr_count, created_at, updated_at, version
@@ -109,4 +603,1530 @@ func (q *Queries) ListCompletedSessionsInRange(ctx context.Context, arg ListComp
 		return nil, err
 	}
 	return items, nil
+}
+
+const listExercisesForUser = `-- name: ListExercisesForUser :many
+SELECT id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+       front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+       created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+FROM exercises
+WHERE (owner_user_id IS NULL OR owner_user_id = $1)
+  AND deleted_at IS NULL
+  AND ($2::text IS NULL OR source = $2::text)
+  AND ($3::text IS NULL OR name ILIKE '%' || $3::text || '%' OR COALESCE(name_es, '') ILIKE '%' || $3::text || '%' OR COALESCE(name_en, '') ILIKE '%' || $3::text || '%')
+  AND ($4::text IS NULL OR primary_muscle = $4::text)
+  AND ($5::text IS NULL OR equipment = $5::text)
+  AND (
+      updated_at > $6
+      OR (updated_at = $6 AND id > $7)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $8
+`
+
+type ListExercisesForUserParams struct {
+	UserID        pgtype.UUID        `json:"user_id"`
+	Source        pgtype.Text        `json:"source"`
+	Q             pgtype.Text        `json:"q"`
+	PrimaryMuscle pgtype.Text        `json:"primary_muscle"`
+	Equipment     pgtype.Text        `json:"equipment"`
+	CursorTs      pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID      uuid.UUID          `json:"cursor_id"`
+	Lim           int32              `json:"lim"`
+}
+
+func (q *Queries) ListExercisesForUser(ctx context.Context, arg ListExercisesForUserParams) ([]Exercise, error) {
+	rows, err := q.db.Query(ctx, listExercisesForUser,
+		arg.UserID,
+		arg.Source,
+		arg.Q,
+		arg.PrimaryMuscle,
+		arg.Equipment,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Exercise{}
+	for rows.Next() {
+		var i Exercise
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.WgerID,
+			&i.Name,
+			&i.Source,
+			&i.Equipment,
+			&i.PrimaryMuscle,
+			&i.SecondaryMuscles,
+			&i.FrontAnatomyZones,
+			&i.BackAnatomyZones,
+			&i.TrackingType,
+			&i.Notes,
+			&i.CachedImagePath,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.NameEs,
+			&i.NameEn,
+			&i.Category,
+			&i.VisualRefs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullPersonalRecordChanges = `-- name: PullPersonalRecordChanges :many
+SELECT id, user_id, exercise_id, session_id, record_type, value_kg, achieved_at,
+       created_at, updated_at, deleted_at, version
+FROM personal_records
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullPersonalRecordChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullPersonalRecordChanges(ctx context.Context, arg PullPersonalRecordChangesParams) ([]PersonalRecord, error) {
+	rows, err := q.db.Query(ctx, pullPersonalRecordChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PersonalRecord{}
+	for rows.Next() {
+		var i PersonalRecord
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ExerciseID,
+			&i.SessionID,
+			&i.RecordType,
+			&i.ValueKg,
+			&i.AchievedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullTrainingPlanChanges = `-- name: PullTrainingPlanChanges :many
+SELECT id, owner_user_id, name, source, goal, level, is_active, created_at, updated_at, deleted_at, version
+FROM training_plans
+WHERE owner_user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullTrainingPlanChangesParams struct {
+	UserID   pgtype.UUID        `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullTrainingPlanChanges(ctx context.Context, arg PullTrainingPlanChangesParams) ([]TrainingPlan, error) {
+	rows, err := q.db.Query(ctx, pullTrainingPlanChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TrainingPlan{}
+	for rows.Next() {
+		var i TrainingPlan
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.Name,
+			&i.Source,
+			&i.Goal,
+			&i.Level,
+			&i.IsActive,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullUserExerciseChanges = `-- name: PullUserExerciseChanges :many
+SELECT id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+       front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+       created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+FROM exercises
+WHERE owner_user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullUserExerciseChangesParams struct {
+	UserID   pgtype.UUID        `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullUserExerciseChanges(ctx context.Context, arg PullUserExerciseChangesParams) ([]Exercise, error) {
+	rows, err := q.db.Query(ctx, pullUserExerciseChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Exercise{}
+	for rows.Next() {
+		var i Exercise
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.WgerID,
+			&i.Name,
+			&i.Source,
+			&i.Equipment,
+			&i.PrimaryMuscle,
+			&i.SecondaryMuscles,
+			&i.FrontAnatomyZones,
+			&i.BackAnatomyZones,
+			&i.TrackingType,
+			&i.Notes,
+			&i.CachedImagePath,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.NameEs,
+			&i.NameEn,
+			&i.Category,
+			&i.VisualRefs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullWorkoutSessionChanges = `-- name: PullWorkoutSessionChanges :many
+SELECT id, user_id, title, mode, status, plan_id, workout_template_id, started_at, ended_at,
+       duration_sec, total_volume_kg, estimated_kcal, pr_count, notes,
+       created_at, updated_at, deleted_at, version
+FROM workout_sessions
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullWorkoutSessionChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullWorkoutSessionChanges(ctx context.Context, arg PullWorkoutSessionChangesParams) ([]WorkoutSession, error) {
+	rows, err := q.db.Query(ctx, pullWorkoutSessionChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkoutSession{}
+	for rows.Next() {
+		var i WorkoutSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Title,
+			&i.Mode,
+			&i.Status,
+			&i.PlanID,
+			&i.WorkoutTemplateID,
+			&i.StartedAt,
+			&i.EndedAt,
+			&i.DurationSec,
+			&i.TotalVolumeKg,
+			&i.EstimatedKcal,
+			&i.PrCount,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullWorkoutSetChanges = `-- name: PullWorkoutSetChanges :many
+SELECT id, user_id, session_id, exercise_id, exercise_order, set_number, weight_kg, reps,
+       duration_sec, rest_planned_sec, rpe, is_warmup, is_completed, is_pr,
+       created_at, updated_at, deleted_at, version
+FROM workout_sets
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullWorkoutSetChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullWorkoutSetChanges(ctx context.Context, arg PullWorkoutSetChangesParams) ([]WorkoutSet, error) {
+	rows, err := q.db.Query(ctx, pullWorkoutSetChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkoutSet{}
+	for rows.Next() {
+		var i WorkoutSet
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.ExerciseID,
+			&i.ExerciseOrder,
+			&i.SetNumber,
+			&i.WeightKg,
+			&i.Reps,
+			&i.DurationSec,
+			&i.RestPlannedSec,
+			&i.Rpe,
+			&i.IsWarmup,
+			&i.IsCompleted,
+			&i.IsPr,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullWorkoutTemplateChanges = `-- name: PullWorkoutTemplateChanges :many
+SELECT id, user_id, name, focus, estimated_duration_min, cloned_from_post_id,
+       created_at, updated_at, deleted_at, version
+FROM workout_templates
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullWorkoutTemplateChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullWorkoutTemplateChanges(ctx context.Context, arg PullWorkoutTemplateChangesParams) ([]WorkoutTemplate, error) {
+	rows, err := q.db.Query(ctx, pullWorkoutTemplateChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkoutTemplate{}
+	for rows.Next() {
+		var i WorkoutTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.Focus,
+			&i.EstimatedDurationMin,
+			&i.ClonedFromPostID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const softDeleteCustomExerciseSync = `-- name: SoftDeleteCustomExerciseSync :one
+UPDATE exercises
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND owner_user_id = $4
+RETURNING id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+          front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+          created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+`
+
+type SoftDeleteCustomExerciseSyncParams struct {
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID          uuid.UUID          `json:"id"`
+	OwnerUserID pgtype.UUID        `json:"owner_user_id"`
+}
+
+func (q *Queries) SoftDeleteCustomExerciseSync(ctx context.Context, arg SoftDeleteCustomExerciseSyncParams) (Exercise, error) {
+	row := q.db.QueryRow(ctx, softDeleteCustomExerciseSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.OwnerUserID,
+	)
+	var i Exercise
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.WgerID,
+		&i.Name,
+		&i.Source,
+		&i.Equipment,
+		&i.PrimaryMuscle,
+		&i.SecondaryMuscles,
+		&i.FrontAnatomyZones,
+		&i.BackAnatomyZones,
+		&i.TrackingType,
+		&i.Notes,
+		&i.CachedImagePath,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.NameEs,
+		&i.NameEn,
+		&i.Category,
+		&i.VisualRefs,
+	)
+	return i, err
+}
+
+const softDeletePersonalRecordSync = `-- name: SoftDeletePersonalRecordSync :one
+UPDATE personal_records
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, exercise_id, session_id, record_type, value_kg, achieved_at,
+          created_at, updated_at, deleted_at, version
+`
+
+type SoftDeletePersonalRecordSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeletePersonalRecordSync(ctx context.Context, arg SoftDeletePersonalRecordSyncParams) (PersonalRecord, error) {
+	row := q.db.QueryRow(ctx, softDeletePersonalRecordSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i PersonalRecord
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ExerciseID,
+		&i.SessionID,
+		&i.RecordType,
+		&i.ValueKg,
+		&i.AchievedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const softDeleteTrainingPlanDaysByPlan = `-- name: SoftDeleteTrainingPlanDaysByPlan :exec
+UPDATE training_plan_days
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE plan_id = $3
+  AND deleted_at IS NULL
+`
+
+type SoftDeleteTrainingPlanDaysByPlanParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	PlanID    uuid.UUID          `json:"plan_id"`
+}
+
+func (q *Queries) SoftDeleteTrainingPlanDaysByPlan(ctx context.Context, arg SoftDeleteTrainingPlanDaysByPlanParams) error {
+	_, err := q.db.Exec(ctx, softDeleteTrainingPlanDaysByPlan, arg.DeletedAt, arg.UpdatedAt, arg.PlanID)
+	return err
+}
+
+const softDeleteTrainingPlanSync = `-- name: SoftDeleteTrainingPlanSync :one
+UPDATE training_plans
+SET deleted_at = $1,
+    is_active = FALSE,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND owner_user_id = $4
+RETURNING id, owner_user_id, name, source, goal, level, is_active, created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteTrainingPlanSyncParams struct {
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID          uuid.UUID          `json:"id"`
+	OwnerUserID pgtype.UUID        `json:"owner_user_id"`
+}
+
+func (q *Queries) SoftDeleteTrainingPlanSync(ctx context.Context, arg SoftDeleteTrainingPlanSyncParams) (TrainingPlan, error) {
+	row := q.db.QueryRow(ctx, softDeleteTrainingPlanSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.OwnerUserID,
+	)
+	var i TrainingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Source,
+		&i.Goal,
+		&i.Level,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const softDeleteWorkoutSessionSync = `-- name: SoftDeleteWorkoutSessionSync :one
+UPDATE workout_sessions
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, title, mode, status, plan_id, workout_template_id, started_at, ended_at,
+          duration_sec, total_volume_kg, estimated_kcal, pr_count, notes,
+          created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteWorkoutSessionSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteWorkoutSessionSync(ctx context.Context, arg SoftDeleteWorkoutSessionSyncParams) (WorkoutSession, error) {
+	row := q.db.QueryRow(ctx, softDeleteWorkoutSessionSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i WorkoutSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Mode,
+		&i.Status,
+		&i.PlanID,
+		&i.WorkoutTemplateID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSec,
+		&i.TotalVolumeKg,
+		&i.EstimatedKcal,
+		&i.PrCount,
+		&i.Notes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const softDeleteWorkoutSetSync = `-- name: SoftDeleteWorkoutSetSync :one
+UPDATE workout_sets
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, session_id, exercise_id, exercise_order, set_number, weight_kg, reps,
+          duration_sec, rest_planned_sec, rpe, is_warmup, is_completed, is_pr,
+          created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteWorkoutSetSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteWorkoutSetSync(ctx context.Context, arg SoftDeleteWorkoutSetSyncParams) (WorkoutSet, error) {
+	row := q.db.QueryRow(ctx, softDeleteWorkoutSetSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i WorkoutSet
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SessionID,
+		&i.ExerciseID,
+		&i.ExerciseOrder,
+		&i.SetNumber,
+		&i.WeightKg,
+		&i.Reps,
+		&i.DurationSec,
+		&i.RestPlannedSec,
+		&i.Rpe,
+		&i.IsWarmup,
+		&i.IsCompleted,
+		&i.IsPr,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const softDeleteWorkoutTemplateExercisesByTemplate = `-- name: SoftDeleteWorkoutTemplateExercisesByTemplate :exec
+UPDATE workout_template_exercises
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE workout_template_id = $3
+  AND deleted_at IS NULL
+`
+
+type SoftDeleteWorkoutTemplateExercisesByTemplateParams struct {
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	WorkoutTemplateID uuid.UUID          `json:"workout_template_id"`
+}
+
+func (q *Queries) SoftDeleteWorkoutTemplateExercisesByTemplate(ctx context.Context, arg SoftDeleteWorkoutTemplateExercisesByTemplateParams) error {
+	_, err := q.db.Exec(ctx, softDeleteWorkoutTemplateExercisesByTemplate, arg.DeletedAt, arg.UpdatedAt, arg.WorkoutTemplateID)
+	return err
+}
+
+const softDeleteWorkoutTemplateSync = `-- name: SoftDeleteWorkoutTemplateSync :one
+UPDATE workout_templates
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, name, focus, estimated_duration_min, cloned_from_post_id,
+          created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteWorkoutTemplateSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteWorkoutTemplateSync(ctx context.Context, arg SoftDeleteWorkoutTemplateSyncParams) (WorkoutTemplate, error) {
+	row := q.db.QueryRow(ctx, softDeleteWorkoutTemplateSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i WorkoutTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Focus,
+		&i.EstimatedDurationMin,
+		&i.ClonedFromPostID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertCustomExerciseSync = `-- name: UpsertCustomExerciseSync :one
+INSERT INTO exercises (
+    id, owner_user_id, wger_id, name, name_es, name_en, category, source,
+    equipment, primary_muscle, secondary_muscles, front_anatomy_zones, back_anatomy_zones,
+    tracking_type, notes, cached_image_path, visual_refs,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    NULL,
+    $3,
+    $4,
+    $5,
+    $6,
+    'user',
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    NULL,
+    '{}',
+    $14,
+    $15,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    name_es = EXCLUDED.name_es,
+    name_en = EXCLUDED.name_en,
+    category = EXCLUDED.category,
+    equipment = EXCLUDED.equipment,
+    primary_muscle = EXCLUDED.primary_muscle,
+    secondary_muscles = EXCLUDED.secondary_muscles,
+    front_anatomy_zones = EXCLUDED.front_anatomy_zones,
+    back_anatomy_zones = EXCLUDED.back_anatomy_zones,
+    tracking_type = EXCLUDED.tracking_type,
+    notes = EXCLUDED.notes,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = exercises.version + 1
+WHERE exercises.owner_user_id = EXCLUDED.owner_user_id
+RETURNING id, owner_user_id, wger_id, name, source, equipment, primary_muscle, secondary_muscles,
+          front_anatomy_zones, back_anatomy_zones, tracking_type, notes, cached_image_path,
+          created_at, updated_at, deleted_at, version, name_es, name_en, category, visual_refs
+`
+
+type UpsertCustomExerciseSyncParams struct {
+	ID                uuid.UUID          `json:"id"`
+	OwnerUserID       pgtype.UUID        `json:"owner_user_id"`
+	Name              string             `json:"name"`
+	NameEs            pgtype.Text        `json:"name_es"`
+	NameEn            pgtype.Text        `json:"name_en"`
+	Category          string             `json:"category"`
+	Equipment         string             `json:"equipment"`
+	PrimaryMuscle     string             `json:"primary_muscle"`
+	SecondaryMuscles  []string           `json:"secondary_muscles"`
+	FrontAnatomyZones []string           `json:"front_anatomy_zones"`
+	BackAnatomyZones  []string           `json:"back_anatomy_zones"`
+	TrackingType      string             `json:"tracking_type"`
+	Notes             pgtype.Text        `json:"notes"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertCustomExerciseSync(ctx context.Context, arg UpsertCustomExerciseSyncParams) (Exercise, error) {
+	row := q.db.QueryRow(ctx, upsertCustomExerciseSync,
+		arg.ID,
+		arg.OwnerUserID,
+		arg.Name,
+		arg.NameEs,
+		arg.NameEn,
+		arg.Category,
+		arg.Equipment,
+		arg.PrimaryMuscle,
+		arg.SecondaryMuscles,
+		arg.FrontAnatomyZones,
+		arg.BackAnatomyZones,
+		arg.TrackingType,
+		arg.Notes,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Exercise
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.WgerID,
+		&i.Name,
+		&i.Source,
+		&i.Equipment,
+		&i.PrimaryMuscle,
+		&i.SecondaryMuscles,
+		&i.FrontAnatomyZones,
+		&i.BackAnatomyZones,
+		&i.TrackingType,
+		&i.Notes,
+		&i.CachedImagePath,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.NameEs,
+		&i.NameEn,
+		&i.Category,
+		&i.VisualRefs,
+	)
+	return i, err
+}
+
+const upsertPersonalRecordSync = `-- name: UpsertPersonalRecordSync :one
+INSERT INTO personal_records (
+    id, user_id, exercise_id, session_id, record_type, value_kg, achieved_at,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    exercise_id = EXCLUDED.exercise_id,
+    session_id = EXCLUDED.session_id,
+    record_type = EXCLUDED.record_type,
+    value_kg = EXCLUDED.value_kg,
+    achieved_at = EXCLUDED.achieved_at,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = personal_records.version + 1
+WHERE personal_records.user_id = EXCLUDED.user_id
+RETURNING id, user_id, exercise_id, session_id, record_type, value_kg, achieved_at,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertPersonalRecordSyncParams struct {
+	ID         uuid.UUID          `json:"id"`
+	UserID     uuid.UUID          `json:"user_id"`
+	ExerciseID uuid.UUID          `json:"exercise_id"`
+	SessionID  uuid.UUID          `json:"session_id"`
+	RecordType string             `json:"record_type"`
+	ValueKg    pgtype.Numeric     `json:"value_kg"`
+	AchievedAt pgtype.Timestamptz `json:"achieved_at"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertPersonalRecordSync(ctx context.Context, arg UpsertPersonalRecordSyncParams) (PersonalRecord, error) {
+	row := q.db.QueryRow(ctx, upsertPersonalRecordSync,
+		arg.ID,
+		arg.UserID,
+		arg.ExerciseID,
+		arg.SessionID,
+		arg.RecordType,
+		arg.ValueKg,
+		arg.AchievedAt,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i PersonalRecord
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ExerciseID,
+		&i.SessionID,
+		&i.RecordType,
+		&i.ValueKg,
+		&i.AchievedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertTrainingPlanDaySync = `-- name: UpsertTrainingPlanDaySync :exec
+INSERT INTO training_plan_days (
+    id, plan_id, day_of_week, is_rest_day, focus_title, estimated_duration_min,
+    workout_template_id, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    NULL,
+    1
+)
+ON CONFLICT (plan_id, day_of_week) DO UPDATE SET
+    is_rest_day = EXCLUDED.is_rest_day,
+    focus_title = EXCLUDED.focus_title,
+    estimated_duration_min = EXCLUDED.estimated_duration_min,
+    workout_template_id = EXCLUDED.workout_template_id,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = training_plan_days.version + 1
+`
+
+type UpsertTrainingPlanDaySyncParams struct {
+	ID                   uuid.UUID          `json:"id"`
+	PlanID               uuid.UUID          `json:"plan_id"`
+	DayOfWeek            int16              `json:"day_of_week"`
+	IsRestDay            bool               `json:"is_rest_day"`
+	FocusTitle           pgtype.Text        `json:"focus_title"`
+	EstimatedDurationMin pgtype.Int4        `json:"estimated_duration_min"`
+	WorkoutTemplateID    pgtype.UUID        `json:"workout_template_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertTrainingPlanDaySync(ctx context.Context, arg UpsertTrainingPlanDaySyncParams) error {
+	_, err := q.db.Exec(ctx, upsertTrainingPlanDaySync,
+		arg.ID,
+		arg.PlanID,
+		arg.DayOfWeek,
+		arg.IsRestDay,
+		arg.FocusTitle,
+		arg.EstimatedDurationMin,
+		arg.WorkoutTemplateID,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const upsertTrainingPlanSync = `-- name: UpsertTrainingPlanSync :one
+INSERT INTO training_plans (
+    id, owner_user_id, name, source, goal, level, is_active, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    'user',
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    goal = EXCLUDED.goal,
+    level = EXCLUDED.level,
+    is_active = EXCLUDED.is_active,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = training_plans.version + 1
+WHERE training_plans.owner_user_id = EXCLUDED.owner_user_id
+RETURNING id, owner_user_id, name, source, goal, level, is_active, created_at, updated_at, deleted_at, version
+`
+
+type UpsertTrainingPlanSyncParams struct {
+	ID          uuid.UUID          `json:"id"`
+	OwnerUserID pgtype.UUID        `json:"owner_user_id"`
+	Name        string             `json:"name"`
+	Goal        string             `json:"goal"`
+	Level       string             `json:"level"`
+	IsActive    bool               `json:"is_active"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertTrainingPlanSync(ctx context.Context, arg UpsertTrainingPlanSyncParams) (TrainingPlan, error) {
+	row := q.db.QueryRow(ctx, upsertTrainingPlanSync,
+		arg.ID,
+		arg.OwnerUserID,
+		arg.Name,
+		arg.Goal,
+		arg.Level,
+		arg.IsActive,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i TrainingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Source,
+		&i.Goal,
+		&i.Level,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertWgerExercise = `-- name: UpsertWgerExercise :execrows
+INSERT INTO exercises (
+    id, owner_user_id, wger_id, name, name_es, name_en, category, source,
+    equipment, primary_muscle, secondary_muscles, front_anatomy_zones, back_anatomy_zones,
+    tracking_type, notes, cached_image_path, visual_refs,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    NULL,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    'wger',
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    $16,
+    NULL,
+    1
+)
+ON CONFLICT (wger_id) DO UPDATE SET
+    name = EXCLUDED.name,
+    name_es = EXCLUDED.name_es,
+    name_en = EXCLUDED.name_en,
+    category = EXCLUDED.category,
+    equipment = EXCLUDED.equipment,
+    primary_muscle = EXCLUDED.primary_muscle,
+    secondary_muscles = EXCLUDED.secondary_muscles,
+    front_anatomy_zones = EXCLUDED.front_anatomy_zones,
+    back_anatomy_zones = EXCLUDED.back_anatomy_zones,
+    tracking_type = EXCLUDED.tracking_type,
+    notes = EXCLUDED.notes,
+    cached_image_path = EXCLUDED.cached_image_path,
+    visual_refs = EXCLUDED.visual_refs,
+    deleted_at = NULL,
+    updated_at = EXCLUDED.updated_at,
+    version = exercises.version + 1
+WHERE exercises.owner_user_id IS NULL
+  AND (
+      exercises.name IS DISTINCT FROM EXCLUDED.name
+      OR exercises.name_es IS DISTINCT FROM EXCLUDED.name_es
+      OR exercises.name_en IS DISTINCT FROM EXCLUDED.name_en
+      OR exercises.category IS DISTINCT FROM EXCLUDED.category
+      OR exercises.equipment IS DISTINCT FROM EXCLUDED.equipment
+      OR exercises.primary_muscle IS DISTINCT FROM EXCLUDED.primary_muscle
+      OR exercises.secondary_muscles IS DISTINCT FROM EXCLUDED.secondary_muscles
+      OR exercises.front_anatomy_zones IS DISTINCT FROM EXCLUDED.front_anatomy_zones
+      OR exercises.back_anatomy_zones IS DISTINCT FROM EXCLUDED.back_anatomy_zones
+      OR exercises.tracking_type IS DISTINCT FROM EXCLUDED.tracking_type
+      OR exercises.notes IS DISTINCT FROM EXCLUDED.notes
+      OR exercises.cached_image_path IS DISTINCT FROM EXCLUDED.cached_image_path
+      OR exercises.visual_refs IS DISTINCT FROM EXCLUDED.visual_refs
+      OR exercises.deleted_at IS NOT NULL
+  )
+`
+
+type UpsertWgerExerciseParams struct {
+	ID                uuid.UUID          `json:"id"`
+	WgerID            pgtype.Int4        `json:"wger_id"`
+	Name              string             `json:"name"`
+	NameEs            pgtype.Text        `json:"name_es"`
+	NameEn            pgtype.Text        `json:"name_en"`
+	Category          string             `json:"category"`
+	Equipment         string             `json:"equipment"`
+	PrimaryMuscle     string             `json:"primary_muscle"`
+	SecondaryMuscles  []string           `json:"secondary_muscles"`
+	FrontAnatomyZones []string           `json:"front_anatomy_zones"`
+	BackAnatomyZones  []string           `json:"back_anatomy_zones"`
+	TrackingType      string             `json:"tracking_type"`
+	Notes             pgtype.Text        `json:"notes"`
+	CachedImagePath   pgtype.Text        `json:"cached_image_path"`
+	VisualRefs        []string           `json:"visual_refs"`
+	NowTs             pgtype.Timestamptz `json:"now_ts"`
+}
+
+func (q *Queries) UpsertWgerExercise(ctx context.Context, arg UpsertWgerExerciseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertWgerExercise,
+		arg.ID,
+		arg.WgerID,
+		arg.Name,
+		arg.NameEs,
+		arg.NameEn,
+		arg.Category,
+		arg.Equipment,
+		arg.PrimaryMuscle,
+		arg.SecondaryMuscles,
+		arg.FrontAnatomyZones,
+		arg.BackAnatomyZones,
+		arg.TrackingType,
+		arg.Notes,
+		arg.CachedImagePath,
+		arg.VisualRefs,
+		arg.NowTs,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const upsertWorkoutSessionSync = `-- name: UpsertWorkoutSessionSync :one
+INSERT INTO workout_sessions (
+    id, user_id, title, mode, status, plan_id, workout_template_id, started_at, ended_at,
+    duration_sec, total_volume_kg, estimated_kcal, pr_count, notes,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    title = EXCLUDED.title,
+    mode = EXCLUDED.mode,
+    status = EXCLUDED.status,
+    plan_id = EXCLUDED.plan_id,
+    workout_template_id = EXCLUDED.workout_template_id,
+    started_at = EXCLUDED.started_at,
+    ended_at = EXCLUDED.ended_at,
+    duration_sec = EXCLUDED.duration_sec,
+    total_volume_kg = EXCLUDED.total_volume_kg,
+    estimated_kcal = EXCLUDED.estimated_kcal,
+    pr_count = EXCLUDED.pr_count,
+    notes = EXCLUDED.notes,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = workout_sessions.version + 1
+WHERE workout_sessions.user_id = EXCLUDED.user_id
+RETURNING id, user_id, title, mode, status, plan_id, workout_template_id, started_at, ended_at,
+          duration_sec, total_volume_kg, estimated_kcal, pr_count, notes,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertWorkoutSessionSyncParams struct {
+	ID                uuid.UUID          `json:"id"`
+	UserID            uuid.UUID          `json:"user_id"`
+	Title             string             `json:"title"`
+	Mode              string             `json:"mode"`
+	Status            string             `json:"status"`
+	PlanID            pgtype.UUID        `json:"plan_id"`
+	WorkoutTemplateID pgtype.UUID        `json:"workout_template_id"`
+	StartedAt         pgtype.Timestamptz `json:"started_at"`
+	EndedAt           pgtype.Timestamptz `json:"ended_at"`
+	DurationSec       pgtype.Int4        `json:"duration_sec"`
+	TotalVolumeKg     pgtype.Numeric     `json:"total_volume_kg"`
+	EstimatedKcal     pgtype.Int4        `json:"estimated_kcal"`
+	PrCount           int32              `json:"pr_count"`
+	Notes             pgtype.Text        `json:"notes"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertWorkoutSessionSync(ctx context.Context, arg UpsertWorkoutSessionSyncParams) (WorkoutSession, error) {
+	row := q.db.QueryRow(ctx, upsertWorkoutSessionSync,
+		arg.ID,
+		arg.UserID,
+		arg.Title,
+		arg.Mode,
+		arg.Status,
+		arg.PlanID,
+		arg.WorkoutTemplateID,
+		arg.StartedAt,
+		arg.EndedAt,
+		arg.DurationSec,
+		arg.TotalVolumeKg,
+		arg.EstimatedKcal,
+		arg.PrCount,
+		arg.Notes,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i WorkoutSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Mode,
+		&i.Status,
+		&i.PlanID,
+		&i.WorkoutTemplateID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.DurationSec,
+		&i.TotalVolumeKg,
+		&i.EstimatedKcal,
+		&i.PrCount,
+		&i.Notes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertWorkoutSetSync = `-- name: UpsertWorkoutSetSync :one
+INSERT INTO workout_sets (
+    id, user_id, session_id, exercise_id, exercise_order, set_number, weight_kg, reps,
+    duration_sec, rest_planned_sec, rpe, is_warmup, is_completed, is_pr,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    session_id = EXCLUDED.session_id,
+    exercise_id = EXCLUDED.exercise_id,
+    exercise_order = EXCLUDED.exercise_order,
+    set_number = EXCLUDED.set_number,
+    weight_kg = EXCLUDED.weight_kg,
+    reps = EXCLUDED.reps,
+    duration_sec = EXCLUDED.duration_sec,
+    rest_planned_sec = EXCLUDED.rest_planned_sec,
+    rpe = EXCLUDED.rpe,
+    is_warmup = EXCLUDED.is_warmup,
+    is_completed = EXCLUDED.is_completed,
+    is_pr = EXCLUDED.is_pr,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = workout_sets.version + 1
+WHERE workout_sets.user_id = EXCLUDED.user_id
+RETURNING id, user_id, session_id, exercise_id, exercise_order, set_number, weight_kg, reps,
+          duration_sec, rest_planned_sec, rpe, is_warmup, is_completed, is_pr,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertWorkoutSetSyncParams struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	SessionID      uuid.UUID          `json:"session_id"`
+	ExerciseID     uuid.UUID          `json:"exercise_id"`
+	ExerciseOrder  int16              `json:"exercise_order"`
+	SetNumber      int16              `json:"set_number"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	Reps           pgtype.Int4        `json:"reps"`
+	DurationSec    pgtype.Int4        `json:"duration_sec"`
+	RestPlannedSec pgtype.Int4        `json:"rest_planned_sec"`
+	Rpe            pgtype.Numeric     `json:"rpe"`
+	IsWarmup       bool               `json:"is_warmup"`
+	IsCompleted    bool               `json:"is_completed"`
+	IsPr           bool               `json:"is_pr"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertWorkoutSetSync(ctx context.Context, arg UpsertWorkoutSetSyncParams) (WorkoutSet, error) {
+	row := q.db.QueryRow(ctx, upsertWorkoutSetSync,
+		arg.ID,
+		arg.UserID,
+		arg.SessionID,
+		arg.ExerciseID,
+		arg.ExerciseOrder,
+		arg.SetNumber,
+		arg.WeightKg,
+		arg.Reps,
+		arg.DurationSec,
+		arg.RestPlannedSec,
+		arg.Rpe,
+		arg.IsWarmup,
+		arg.IsCompleted,
+		arg.IsPr,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i WorkoutSet
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SessionID,
+		&i.ExerciseID,
+		&i.ExerciseOrder,
+		&i.SetNumber,
+		&i.WeightKg,
+		&i.Reps,
+		&i.DurationSec,
+		&i.RestPlannedSec,
+		&i.Rpe,
+		&i.IsWarmup,
+		&i.IsCompleted,
+		&i.IsPr,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertWorkoutTemplateExerciseSync = `-- name: UpsertWorkoutTemplateExerciseSync :exec
+INSERT INTO workout_template_exercises (
+    id, workout_template_id, exercise_id, position, target_sets, target_reps_min, target_reps_max,
+    rest_seconds, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    exercise_id = EXCLUDED.exercise_id,
+    position = EXCLUDED.position,
+    target_sets = EXCLUDED.target_sets,
+    target_reps_min = EXCLUDED.target_reps_min,
+    target_reps_max = EXCLUDED.target_reps_max,
+    rest_seconds = EXCLUDED.rest_seconds,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = workout_template_exercises.version + 1
+WHERE workout_template_exercises.workout_template_id = EXCLUDED.workout_template_id
+`
+
+type UpsertWorkoutTemplateExerciseSyncParams struct {
+	ID                uuid.UUID          `json:"id"`
+	WorkoutTemplateID uuid.UUID          `json:"workout_template_id"`
+	ExerciseID        uuid.UUID          `json:"exercise_id"`
+	Position          int16              `json:"position"`
+	TargetSets        int16              `json:"target_sets"`
+	TargetRepsMin     pgtype.Int2        `json:"target_reps_min"`
+	TargetRepsMax     pgtype.Int2        `json:"target_reps_max"`
+	RestSeconds       int32              `json:"rest_seconds"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertWorkoutTemplateExerciseSync(ctx context.Context, arg UpsertWorkoutTemplateExerciseSyncParams) error {
+	_, err := q.db.Exec(ctx, upsertWorkoutTemplateExerciseSync,
+		arg.ID,
+		arg.WorkoutTemplateID,
+		arg.ExerciseID,
+		arg.Position,
+		arg.TargetSets,
+		arg.TargetRepsMin,
+		arg.TargetRepsMax,
+		arg.RestSeconds,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const upsertWorkoutTemplateSync = `-- name: UpsertWorkoutTemplateSync :one
+INSERT INTO workout_templates (
+    id, user_id, name, focus, estimated_duration_min, cloned_from_post_id,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    focus = EXCLUDED.focus,
+    estimated_duration_min = EXCLUDED.estimated_duration_min,
+    cloned_from_post_id = EXCLUDED.cloned_from_post_id,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = workout_templates.version + 1
+WHERE workout_templates.user_id = EXCLUDED.user_id
+RETURNING id, user_id, name, focus, estimated_duration_min, cloned_from_post_id,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertWorkoutTemplateSyncParams struct {
+	ID                   uuid.UUID          `json:"id"`
+	UserID               uuid.UUID          `json:"user_id"`
+	Name                 string             `json:"name"`
+	Focus                string             `json:"focus"`
+	EstimatedDurationMin int32              `json:"estimated_duration_min"`
+	ClonedFromPostID     pgtype.UUID        `json:"cloned_from_post_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertWorkoutTemplateSync(ctx context.Context, arg UpsertWorkoutTemplateSyncParams) (WorkoutTemplate, error) {
+	row := q.db.QueryRow(ctx, upsertWorkoutTemplateSync,
+		arg.ID,
+		arg.UserID,
+		arg.Name,
+		arg.Focus,
+		arg.EstimatedDurationMin,
+		arg.ClonedFromPostID,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i WorkoutTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Focus,
+		&i.EstimatedDurationMin,
+		&i.ClonedFromPostID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
 }

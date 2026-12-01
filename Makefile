@@ -1,4 +1,4 @@
-.PHONY: up down migrate-up migrate-down sqlc test-backend test-mobile lint check-all
+.PHONY: up down migrate-up migrate-down seed-exercises sqlc test-backend test-mobile lint check-all
 
 export GOTOOLCHAIN := local
 export DATABASE_URL ?= postgres://iron:iron_dev_secret@127.0.0.1:5433/iron?sslmode=disable
@@ -15,6 +15,9 @@ migrate-up:
 
 migrate-down:
 	cd backend && go run ./cmd/migrate down-all
+
+seed-exercises:
+	cd backend && go run ./cmd/seeder --source=auto
 
 sqlc:
 	cd backend && sqlc generate

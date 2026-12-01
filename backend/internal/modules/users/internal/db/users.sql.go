@@ -28,6 +28,248 @@ func (q *Queries) CheckHandleTaken(ctx context.Context, handle string) (bool, er
 	return is_taken, err
 }
 
+const checkHandleTakenByOther = `-- name: CheckHandleTakenByOther :one
+SELECT EXISTS (
+    SELECT 1
+    FROM users
+    WHERE LOWER(handle) = LOWER($1)
+      AND id <> $2
+      AND deleted_at IS NULL
+) AS is_taken
+`
+
+type CheckHandleTakenByOtherParams struct {
+	Handle string    `json:"handle"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) CheckHandleTakenByOther(ctx context.Context, arg CheckHandleTakenByOtherParams) (bool, error) {
+	row := q.db.QueryRow(ctx, checkHandleTakenByOther, arg.Handle, arg.UserID)
+	var is_taken bool
+	err := row.Scan(&is_taken)
+	return is_taken, err
+}
+
+const getActiveMealSlotByIDAndUser = `-- name: GetActiveMealSlotByIDAndUser :one
+SELECT id, user_id, slot_index, name, created_at, updated_at, version
+FROM user_meal_slots
+WHERE id = $1
+  AND user_id = $2
+  AND deleted_at IS NULL
+`
+
+type GetActiveMealSlotByIDAndUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type GetActiveMealSlotByIDAndUserRow struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	SlotIndex int16              `json:"slot_index"`
+	Name      string             `json:"name"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	Version   int32              `json:"version"`
+}
+
+func (q *Queries) GetActiveMealSlotByIDAndUser(ctx context.Context, arg GetActiveMealSlotByIDAndUserParams) (GetActiveMealSlotByIDAndUserRow, error) {
+	row := q.db.QueryRow(ctx, getActiveMealSlotByIDAndUser, arg.ID, arg.UserID)
+	var i GetActiveMealSlotByIDAndUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SlotIndex,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getLatestWeightEntryByUser = `-- name: GetLatestWeightEntryByUser :one
+SELECT id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+       created_at, updated_at, version
+FROM weight_entries
+WHERE user_id = $1
+  AND deleted_at IS NULL
+ORDER BY logged_date DESC, recorded_at DESC
+LIMIT 1
+`
+
+type GetLatestWeightEntryByUserRow struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate     pgtype.Date        `json:"logged_date"`
+	RecordedAt     pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag     string             `json:"context_tag"`
+	Note           pgtype.Text        `json:"note"`
+	ExternalSource string             `json:"external_source"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	Version        int32              `json:"version"`
+}
+
+func (q *Queries) GetLatestWeightEntryByUser(ctx context.Context, userID uuid.UUID) (GetLatestWeightEntryByUserRow, error) {
+	row := q.db.QueryRow(ctx, getLatestWeightEntryByUser, userID)
+	var i GetLatestWeightEntryByUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getMealSlotByID = `-- name: GetMealSlotByID :one
+SELECT id, user_id, slot_index, name, created_at, updated_at, deleted_at, version
+FROM user_meal_slots
+WHERE id = $1
+`
+
+func (q *Queries) GetMealSlotByID(ctx context.Context, id uuid.UUID) (UserMealSlot, error) {
+	row := q.db.QueryRow(ctx, getMealSlotByID, id)
+	var i UserMealSlot
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SlotIndex,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getNutritionGoalByID = `-- name: GetNutritionGoalByID :one
+SELECT id, user_id, target_kcal, maintenance_kcal, diet_type, protein_pct, carbs_pct, fats_pct,
+       locked_macro, exercise_days_per_week, goal_delta_pct, water_goal_ml,
+       created_at, updated_at, deleted_at, version
+FROM nutrition_goals
+WHERE id = $1
+`
+
+func (q *Queries) GetNutritionGoalByID(ctx context.Context, id uuid.UUID) (NutritionGoal, error) {
+	row := q.db.QueryRow(ctx, getNutritionGoalByID, id)
+	var i NutritionGoal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TargetKcal,
+		&i.MaintenanceKcal,
+		&i.DietType,
+		&i.ProteinPct,
+		&i.CarbsPct,
+		&i.FatsPct,
+		&i.LockedMacro,
+		&i.ExerciseDaysPerWeek,
+		&i.GoalDeltaPct,
+		&i.WaterGoalMl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getNutritionGoalsByUserID = `-- name: GetNutritionGoalsByUserID :one
+SELECT id, user_id, target_kcal, maintenance_kcal, diet_type, protein_pct, carbs_pct, fats_pct,
+       locked_macro, exercise_days_per_week, goal_delta_pct, water_goal_ml,
+       created_at, updated_at, deleted_at, version
+FROM nutrition_goals
+WHERE user_id = $1
+  AND deleted_at IS NULL
+`
+
+func (q *Queries) GetNutritionGoalsByUserID(ctx context.Context, userID uuid.UUID) (NutritionGoal, error) {
+	row := q.db.QueryRow(ctx, getNutritionGoalsByUserID, userID)
+	var i NutritionGoal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TargetKcal,
+		&i.MaintenanceKcal,
+		&i.DietType,
+		&i.ProteinPct,
+		&i.CarbsPct,
+		&i.FatsPct,
+		&i.LockedMacro,
+		&i.ExerciseDaysPerWeek,
+		&i.GoalDeltaPct,
+		&i.WaterGoalMl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+       birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+       created_at, updated_at, version
+FROM users
+WHERE LOWER(email) = LOWER($1)
+  AND deleted_at IS NULL
+`
+
+type GetUserByEmailRow struct {
+	ID            uuid.UUID          `json:"id"`
+	Email         string             `json:"email"`
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	AvatarUrl     pgtype.Text        `json:"avatar_url"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	Version       int32              `json:"version"`
+}
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i GetUserByEmailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
        birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
@@ -80,6 +322,39 @@ func (q *Queries) GetUserByID(ctx context.Context, userID uuid.UUID) (GetUserByI
 	return i, err
 }
 
+const getUserByIDIncludeDeleted = `-- name: GetUserByIDIncludeDeleted :one
+SELECT id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+       birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+       created_at, updated_at, deleted_at, version
+FROM users
+WHERE id = $1
+`
+
+func (q *Queries) GetUserByIDIncludeDeleted(ctx context.Context, userID uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByIDIncludeDeleted, userID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
 const getUserEntitlementByUserID = `-- name: GetUserEntitlementByUserID :one
 SELECT id, user_id, plan_tier, max_custom_exercises, max_custom_workouts, valid_until, version
 FROM user_entitlements
@@ -107,6 +382,449 @@ func (q *Queries) GetUserEntitlementByUserID(ctx context.Context, userID uuid.UU
 		&i.MaxCustomExercises,
 		&i.MaxCustomWorkouts,
 		&i.ValidUntil,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getUserPreferencesByID = `-- name: GetUserPreferencesByID :one
+SELECT id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+       time_format, week_start, decimal_separator, default_water_step_ml,
+       meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+       created_at, updated_at, deleted_at, version
+FROM user_preferences
+WHERE id = $1
+`
+
+func (q *Queries) GetUserPreferencesByID(ctx context.Context, id uuid.UUID) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, getUserPreferencesByID, id)
+	var i UserPreference
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.FoodUnit,
+		&i.EnergyUnit,
+		&i.WaterUnit,
+		&i.TimeFormat,
+		&i.WeekStart,
+		&i.DecimalSeparator,
+		&i.DefaultWaterStepMl,
+		&i.MealReminderEnabled,
+		&i.MealReminderTime,
+		&i.WaterReminderEnabled,
+		&i.HealthSyncEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getUserPreferencesByUserID = `-- name: GetUserPreferencesByUserID :one
+SELECT id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+       time_format, week_start, decimal_separator, default_water_step_ml,
+       meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+       created_at, updated_at, deleted_at, version
+FROM user_preferences
+WHERE user_id = $1
+  AND deleted_at IS NULL
+`
+
+func (q *Queries) GetUserPreferencesByUserID(ctx context.Context, userID uuid.UUID) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, getUserPreferencesByUserID, userID)
+	var i UserPreference
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.FoodUnit,
+		&i.EnergyUnit,
+		&i.WaterUnit,
+		&i.TimeFormat,
+		&i.WeekStart,
+		&i.DecimalSeparator,
+		&i.DefaultWaterStepMl,
+		&i.MealReminderEnabled,
+		&i.MealReminderTime,
+		&i.WaterReminderEnabled,
+		&i.HealthSyncEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getWeightEntryByID = `-- name: GetWeightEntryByID :one
+SELECT id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+       created_at, updated_at, deleted_at, version
+FROM weight_entries
+WHERE id = $1
+`
+
+func (q *Queries) GetWeightEntryByID(ctx context.Context, id uuid.UUID) (WeightEntry, error) {
+	row := q.db.QueryRow(ctx, getWeightEntryByID, id)
+	var i WeightEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const insertUser = `-- name: InsertUser :one
+INSERT INTO users (
+    id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+    birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $14,
+    NULL,
+    1
+)
+RETURNING id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+          birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+          created_at, updated_at, version
+`
+
+type InsertUserParams struct {
+	ID            uuid.UUID          `json:"id"`
+	Email         string             `json:"email"`
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	AvatarUrl     pgtype.Text        `json:"avatar_url"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	NowTs         pgtype.Timestamptz `json:"now_ts"`
+}
+
+type InsertUserRow struct {
+	ID            uuid.UUID          `json:"id"`
+	Email         string             `json:"email"`
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	AvatarUrl     pgtype.Text        `json:"avatar_url"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	Version       int32              `json:"version"`
+}
+
+func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (InsertUserRow, error) {
+	row := q.db.QueryRow(ctx, insertUser,
+		arg.ID,
+		arg.Email,
+		arg.Handle,
+		arg.DisplayName,
+		arg.Bio,
+		arg.Specialty,
+		arg.AvatarPreset,
+		arg.AvatarUrl,
+		arg.BirthDate,
+		arg.BiologicalSex,
+		arg.HeightCm,
+		arg.StartWeightKg,
+		arg.GoalWeightKg,
+		arg.NowTs,
+	)
+	var i InsertUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const insertUserEntitlement = `-- name: InsertUserEntitlement :one
+INSERT INTO user_entitlements (
+    id, user_id, plan_tier, max_custom_exercises, max_custom_workouts, provider,
+    external_customer_id, valid_until, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    NULL,
+    $7,
+    $8,
+    $8,
+    NULL,
+    1
+)
+RETURNING id, user_id, plan_tier, max_custom_exercises, max_custom_workouts, valid_until, version
+`
+
+type InsertUserEntitlementParams struct {
+	ID                 uuid.UUID          `json:"id"`
+	UserID             uuid.UUID          `json:"user_id"`
+	PlanTier           string             `json:"plan_tier"`
+	MaxCustomExercises pgtype.Int4        `json:"max_custom_exercises"`
+	MaxCustomWorkouts  pgtype.Int4        `json:"max_custom_workouts"`
+	Provider           string             `json:"provider"`
+	ValidUntil         pgtype.Timestamptz `json:"valid_until"`
+	NowTs              pgtype.Timestamptz `json:"now_ts"`
+}
+
+type InsertUserEntitlementRow struct {
+	ID                 uuid.UUID          `json:"id"`
+	UserID             uuid.UUID          `json:"user_id"`
+	PlanTier           string             `json:"plan_tier"`
+	MaxCustomExercises pgtype.Int4        `json:"max_custom_exercises"`
+	MaxCustomWorkouts  pgtype.Int4        `json:"max_custom_workouts"`
+	ValidUntil         pgtype.Timestamptz `json:"valid_until"`
+	Version            int32              `json:"version"`
+}
+
+func (q *Queries) InsertUserEntitlement(ctx context.Context, arg InsertUserEntitlementParams) (InsertUserEntitlementRow, error) {
+	row := q.db.QueryRow(ctx, insertUserEntitlement,
+		arg.ID,
+		arg.UserID,
+		arg.PlanTier,
+		arg.MaxCustomExercises,
+		arg.MaxCustomWorkouts,
+		arg.Provider,
+		arg.ValidUntil,
+		arg.NowTs,
+	)
+	var i InsertUserEntitlementRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.PlanTier,
+		&i.MaxCustomExercises,
+		&i.MaxCustomWorkouts,
+		&i.ValidUntil,
+		&i.Version,
+	)
+	return i, err
+}
+
+const insertUserPreferences = `-- name: InsertUserPreferences :one
+INSERT INTO user_preferences (
+    id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+    time_format, week_start, decimal_separator, default_water_step_ml,
+    meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    $16,
+    NULL,
+    1
+)
+RETURNING id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+          time_format, week_start, decimal_separator, default_water_step_ml,
+          meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+          created_at, updated_at, deleted_at, version
+`
+
+type InsertUserPreferencesParams struct {
+	ID                   uuid.UUID          `json:"id"`
+	UserID               uuid.UUID          `json:"user_id"`
+	WeightUnit           string             `json:"weight_unit"`
+	HeightUnit           string             `json:"height_unit"`
+	FoodUnit             string             `json:"food_unit"`
+	EnergyUnit           string             `json:"energy_unit"`
+	WaterUnit            string             `json:"water_unit"`
+	TimeFormat           string             `json:"time_format"`
+	WeekStart            string             `json:"week_start"`
+	DecimalSeparator     string             `json:"decimal_separator"`
+	DefaultWaterStepMl   int32              `json:"default_water_step_ml"`
+	MealReminderEnabled  bool               `json:"meal_reminder_enabled"`
+	MealReminderTime     string             `json:"meal_reminder_time"`
+	WaterReminderEnabled bool               `json:"water_reminder_enabled"`
+	HealthSyncEnabled    bool               `json:"health_sync_enabled"`
+	NowTs                pgtype.Timestamptz `json:"now_ts"`
+}
+
+func (q *Queries) InsertUserPreferences(ctx context.Context, arg InsertUserPreferencesParams) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, insertUserPreferences,
+		arg.ID,
+		arg.UserID,
+		arg.WeightUnit,
+		arg.HeightUnit,
+		arg.FoodUnit,
+		arg.EnergyUnit,
+		arg.WaterUnit,
+		arg.TimeFormat,
+		arg.WeekStart,
+		arg.DecimalSeparator,
+		arg.DefaultWaterStepMl,
+		arg.MealReminderEnabled,
+		arg.MealReminderTime,
+		arg.WaterReminderEnabled,
+		arg.HealthSyncEnabled,
+		arg.NowTs,
+	)
+	var i UserPreference
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.FoodUnit,
+		&i.EnergyUnit,
+		&i.WaterUnit,
+		&i.TimeFormat,
+		&i.WeekStart,
+		&i.DecimalSeparator,
+		&i.DefaultWaterStepMl,
+		&i.MealReminderEnabled,
+		&i.MealReminderTime,
+		&i.WaterReminderEnabled,
+		&i.HealthSyncEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const insertWeightEntry = `-- name: InsertWeightEntry :one
+INSERT INTO weight_entries (
+    id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $9,
+    NULL,
+    1
+)
+RETURNING id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+          created_at, updated_at, version
+`
+
+type InsertWeightEntryParams struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate     pgtype.Date        `json:"logged_date"`
+	RecordedAt     pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag     string             `json:"context_tag"`
+	Note           pgtype.Text        `json:"note"`
+	ExternalSource string             `json:"external_source"`
+	NowTs          pgtype.Timestamptz `json:"now_ts"`
+}
+
+type InsertWeightEntryRow struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate     pgtype.Date        `json:"logged_date"`
+	RecordedAt     pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag     string             `json:"context_tag"`
+	Note           pgtype.Text        `json:"note"`
+	ExternalSource string             `json:"external_source"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	Version        int32              `json:"version"`
+}
+
+func (q *Queries) InsertWeightEntry(ctx context.Context, arg InsertWeightEntryParams) (InsertWeightEntryRow, error) {
+	row := q.db.QueryRow(ctx, insertWeightEntry,
+		arg.ID,
+		arg.UserID,
+		arg.WeightKg,
+		arg.LoggedDate,
+		arg.RecordedAt,
+		arg.ContextTag,
+		arg.Note,
+		arg.ExternalSource,
+		arg.NowTs,
+	)
+	var i InsertWeightEntryRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 		&i.Version,
 	)
 	return i, err
@@ -219,4 +937,1169 @@ func (q *Queries) ListWeightEntriesInRange(ctx context.Context, arg ListWeightEn
 		return nil, err
 	}
 	return items, nil
+}
+
+const pullMealSlotChanges = `-- name: PullMealSlotChanges :many
+SELECT id, user_id, slot_index, name, created_at, updated_at, deleted_at, version
+FROM user_meal_slots
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullMealSlotChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullMealSlotChanges(ctx context.Context, arg PullMealSlotChangesParams) ([]UserMealSlot, error) {
+	rows, err := q.db.Query(ctx, pullMealSlotChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserMealSlot{}
+	for rows.Next() {
+		var i UserMealSlot
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SlotIndex,
+			&i.Name,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullNutritionGoalChanges = `-- name: PullNutritionGoalChanges :many
+SELECT id, user_id, target_kcal, maintenance_kcal, diet_type, protein_pct, carbs_pct, fats_pct,
+       locked_macro, exercise_days_per_week, goal_delta_pct, water_goal_ml,
+       created_at, updated_at, deleted_at, version
+FROM nutrition_goals
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullNutritionGoalChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullNutritionGoalChanges(ctx context.Context, arg PullNutritionGoalChangesParams) ([]NutritionGoal, error) {
+	rows, err := q.db.Query(ctx, pullNutritionGoalChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NutritionGoal{}
+	for rows.Next() {
+		var i NutritionGoal
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.TargetKcal,
+			&i.MaintenanceKcal,
+			&i.DietType,
+			&i.ProteinPct,
+			&i.CarbsPct,
+			&i.FatsPct,
+			&i.LockedMacro,
+			&i.ExerciseDaysPerWeek,
+			&i.GoalDeltaPct,
+			&i.WaterGoalMl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullUserPreferencesChanges = `-- name: PullUserPreferencesChanges :many
+SELECT id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+       time_format, week_start, decimal_separator, default_water_step_ml,
+       meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+       created_at, updated_at, deleted_at, version
+FROM user_preferences
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullUserPreferencesChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullUserPreferencesChanges(ctx context.Context, arg PullUserPreferencesChangesParams) ([]UserPreference, error) {
+	rows, err := q.db.Query(ctx, pullUserPreferencesChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserPreference{}
+	for rows.Next() {
+		var i UserPreference
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.WeightUnit,
+			&i.HeightUnit,
+			&i.FoodUnit,
+			&i.EnergyUnit,
+			&i.WaterUnit,
+			&i.TimeFormat,
+			&i.WeekStart,
+			&i.DecimalSeparator,
+			&i.DefaultWaterStepMl,
+			&i.MealReminderEnabled,
+			&i.MealReminderTime,
+			&i.WaterReminderEnabled,
+			&i.HealthSyncEnabled,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullUserProfileChanges = `-- name: PullUserProfileChanges :many
+SELECT id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+       birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+       created_at, updated_at, deleted_at, version
+FROM users
+WHERE id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullUserProfileChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullUserProfileChanges(ctx context.Context, arg PullUserProfileChangesParams) ([]User, error) {
+	rows, err := q.db.Query(ctx, pullUserProfileChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []User{}
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Handle,
+			&i.DisplayName,
+			&i.Bio,
+			&i.Specialty,
+			&i.AvatarPreset,
+			&i.AvatarUrl,
+			&i.BirthDate,
+			&i.BiologicalSex,
+			&i.HeightCm,
+			&i.StartWeightKg,
+			&i.GoalWeightKg,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pullWeightEntryChanges = `-- name: PullWeightEntryChanges :many
+SELECT id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+       created_at, updated_at, deleted_at, version
+FROM weight_entries
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullWeightEntryChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullWeightEntryChanges(ctx context.Context, arg PullWeightEntryChangesParams) ([]WeightEntry, error) {
+	rows, err := q.db.Query(ctx, pullWeightEntryChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WeightEntry{}
+	for rows.Next() {
+		var i WeightEntry
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.WeightKg,
+			&i.LoggedDate,
+			&i.RecordedAt,
+			&i.ContextTag,
+			&i.Note,
+			&i.ExternalSource,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const softDeleteAllActiveMealSlotsByUser = `-- name: SoftDeleteAllActiveMealSlotsByUser :exec
+UPDATE user_meal_slots
+SET deleted_at = $1,
+    updated_at = $1,
+    version = version + 1
+WHERE user_id = $2
+  AND deleted_at IS NULL
+`
+
+type SoftDeleteAllActiveMealSlotsByUserParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteAllActiveMealSlotsByUser(ctx context.Context, arg SoftDeleteAllActiveMealSlotsByUserParams) error {
+	_, err := q.db.Exec(ctx, softDeleteAllActiveMealSlotsByUser, arg.DeletedAt, arg.UserID)
+	return err
+}
+
+const softDeleteMealSlotSync = `-- name: SoftDeleteMealSlotSync :execrows
+UPDATE user_meal_slots
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+`
+
+type SoftDeleteMealSlotSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteMealSlotSync(ctx context.Context, arg SoftDeleteMealSlotSyncParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteMealSlotSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteNutritionGoalSync = `-- name: SoftDeleteNutritionGoalSync :execrows
+UPDATE nutrition_goals
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+`
+
+type SoftDeleteNutritionGoalSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteNutritionGoalSync(ctx context.Context, arg SoftDeleteNutritionGoalSyncParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteNutritionGoalSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteUserPreferencesSync = `-- name: SoftDeleteUserPreferencesSync :execrows
+UPDATE user_preferences
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+`
+
+type SoftDeleteUserPreferencesSyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteUserPreferencesSync(ctx context.Context, arg SoftDeleteUserPreferencesSyncParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteUserPreferencesSync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteWeightEntry = `-- name: SoftDeleteWeightEntry :execrows
+UPDATE weight_entries
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+  AND deleted_at IS NULL
+`
+
+type SoftDeleteWeightEntryParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteWeightEntry(ctx context.Context, arg SoftDeleteWeightEntryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteWeightEntry,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteWeightEntrySync = `-- name: SoftDeleteWeightEntrySync :one
+UPDATE weight_entries
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+          created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteWeightEntrySyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteWeightEntrySync(ctx context.Context, arg SoftDeleteWeightEntrySyncParams) (WeightEntry, error) {
+	row := q.db.QueryRow(ctx, softDeleteWeightEntrySync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i WeightEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const updateUserHandle = `-- name: UpdateUserHandle :one
+UPDATE users
+SET handle = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND deleted_at IS NULL
+RETURNING id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+          birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+          created_at, updated_at, version
+`
+
+type UpdateUserHandleParams struct {
+	Handle    string             `json:"handle"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+type UpdateUserHandleRow struct {
+	ID            uuid.UUID          `json:"id"`
+	Email         string             `json:"email"`
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	AvatarUrl     pgtype.Text        `json:"avatar_url"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	Version       int32              `json:"version"`
+}
+
+func (q *Queries) UpdateUserHandle(ctx context.Context, arg UpdateUserHandleParams) (UpdateUserHandleRow, error) {
+	row := q.db.QueryRow(ctx, updateUserHandle, arg.Handle, arg.UpdatedAt, arg.UserID)
+	var i UpdateUserHandleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :one
+UPDATE users
+SET handle = $1,
+    display_name = $2,
+    bio = $3,
+    specialty = $4,
+    avatar_preset = $5,
+    birth_date = $6,
+    biological_sex = $7,
+    height_cm = $8,
+    start_weight_kg = $9,
+    goal_weight_kg = $10,
+    updated_at = $11,
+    version = version + 1
+WHERE id = $12
+  AND deleted_at IS NULL
+RETURNING id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+          birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+          created_at, updated_at, version
+`
+
+type UpdateUserProfileParams struct {
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	UserID        uuid.UUID          `json:"user_id"`
+}
+
+type UpdateUserProfileRow struct {
+	ID            uuid.UUID          `json:"id"`
+	Email         string             `json:"email"`
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	AvatarUrl     pgtype.Text        `json:"avatar_url"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	Version       int32              `json:"version"`
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (UpdateUserProfileRow, error) {
+	row := q.db.QueryRow(ctx, updateUserProfile,
+		arg.Handle,
+		arg.DisplayName,
+		arg.Bio,
+		arg.Specialty,
+		arg.AvatarPreset,
+		arg.BirthDate,
+		arg.BiologicalSex,
+		arg.HeightCm,
+		arg.StartWeightKg,
+		arg.GoalWeightKg,
+		arg.UpdatedAt,
+		arg.UserID,
+	)
+	var i UpdateUserProfileRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const updateUserProfileSync = `-- name: UpdateUserProfileSync :one
+UPDATE users
+SET handle = $1,
+    display_name = $2,
+    bio = $3,
+    specialty = $4,
+    avatar_preset = $5,
+    birth_date = $6,
+    biological_sex = $7,
+    height_cm = $8,
+    start_weight_kg = $9,
+    goal_weight_kg = $10,
+    updated_at = $11,
+    version = version + 1
+WHERE id = $12
+  AND deleted_at IS NULL
+RETURNING id, email, handle, display_name, bio, specialty, avatar_preset, avatar_url,
+          birth_date, biological_sex, height_cm, start_weight_kg, goal_weight_kg,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpdateUserProfileSyncParams struct {
+	Handle        string             `json:"handle"`
+	DisplayName   string             `json:"display_name"`
+	Bio           string             `json:"bio"`
+	Specialty     string             `json:"specialty"`
+	AvatarPreset  pgtype.Text        `json:"avatar_preset"`
+	BirthDate     pgtype.Date        `json:"birth_date"`
+	BiologicalSex pgtype.Text        `json:"biological_sex"`
+	HeightCm      pgtype.Numeric     `json:"height_cm"`
+	StartWeightKg pgtype.Numeric     `json:"start_weight_kg"`
+	GoalWeightKg  pgtype.Numeric     `json:"goal_weight_kg"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	UserID        uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) UpdateUserProfileSync(ctx context.Context, arg UpdateUserProfileSyncParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserProfileSync,
+		arg.Handle,
+		arg.DisplayName,
+		arg.Bio,
+		arg.Specialty,
+		arg.AvatarPreset,
+		arg.BirthDate,
+		arg.BiologicalSex,
+		arg.HeightCm,
+		arg.StartWeightKg,
+		arg.GoalWeightKg,
+		arg.UpdatedAt,
+		arg.UserID,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Specialty,
+		&i.AvatarPreset,
+		&i.AvatarUrl,
+		&i.BirthDate,
+		&i.BiologicalSex,
+		&i.HeightCm,
+		&i.StartWeightKg,
+		&i.GoalWeightKg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const updateWeightEntry = `-- name: UpdateWeightEntry :one
+UPDATE weight_entries
+SET weight_kg = $1,
+    logged_date = $2,
+    recorded_at = $3,
+    context_tag = $4,
+    note = $5,
+    updated_at = $6,
+    version = version + 1
+WHERE id = $7
+  AND user_id = $8
+  AND deleted_at IS NULL
+RETURNING id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+          created_at, updated_at, version
+`
+
+type UpdateWeightEntryParams struct {
+	WeightKg   pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate pgtype.Date        `json:"logged_date"`
+	RecordedAt pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag string             `json:"context_tag"`
+	Note       pgtype.Text        `json:"note"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	ID         uuid.UUID          `json:"id"`
+	UserID     uuid.UUID          `json:"user_id"`
+}
+
+type UpdateWeightEntryRow struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate     pgtype.Date        `json:"logged_date"`
+	RecordedAt     pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag     string             `json:"context_tag"`
+	Note           pgtype.Text        `json:"note"`
+	ExternalSource string             `json:"external_source"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	Version        int32              `json:"version"`
+}
+
+func (q *Queries) UpdateWeightEntry(ctx context.Context, arg UpdateWeightEntryParams) (UpdateWeightEntryRow, error) {
+	row := q.db.QueryRow(ctx, updateWeightEntry,
+		arg.WeightKg,
+		arg.LoggedDate,
+		arg.RecordedAt,
+		arg.ContextTag,
+		arg.Note,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i UpdateWeightEntryRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertMealSlotForReplace = `-- name: UpsertMealSlotForReplace :execrows
+INSERT INTO user_meal_slots (
+    id, user_id, slot_index, name, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $5,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    slot_index = EXCLUDED.slot_index,
+    name = EXCLUDED.name,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = user_meal_slots.version + 1
+WHERE user_meal_slots.user_id = EXCLUDED.user_id
+`
+
+type UpsertMealSlotForReplaceParams struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	SlotIndex int16              `json:"slot_index"`
+	Name      string             `json:"name"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertMealSlotForReplace(ctx context.Context, arg UpsertMealSlotForReplaceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertMealSlotForReplace,
+		arg.ID,
+		arg.UserID,
+		arg.SlotIndex,
+		arg.Name,
+		arg.UpdatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const upsertMealSlotSync = `-- name: UpsertMealSlotSync :one
+INSERT INTO user_meal_slots (
+    id, user_id, slot_index, name, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    slot_index = EXCLUDED.slot_index,
+    name = EXCLUDED.name,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = user_meal_slots.version + 1
+WHERE user_meal_slots.user_id = EXCLUDED.user_id
+RETURNING id, user_id, slot_index, name, created_at, updated_at, deleted_at, version
+`
+
+type UpsertMealSlotSyncParams struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	SlotIndex int16              `json:"slot_index"`
+	Name      string             `json:"name"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertMealSlotSync(ctx context.Context, arg UpsertMealSlotSyncParams) (UserMealSlot, error) {
+	row := q.db.QueryRow(ctx, upsertMealSlotSync,
+		arg.ID,
+		arg.UserID,
+		arg.SlotIndex,
+		arg.Name,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i UserMealSlot
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SlotIndex,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertNutritionGoalsByUser = `-- name: UpsertNutritionGoalsByUser :one
+INSERT INTO nutrition_goals (
+    id, user_id, target_kcal, maintenance_kcal, diet_type, protein_pct, carbs_pct, fats_pct,
+    locked_macro, exercise_days_per_week, goal_delta_pct, water_goal_ml,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $13,
+    NULL,
+    1
+)
+ON CONFLICT (user_id) DO UPDATE SET
+    target_kcal = EXCLUDED.target_kcal,
+    maintenance_kcal = EXCLUDED.maintenance_kcal,
+    diet_type = EXCLUDED.diet_type,
+    protein_pct = EXCLUDED.protein_pct,
+    carbs_pct = EXCLUDED.carbs_pct,
+    fats_pct = EXCLUDED.fats_pct,
+    locked_macro = EXCLUDED.locked_macro,
+    exercise_days_per_week = EXCLUDED.exercise_days_per_week,
+    goal_delta_pct = EXCLUDED.goal_delta_pct,
+    water_goal_ml = EXCLUDED.water_goal_ml,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = nutrition_goals.version + 1
+RETURNING id, user_id, target_kcal, maintenance_kcal, diet_type, protein_pct, carbs_pct, fats_pct,
+          locked_macro, exercise_days_per_week, goal_delta_pct, water_goal_ml,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertNutritionGoalsByUserParams struct {
+	ID                  uuid.UUID          `json:"id"`
+	UserID              uuid.UUID          `json:"user_id"`
+	TargetKcal          int32              `json:"target_kcal"`
+	MaintenanceKcal     int32              `json:"maintenance_kcal"`
+	DietType            string             `json:"diet_type"`
+	ProteinPct          int16              `json:"protein_pct"`
+	CarbsPct            int16              `json:"carbs_pct"`
+	FatsPct             int16              `json:"fats_pct"`
+	LockedMacro         pgtype.Text        `json:"locked_macro"`
+	ExerciseDaysPerWeek int16              `json:"exercise_days_per_week"`
+	GoalDeltaPct        pgtype.Numeric     `json:"goal_delta_pct"`
+	WaterGoalMl         int32              `json:"water_goal_ml"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertNutritionGoalsByUser(ctx context.Context, arg UpsertNutritionGoalsByUserParams) (NutritionGoal, error) {
+	row := q.db.QueryRow(ctx, upsertNutritionGoalsByUser,
+		arg.ID,
+		arg.UserID,
+		arg.TargetKcal,
+		arg.MaintenanceKcal,
+		arg.DietType,
+		arg.ProteinPct,
+		arg.CarbsPct,
+		arg.FatsPct,
+		arg.LockedMacro,
+		arg.ExerciseDaysPerWeek,
+		arg.GoalDeltaPct,
+		arg.WaterGoalMl,
+		arg.UpdatedAt,
+	)
+	var i NutritionGoal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TargetKcal,
+		&i.MaintenanceKcal,
+		&i.DietType,
+		&i.ProteinPct,
+		&i.CarbsPct,
+		&i.FatsPct,
+		&i.LockedMacro,
+		&i.ExerciseDaysPerWeek,
+		&i.GoalDeltaPct,
+		&i.WaterGoalMl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertUserPreferencesByUser = `-- name: UpsertUserPreferencesByUser :one
+INSERT INTO user_preferences (
+    id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+    time_format, week_start, decimal_separator, default_water_step_ml,
+    meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    $16,
+    NULL,
+    1
+)
+ON CONFLICT (user_id) DO UPDATE SET
+    weight_unit = EXCLUDED.weight_unit,
+    height_unit = EXCLUDED.height_unit,
+    food_unit = EXCLUDED.food_unit,
+    energy_unit = EXCLUDED.energy_unit,
+    water_unit = EXCLUDED.water_unit,
+    time_format = EXCLUDED.time_format,
+    week_start = EXCLUDED.week_start,
+    decimal_separator = EXCLUDED.decimal_separator,
+    default_water_step_ml = EXCLUDED.default_water_step_ml,
+    meal_reminder_enabled = EXCLUDED.meal_reminder_enabled,
+    meal_reminder_time = EXCLUDED.meal_reminder_time,
+    water_reminder_enabled = EXCLUDED.water_reminder_enabled,
+    health_sync_enabled = EXCLUDED.health_sync_enabled,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = user_preferences.version + 1
+RETURNING id, user_id, weight_unit, height_unit, food_unit, energy_unit, water_unit,
+          time_format, week_start, decimal_separator, default_water_step_ml,
+          meal_reminder_enabled, meal_reminder_time, water_reminder_enabled, health_sync_enabled,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertUserPreferencesByUserParams struct {
+	ID                   uuid.UUID          `json:"id"`
+	UserID               uuid.UUID          `json:"user_id"`
+	WeightUnit           string             `json:"weight_unit"`
+	HeightUnit           string             `json:"height_unit"`
+	FoodUnit             string             `json:"food_unit"`
+	EnergyUnit           string             `json:"energy_unit"`
+	WaterUnit            string             `json:"water_unit"`
+	TimeFormat           string             `json:"time_format"`
+	WeekStart            string             `json:"week_start"`
+	DecimalSeparator     string             `json:"decimal_separator"`
+	DefaultWaterStepMl   int32              `json:"default_water_step_ml"`
+	MealReminderEnabled  bool               `json:"meal_reminder_enabled"`
+	MealReminderTime     string             `json:"meal_reminder_time"`
+	WaterReminderEnabled bool               `json:"water_reminder_enabled"`
+	HealthSyncEnabled    bool               `json:"health_sync_enabled"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertUserPreferencesByUser(ctx context.Context, arg UpsertUserPreferencesByUserParams) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, upsertUserPreferencesByUser,
+		arg.ID,
+		arg.UserID,
+		arg.WeightUnit,
+		arg.HeightUnit,
+		arg.FoodUnit,
+		arg.EnergyUnit,
+		arg.WaterUnit,
+		arg.TimeFormat,
+		arg.WeekStart,
+		arg.DecimalSeparator,
+		arg.DefaultWaterStepMl,
+		arg.MealReminderEnabled,
+		arg.MealReminderTime,
+		arg.WaterReminderEnabled,
+		arg.HealthSyncEnabled,
+		arg.UpdatedAt,
+	)
+	var i UserPreference
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightUnit,
+		&i.HeightUnit,
+		&i.FoodUnit,
+		&i.EnergyUnit,
+		&i.WaterUnit,
+		&i.TimeFormat,
+		&i.WeekStart,
+		&i.DecimalSeparator,
+		&i.DefaultWaterStepMl,
+		&i.MealReminderEnabled,
+		&i.MealReminderTime,
+		&i.WaterReminderEnabled,
+		&i.HealthSyncEnabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertWeightEntrySync = `-- name: UpsertWeightEntrySync :one
+INSERT INTO weight_entries (
+    id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    weight_kg = EXCLUDED.weight_kg,
+    logged_date = EXCLUDED.logged_date,
+    recorded_at = EXCLUDED.recorded_at,
+    context_tag = EXCLUDED.context_tag,
+    note = EXCLUDED.note,
+    external_source = EXCLUDED.external_source,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = weight_entries.version + 1
+WHERE weight_entries.user_id = EXCLUDED.user_id
+RETURNING id, user_id, weight_kg, logged_date, recorded_at, context_tag, note, external_source,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertWeightEntrySyncParams struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	LoggedDate     pgtype.Date        `json:"logged_date"`
+	RecordedAt     pgtype.Timestamptz `json:"recorded_at"`
+	ContextTag     string             `json:"context_tag"`
+	Note           pgtype.Text        `json:"note"`
+	ExternalSource string             `json:"external_source"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertWeightEntrySync(ctx context.Context, arg UpsertWeightEntrySyncParams) (WeightEntry, error) {
+	row := q.db.QueryRow(ctx, upsertWeightEntrySync,
+		arg.ID,
+		arg.UserID,
+		arg.WeightKg,
+		arg.LoggedDate,
+		arg.RecordedAt,
+		arg.ContextTag,
+		arg.Note,
+		arg.ExternalSource,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i WeightEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WeightKg,
+		&i.LoggedDate,
+		&i.RecordedAt,
+		&i.ContextTag,
+		&i.Note,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
 }

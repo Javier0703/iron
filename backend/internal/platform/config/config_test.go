@@ -34,3 +34,29 @@ func TestLoadParsesDefaultsAndOrigins(t *testing.T) {
 		t.Fatalf("unexpected rate limit settings: rps=%v burst=%d", cfg.RateLimitRPS, cfg.RateLimitBurst)
 	}
 }
+
+func TestLoadRequiresStrongJWTSecretInProduction(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://iron:iron@localhost:5433/iron?sslmode=disable")
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("JWT_SECRET", "too-short")
+
+	if _, err := config.Load(); err == nil {
+		t.Fatal("expected error when JWT_SECRET is too short in production")
+	}
+
+	t.Setenv("JWT_SECRET", "0123456789abcdef0123456789abcdef")
+	t.Setenv("JWT_ACCESS_TTL", "10m")
+	t.Setenv("GOOGLE_CLIENT_IDS", "gid-1, gid-2")
+	t.Setenv("APPLE_CLIENT_IDS", "aid-1")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.JWTAccessTTL.Minutes() != 10 {
+		t.Fatalf("expected 10m JWT_ACCESS_TTL, got %v", cfg.JWTAccessTTL)
+	}
+	if len(cfg.GoogleClientIDs) != 2 || len(cfg.AppleClientIDs) != 1 {
+		t.Fatalf("unexpected OAuth client IDs: google=%v apple=%v", cfg.GoogleClientIDs, cfg.AppleClientIDs)
+	}
+}

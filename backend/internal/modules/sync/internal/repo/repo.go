@@ -2,37 +2,36 @@ package repo
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Javier0703/iron/backend/internal/modules/sync"
 	"github.com/Javier0703/iron/backend/internal/modules/sync/internal/db"
+	"github.com/Javier0703/iron/backend/internal/platform/database"
 )
 
-// Repository encapsulates PostgreSQL access for the sync module.
-type Repository struct {
+// Store encapsulates private sqlc query access for the sync module.
+type Store struct {
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-// New constructs a sync Repository backed by pgx/v5 and sqlc.
-func New(pool *pgxpool.Pool) *Repository {
-	return &Repository{queries: db.New(pool)}
+// NewStore constructs a sync Store backed by pgx/v5 and sqlc.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{
+		pool:    pool,
+		queries: db.New(pool),
+	}
 }
 
-// RecordOperation inserts an idempotent operation receipt.
-func (r *Repository) RecordOperation(ctx context.Context, receipt sync.OperationReceipt) error {
-	err := r.queries.InsertSyncOperationReceipt(ctx, db.InsertSyncOperationReceiptParams{
-		OperationID:   receipt.OperationID,
-		UserID:        receipt.UserID,
-		EntityType:    receipt.EntityType,
-		EntityID:      receipt.EntityID,
-		OpType:        receipt.OpType,
-		Status:        receipt.Status,
-		ServerVersion: receipt.ServerVersion,
-	})
-	if err != nil {
-		return fmt.Errorf("sync.RecordOperation: %w", err)
+// Queries returns transaction-scoped sqlc Queries when a pgx.Tx is active in ctx.
+func (s *Store) Queries(ctx context.Context) *db.Queries {
+	if tx, ok := database.TxFromContext(ctx); ok {
+		return s.queries.WithTx(tx)
 	}
-	return nil
+	return s.queries
+}
+
+// Pool returns the underlying pgxpool.Pool for transaction orchestration.
+func (s *Store) Pool() *pgxpool.Pool {
+	return s.pool
 }

@@ -10,6 +10,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
+	"github.com/Javier0703/iron/backend/internal/modules/auth"
+	"github.com/Javier0703/iron/backend/internal/modules/nutrition"
+	"github.com/Javier0703/iron/backend/internal/modules/summary"
+	"github.com/Javier0703/iron/backend/internal/modules/sync"
+	"github.com/Javier0703/iron/backend/internal/modules/training"
+	"github.com/Javier0703/iron/backend/internal/modules/users"
 	"github.com/Javier0703/iron/backend/internal/platform/config"
 	"github.com/Javier0703/iron/backend/internal/platform/database"
 	"github.com/Javier0703/iron/backend/internal/platform/logger"
@@ -44,10 +52,65 @@ func run() error {
 	}
 	defer pool.Close()
 
+	// Repositories (encapsulated inside each module via public PostgresRepository constructors)
+	uRepo := users.NewPostgresRepository(pool)
+	aRepo := auth.NewPostgresRepository(pool)
+	nRepo := nutrition.NewPostgresRepository(pool)
+	tRepo := training.NewPostgresRepository(pool)
+	sRepo := summary.NewPostgresRepository(pool)
+	syncRepo := sync.NewPostgresRepository(pool)
+
+	// Services & Ports
+	usersSvc := users.NewService(uRepo)
+	jwtMgr, err := auth.NewJWTManager(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAccessTTL)
+	if err != nil {
+		return err
+	}
+	oauthVerifier := auth.NewJWKSOAuthVerifier(cfg.GoogleClientIDs, cfg.AppleClientIDs, nil)
+	mailer := auth.NewLogEmailSender(log, cfg.AppEnv)
+	authSvc, err := auth.NewAuthenticator(
+		aRepo,
+		usersSvc,
+		auth.NewArgon2idHasher(),
+		jwtMgr,
+		oauthVerifier,
+		mailer,
+		auth.ServiceConfig{
+			RefreshTTL:       cfg.RefreshTokenTTL,
+			PasswordResetTTL: cfg.PasswordResetTTL,
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	trainingSvc := training.NewService(tRepo)
+
+	// Polymorphic Offline-First Sync Orchestrator (all 16 SyncEntityTypes)
+	var handlers []sync.EntitySyncHandler
+	handlers = append(handlers, usersSvc.SyncHandlers()...)
+	handlers = append(handlers, nutrition.SyncHandlers(nRepo, usersSvc)...)
+	handlers = append(handlers, training.SyncHandlers(tRepo, usersSvc)...)
+	handlers = append(handlers, summary.NewDailyActivitySyncHandler(sRepo))
+	syncSvc := sync.NewService(syncRepo, handlers...)
+
+	// HTTP Handlers
+	authHandler := auth.NewHTTPHandler(authSvc, log)
+	usersHandler := users.NewHTTPHandler(usersSvc, log)
+	syncHandler := sync.NewHTTPHandler(syncSvc, log)
+	trainingHandler := training.NewHTTPHandler(trainingSvc, log)
+
 	router := server.NewRouter(server.RouterDeps{
-		Config: cfg,
-		Logger: log,
-		DB:     pool,
+		Config:       cfg,
+		Logger:       log,
+		DB:           pool,
+		AuthVerifier: jwtMgr,
+		MountAuth: func(r chi.Router, authMW func(http.Handler) http.Handler) {
+			authHandler.RegisterRoutes(r, authMW)
+		},
+		MountUsers:    usersHandler.RegisterRoutes,
+		MountSync:     syncHandler.RegisterRoutes,
+		MountTraining: trainingHandler.RegisterRoutes,
 	})
 
 	srv := &http.Server{

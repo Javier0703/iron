@@ -26,6 +26,14 @@ type Config struct {
 	DBMinConns         int32
 	DBMaxConnLifetime  time.Duration
 	ShutdownTimeout    time.Duration
+	JWTSecret          string
+	JWTIssuer          string
+	JWTAccessTTL       time.Duration
+	RefreshTokenTTL    time.Duration
+	PasswordResetTTL   time.Duration
+	GoogleClientIDs    []string
+	AppleClientIDs     []string
+	WgerAPIBaseURL     string
 }
 
 // Load reads optional .env files and environment variables, validating mandatory settings.
@@ -77,16 +85,54 @@ func Load(envFiles ...string) (Config, error) {
 	}
 
 	originsRaw := getEnvOrDefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:8080")
-	var origins []string
-	for _, item := range strings.Split(originsRaw, ",") {
-		trimmed := strings.TrimSpace(item)
-		if trimmed != "" {
-			origins = append(origins, trimmed)
+	origins := parseCSV(originsRaw)
+
+	appEnv := getEnvOrDefault("APP_ENV", "development")
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if jwtSecret == "" {
+		if strings.EqualFold(appEnv, "production") {
+			return Config{}, errors.New("config.Load: JWT_SECRET is required in production")
 		}
+		jwtSecret = "iron-dev-local-jwt-signing-key-32bytes-minimum" //nolint:gosec // dev-only fallback; production fails above if unset
+	} else if strings.EqualFold(appEnv, "production") && len(jwtSecret) < 32 {
+		return Config{}, errors.New("config.Load: JWT_SECRET must be at least 32 characters in production")
+	}
+
+	jwtAccessTTL, err := parseDurationEnv("JWT_ACCESS_TTL", 15*time.Minute)
+	if err != nil {
+		return Config{}, fmt.Errorf("config.Load JWT_ACCESS_TTL: %w", err)
+	}
+	if jwtAccessTTL <= 0 {
+		return Config{}, errors.New("config.Load: JWT_ACCESS_TTL must be positive")
+	}
+
+	refreshTTL, err := parseDurationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour)
+	if err != nil {
+		return Config{}, fmt.Errorf("config.Load REFRESH_TOKEN_TTL: %w", err)
+	}
+	if refreshTTL <= 0 {
+		return Config{}, errors.New("config.Load: REFRESH_TOKEN_TTL must be positive")
+	}
+
+	resetTTL, err := parseDurationEnv("PASSWORD_RESET_TTL", 30*time.Minute)
+	if err != nil {
+		return Config{}, fmt.Errorf("config.Load PASSWORD_RESET_TTL: %w", err)
+	}
+	if resetTTL <= 0 {
+		return Config{}, errors.New("config.Load: PASSWORD_RESET_TTL must be positive")
+	}
+
+	googleIDs := parseCSV(os.Getenv("GOOGLE_CLIENT_IDS"))
+	if len(googleIDs) == 0 {
+		googleIDs = parseCSV(os.Getenv("GOOGLE_CLIENT_ID"))
+	}
+	appleIDs := parseCSV(os.Getenv("APPLE_CLIENT_IDS"))
+	if len(appleIDs) == 0 {
+		appleIDs = parseCSV(os.Getenv("APPLE_CLIENT_ID"))
 	}
 
 	return Config{
-		AppEnv:             getEnvOrDefault("APP_ENV", "development"),
+		AppEnv:             appEnv,
 		AppVersion:         getEnvOrDefault("APP_VERSION", "0.1.0"),
 		HTTPAddr:           getEnvOrDefault("HTTP_ADDR", ":8080"),
 		DatabaseURL:        dbURL,
@@ -99,7 +145,38 @@ func Load(envFiles ...string) (Config, error) {
 		DBMinConns:         int32(minConns), //nolint:gosec // bounded config value
 		DBMaxConnLifetime:  30 * time.Minute,
 		ShutdownTimeout:    10 * time.Second,
+		JWTSecret:          jwtSecret,
+		JWTIssuer:          getEnvOrDefault("JWT_ISSUER", "iron-api"),
+		JWTAccessTTL:       jwtAccessTTL,
+		RefreshTokenTTL:    refreshTTL,
+		PasswordResetTTL:   resetTTL,
+		GoogleClientIDs:    googleIDs,
+		AppleClientIDs:     appleIDs,
+		WgerAPIBaseURL:     strings.TrimRight(getEnvOrDefault("WGER_API_BASE_URL", "https://wger.de/api/v2"), "/"),
 	}, nil
+}
+
+func parseCSV(raw string) []string {
+	var out []string
+	for _, item := range strings.Split(raw, ",") {
+		trimmed := strings.TrimSpace(item)
+		if trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+func parseDurationEnv(key string, fallback time.Duration) (time.Duration, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("invalid duration %q: %w", raw, err)
+	}
+	return d, nil
 }
 
 func getEnvOrDefault(key, fallback string) string {

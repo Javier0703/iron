@@ -215,6 +215,23 @@ func TestHealthAndMigrationsIntegrationWithPostgres(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 
+	lockConn, err := pool.Acquire(ctx)
+	if err != nil {
+		t.Fatalf("acquire exclusive schema lock conn: %v", err)
+	}
+	if _, err := lockConn.Exec(ctx, `SELECT pg_advisory_lock($1)`, database.AdvisoryLockSchemaID); err != nil {
+		lockConn.Release()
+		t.Fatalf("acquire exclusive schema lock: %v", err)
+	}
+	t.Cleanup(func() {
+		unlockCtx, unlockCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer unlockCancel()
+		if _, unlockErr := lockConn.Exec(unlockCtx, `SELECT pg_advisory_unlock($1)`, database.AdvisoryLockSchemaID); unlockErr != nil {
+			t.Errorf("release exclusive schema lock: %v", unlockErr)
+		}
+		lockConn.Release()
+	})
+
 	// Full reversible migration cycle: up -> down-all (0) -> up
 	if err := database.RunMigrations(ctx, pool, "up"); err != nil {
 		t.Fatalf("apply goose migrations up (initial): %v", err)

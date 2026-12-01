@@ -2,56 +2,36 @@ package repo
 
 import (
 	"context"
-	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Javier0703/iron/backend/internal/modules/users"
 	"github.com/Javier0703/iron/backend/internal/modules/users/internal/db"
+	"github.com/Javier0703/iron/backend/internal/platform/database"
 )
 
-// Repository encapsulates PostgreSQL access for the users module.
-type Repository struct {
+// Store encapsulates private sqlc query access for the users module.
+type Store struct {
+	pool    *pgxpool.Pool
 	queries *db.Queries
 }
 
-// New constructs a users Repository backed by pgx/v5 and sqlc.
-func New(pool *pgxpool.Pool) *Repository {
-	return &Repository{queries: db.New(pool)}
+// NewStore constructs a users Store backed by pgx/v5 and sqlc.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{
+		pool:    pool,
+		queries: db.New(pool),
+	}
 }
 
-// GetEntitlementQuota fetches a user's active plan tier and limits.
-func (r *Repository) GetEntitlementQuota(ctx context.Context, userID uuid.UUID) (users.EntitlementQuota, error) {
-	row, err := r.queries.GetUserEntitlementByUserID(ctx, userID)
-	if err != nil {
-		return users.EntitlementQuota{}, fmt.Errorf("users.GetEntitlementQuota: %w", err)
+// Queries returns transaction-scoped sqlc Queries when a pgx.Tx is active in ctx.
+func (s *Store) Queries(ctx context.Context) *db.Queries {
+	if tx, ok := database.TxFromContext(ctx); ok {
+		return s.queries.WithTx(tx)
 	}
-
-	var maxEx *int32
-	if row.MaxCustomExercises.Valid {
-		v := row.MaxCustomExercises.Int32
-		maxEx = &v
-	}
-	var maxWk *int32
-	if row.MaxCustomWorkouts.Valid {
-		v := row.MaxCustomWorkouts.Int32
-		maxWk = &v
-	}
-
-	return users.EntitlementQuota{
-		UserID:             row.UserID,
-		PlanTier:           row.PlanTier,
-		MaxCustomExercises: maxEx,
-		MaxCustomWorkouts:  maxWk,
-	}, nil
+	return s.queries
 }
 
-// IsHandleAvailable checks case-insensitive @handle availability.
-func (r *Repository) IsHandleAvailable(ctx context.Context, handle string) (bool, error) {
-	taken, err := r.queries.CheckHandleTaken(ctx, handle)
-	if err != nil {
-		return false, fmt.Errorf("users.IsHandleAvailable: %w", err)
-	}
-	return !taken, nil
+// Pool returns the underlying pgxpool.Pool for transaction orchestration.
+func (s *Store) Pool() *pgxpool.Pool {
+	return s.pool
 }

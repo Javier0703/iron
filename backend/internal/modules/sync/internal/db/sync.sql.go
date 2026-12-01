@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getSyncOperationReceipt = `-- name: GetSyncOperationReceipt :one
@@ -39,6 +40,28 @@ func (q *Queries) GetSyncOperationReceipt(ctx context.Context, arg GetSyncOperat
 	return i, err
 }
 
+const getSyncOperationReceiptByID = `-- name: GetSyncOperationReceiptByID :one
+SELECT operation_id, user_id, entity_type, entity_id, op_type, status, server_version, processed_at
+FROM sync_idempotency_log
+WHERE operation_id = $1
+`
+
+func (q *Queries) GetSyncOperationReceiptByID(ctx context.Context, operationID uuid.UUID) (SyncIdempotencyLog, error) {
+	row := q.db.QueryRow(ctx, getSyncOperationReceiptByID, operationID)
+	var i SyncIdempotencyLog
+	err := row.Scan(
+		&i.OperationID,
+		&i.UserID,
+		&i.EntityType,
+		&i.EntityID,
+		&i.OpType,
+		&i.Status,
+		&i.ServerVersion,
+		&i.ProcessedAt,
+	)
+	return i, err
+}
+
 const insertSyncOperationReceipt = `-- name: InsertSyncOperationReceipt :exec
 INSERT INTO sync_idempotency_log (
     operation_id, user_id, entity_type, entity_id, op_type, status, server_version, processed_at
@@ -50,19 +73,20 @@ INSERT INTO sync_idempotency_log (
     $5,
     $6,
     $7,
-    date_trunc('milliseconds', now())
+    $8
 )
 ON CONFLICT (operation_id) DO NOTHING
 `
 
 type InsertSyncOperationReceiptParams struct {
-	OperationID   uuid.UUID `json:"operation_id"`
-	UserID        uuid.UUID `json:"user_id"`
-	EntityType    string    `json:"entity_type"`
-	EntityID      uuid.UUID `json:"entity_id"`
-	OpType        string    `json:"op_type"`
-	Status        string    `json:"status"`
-	ServerVersion int32     `json:"server_version"`
+	OperationID   uuid.UUID          `json:"operation_id"`
+	UserID        uuid.UUID          `json:"user_id"`
+	EntityType    string             `json:"entity_type"`
+	EntityID      uuid.UUID          `json:"entity_id"`
+	OpType        string             `json:"op_type"`
+	Status        string             `json:"status"`
+	ServerVersion int32              `json:"server_version"`
+	ProcessedAt   pgtype.Timestamptz `json:"processed_at"`
 }
 
 func (q *Queries) InsertSyncOperationReceipt(ctx context.Context, arg InsertSyncOperationReceiptParams) error {
@@ -74,6 +98,7 @@ func (q *Queries) InsertSyncOperationReceipt(ctx context.Context, arg InsertSync
 		arg.OpType,
 		arg.Status,
 		arg.ServerVersion,
+		arg.ProcessedAt,
 	)
 	return err
 }

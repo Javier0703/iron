@@ -78,6 +78,10 @@ type Exercise struct {
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
 	Version           int32              `json:"version"`
+	NameEs            pgtype.Text        `json:"name_es"`
+	NameEn            pgtype.Text        `json:"name_en"`
+	Category          string             `json:"category"`
+	VisualRefs        []string           `json:"visual_refs"`
 }
 
 type Food struct {

@@ -12,6 +12,67 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getDailyActivityByID = `-- name: GetDailyActivityByID :one
+SELECT id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+       external_source, created_at, updated_at, deleted_at, version
+FROM daily_activity_metrics
+WHERE id = $1
+`
+
+func (q *Queries) GetDailyActivityByID(ctx context.Context, id uuid.UUID) (DailyActivityMetric, error) {
+	row := q.db.QueryRow(ctx, getDailyActivityByID, id)
+	var i DailyActivityMetric
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ActivityDate,
+		&i.StepsCount,
+		&i.DistanceM,
+		&i.StepsKcal,
+		&i.ActiveMinutes,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getDailyActivityByUserAndDate = `-- name: GetDailyActivityByUserAndDate :one
+SELECT id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+       external_source, created_at, updated_at, deleted_at, version
+FROM daily_activity_metrics
+WHERE user_id = $1
+  AND activity_date = $2
+  AND deleted_at IS NULL
+`
+
+type GetDailyActivityByUserAndDateParams struct {
+	UserID       uuid.UUID   `json:"user_id"`
+	ActivityDate pgtype.Date `json:"activity_date"`
+}
+
+func (q *Queries) GetDailyActivityByUserAndDate(ctx context.Context, arg GetDailyActivityByUserAndDateParams) (DailyActivityMetric, error) {
+	row := q.db.QueryRow(ctx, getDailyActivityByUserAndDate, arg.UserID, arg.ActivityDate)
+	var i DailyActivityMetric
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ActivityDate,
+		&i.StepsCount,
+		&i.DistanceM,
+		&i.StepsKcal,
+		&i.ActiveMinutes,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
 const getDailyActivityMetricsByDate = `-- name: GetDailyActivityMetricsByDate :one
 SELECT id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
        external_source, created_at, updated_at, version
@@ -54,6 +115,184 @@ func (q *Queries) GetDailyActivityMetricsByDate(ctx context.Context, arg GetDail
 		&i.ExternalSource,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const pullDailyActivityChanges = `-- name: PullDailyActivityChanges :many
+SELECT id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+       external_source, created_at, updated_at, deleted_at, version
+FROM daily_activity_metrics
+WHERE user_id = $1
+  AND (
+      updated_at > $2
+      OR (updated_at = $2 AND id > $3)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $4
+`
+
+type PullDailyActivityChangesParams struct {
+	UserID   uuid.UUID          `json:"user_id"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) PullDailyActivityChanges(ctx context.Context, arg PullDailyActivityChangesParams) ([]DailyActivityMetric, error) {
+	rows, err := q.db.Query(ctx, pullDailyActivityChanges,
+		arg.UserID,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DailyActivityMetric{}
+	for rows.Next() {
+		var i DailyActivityMetric
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ActivityDate,
+			&i.StepsCount,
+			&i.DistanceM,
+			&i.StepsKcal,
+			&i.ActiveMinutes,
+			&i.ExternalSource,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const softDeleteDailyActivitySync = `-- name: SoftDeleteDailyActivitySync :one
+UPDATE daily_activity_metrics
+SET deleted_at = $1,
+    updated_at = $2,
+    version = version + 1
+WHERE id = $3
+  AND user_id = $4
+RETURNING id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+          external_source, created_at, updated_at, deleted_at, version
+`
+
+type SoftDeleteDailyActivitySyncParams struct {
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+}
+
+func (q *Queries) SoftDeleteDailyActivitySync(ctx context.Context, arg SoftDeleteDailyActivitySyncParams) (DailyActivityMetric, error) {
+	row := q.db.QueryRow(ctx, softDeleteDailyActivitySync,
+		arg.DeletedAt,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.UserID,
+	)
+	var i DailyActivityMetric
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ActivityDate,
+		&i.StepsCount,
+		&i.DistanceM,
+		&i.StepsKcal,
+		&i.ActiveMinutes,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertDailyActivitySync = `-- name: UpsertDailyActivitySync :one
+INSERT INTO daily_activity_metrics (
+    id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+    external_source, created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    NULL,
+    1
+)
+ON CONFLICT (id) DO UPDATE SET
+    activity_date = EXCLUDED.activity_date,
+    steps_count = EXCLUDED.steps_count,
+    distance_m = EXCLUDED.distance_m,
+    steps_kcal = EXCLUDED.steps_kcal,
+    active_minutes = EXCLUDED.active_minutes,
+    external_source = EXCLUDED.external_source,
+    updated_at = EXCLUDED.updated_at,
+    deleted_at = NULL,
+    version = daily_activity_metrics.version + 1
+WHERE daily_activity_metrics.user_id = EXCLUDED.user_id
+RETURNING id, user_id, activity_date, steps_count, distance_m, steps_kcal, active_minutes,
+          external_source, created_at, updated_at, deleted_at, version
+`
+
+type UpsertDailyActivitySyncParams struct {
+	ID             uuid.UUID          `json:"id"`
+	UserID         uuid.UUID          `json:"user_id"`
+	ActivityDate   pgtype.Date        `json:"activity_date"`
+	StepsCount     int32              `json:"steps_count"`
+	DistanceM      int32              `json:"distance_m"`
+	StepsKcal      int32              `json:"steps_kcal"`
+	ActiveMinutes  int32              `json:"active_minutes"`
+	ExternalSource string             `json:"external_source"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertDailyActivitySync(ctx context.Context, arg UpsertDailyActivitySyncParams) (DailyActivityMetric, error) {
+	row := q.db.QueryRow(ctx, upsertDailyActivitySync,
+		arg.ID,
+		arg.UserID,
+		arg.ActivityDate,
+		arg.StepsCount,
+		arg.DistanceM,
+		arg.StepsKcal,
+		arg.ActiveMinutes,
+		arg.ExternalSource,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i DailyActivityMetric
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ActivityDate,
+		&i.StepsCount,
+		&i.DistanceM,
+		&i.StepsKcal,
+		&i.ActiveMinutes,
+		&i.ExternalSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
 		&i.Version,
 	)
 	return i, err

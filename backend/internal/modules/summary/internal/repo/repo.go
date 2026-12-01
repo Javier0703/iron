@@ -2,40 +2,27 @@ package repo
 
 import (
 	"context"
-	"fmt"
-	"time"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Javier0703/iron/backend/internal/modules/summary"
 	"github.com/Javier0703/iron/backend/internal/modules/summary/internal/db"
+	"github.com/Javier0703/iron/backend/internal/platform/database"
 )
 
-// Repository encapsulates PostgreSQL access for the summary module.
-type Repository struct {
+// Store encapsulates private sqlc query access for the summary module.
+type Store struct {
 	queries *db.Queries
 }
 
-// New constructs a summary Repository backed by pgx/v5 and sqlc.
-func New(pool *pgxpool.Pool) *Repository {
-	return &Repository{queries: db.New(pool)}
+// NewStore constructs a summary Store backed by pgx/v5 and sqlc.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{queries: db.New(pool)}
 }
 
-// GetDailyActivity retrieves steps and non-workout burn for a user and UTC date.
-func (r *Repository) GetDailyActivity(ctx context.Context, userID uuid.UUID, date time.Time) (summary.DailyActivitySnapshot, error) {
-	row, err := r.queries.GetDailyActivityMetricsByDate(ctx, db.GetDailyActivityMetricsByDateParams{
-		UserID:       userID,
-		ActivityDate: pgtype.Date{Time: date.UTC(), Valid: true},
-	})
-	if err != nil {
-		return summary.DailyActivitySnapshot{}, fmt.Errorf("summary.GetDailyActivity: %w", err)
+// Queries returns transaction-scoped sqlc Queries when a pgx.Tx is active in ctx.
+func (s *Store) Queries(ctx context.Context) *db.Queries {
+	if tx, ok := database.TxFromContext(ctx); ok {
+		return s.queries.WithTx(tx)
 	}
-	return summary.DailyActivitySnapshot{
-		StepsCount:    row.StepsCount,
-		DistanceM:     row.DistanceM,
-		StepsKcal:     row.StepsKcal,
-		ActiveMinutes: row.ActiveMinutes,
-	}, nil
+	return s.queries
 }
