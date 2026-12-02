@@ -334,6 +334,18 @@ final class SyncEntityApplier {
             deletedAtMs: Value<int?>(deletedAtMs),
           ),
         );
+        await (_db.update(_db.localRecipeIngredients)
+              ..where(
+                ($LocalRecipeIngredientsTable t) =>
+                    t.recipeId.equals(entityId) & t.deletedAtMs.isNull(),
+              ))
+            .write(
+          LocalRecipeIngredientsCompanion(
+            version: Value<int>(version),
+            updatedAtMs: Value<int>(updatedAtMs),
+            deletedAtMs: Value<int?>(deletedAtMs),
+          ),
+        );
       case SyncEntityTypes.diaryEntry:
         await (_db.update(_db.localDiaryEntries)
               ..where(($LocalDiaryEntriesTable t) => t.id.equals(entityId)))
@@ -680,14 +692,18 @@ final class SyncEntityApplier {
       case SyncEntityTypes.foodItem:
         final microRaw = data['micronutrients'];
         final micro = microRaw is Map<String, Object?> ? microRaw : null;
+        final source = _optString(data['source']) ?? 'user';
+        final resolvedOwnerUserId = data.containsKey('owner_user_id')
+            ? _optString(data['owner_user_id'])
+            : (source == 'user' ? userId : null);
         await _db.into(_db.localFoods).insertOnConflictUpdate(
               LocalFoodsCompanion(
                 id: Value<String>(entityId),
-                ownerUserId: Value<String?>(_optString(data['owner_user_id'])),
+                ownerUserId: Value<String?>(resolvedOwnerUserId),
                 name: Value<String>(_reqString(data['name'], 'name')),
                 brand: Value<String?>(_optString(data['brand'])),
                 barcode: Value<String?>(_optString(data['barcode'])),
-                source: Value<String>(_optString(data['source']) ?? 'user'),
+                source: Value<String>(source),
                 baseAmountG:
                     Value<double>(_optDouble(data['base_amount_g']) ?? 100),
                 defaultServingG:
@@ -736,15 +752,35 @@ final class SyncEntityApplier {
             );
         final ingRaw = data['ingredients'];
         if (ingRaw is List<Object?>) {
-          await (_db.delete(_db.localRecipeIngredients)
-                ..where(
-                  ($LocalRecipeIngredientsTable t) => t.recipeId.equals(entityId),
-                ))
-              .go();
+          final incomingIds = <String>{};
+          final parsedIngredients = <Map<String, Object?>>[];
           for (final item in ingRaw) {
             if (item is! Map<String, Object?>) {
               continue;
             }
+            final ingId = _reqString(item['id'], 'ingredient.id');
+            incomingIds.add(ingId);
+            parsedIngredients.add(item);
+          }
+
+          await (_db.update(_db.localRecipeIngredients)
+                ..where(
+                  ($LocalRecipeIngredientsTable t) =>
+                      t.recipeId.equals(entityId) &
+                      t.deletedAtMs.isNull() &
+                      (incomingIds.isEmpty
+                          ? const Constant<bool>(true)
+                          : t.id.isNotIn(incomingIds)),
+                ))
+              .write(
+            LocalRecipeIngredientsCompanion(
+              version: Value<int>(version),
+              updatedAtMs: Value<int>(updatedAtMs),
+              deletedAtMs: Value<int?>(updatedAtMs),
+            ),
+          );
+
+          for (final item in parsedIngredients) {
             await _db.into(_db.localRecipeIngredients).insertOnConflictUpdate(
                   LocalRecipeIngredientsCompanion(
                     id: Value<String>(_reqString(item['id'], 'ingredient.id')),

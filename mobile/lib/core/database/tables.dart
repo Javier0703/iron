@@ -275,6 +275,7 @@ class SyncMetadata extends Table {
   TextColumn get cursorTs => text().nullable()();
   TextColumn get cursorId => text().nullable()();
   TextColumn get exercisesCatalogEtag => text().nullable()();
+  TextColumn get foodsCatalogEtag => text().nullable()();
   IntColumn get lastPulledAtMs => integer().nullable()();
   IntColumn get lastPushedAtMs => integer().nullable()();
 

@@ -77,4 +77,5 @@ abstract final class SyncPushResultStatus {
 abstract final class SyncStreamKeys {
   static const String userSync = 'user_sync';
   static const String exercisesCatalog = 'exercises_catalog';
+  static const String foodsCatalog = 'foods_catalog';
 }

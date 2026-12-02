@@ -108,6 +108,17 @@ abstract final class IronColors {
   static const Color heroWhiteSubtle = Color.fromRGBO(255, 255, 255, 0.55);
   static const Color tabBarBg = Color.fromRGBO(255, 255, 255, 0.95);
   static const Color tabBarBorder = Color.fromRGBO(236, 238, 233, 0.90);
+  static const Color accentLavender = Color(0xFF6B4FC4);
+  static const Color borderCardExpanded = Color(0xFFD4DACB);
+  static const Color heroOverGoalBg = Color.fromRGBO(229, 160, 103, 0.14);
+  static const Color waterButtonSubBg = Color.fromRGBO(255, 255, 255, 0.56);
+  static const Color waterButtonSubBorder = Color.fromRGBO(74, 130, 163, 0.28);
+  static const Color waterChipBg = Color.fromRGBO(255, 255, 255, 0.65);
+  static const Color waterChipBorder = Color.fromRGBO(74, 130, 163, 0.16);
+  static const Color waterDivider = Color.fromRGBO(74, 130, 163, 0.14);
+  static const Color waterPlaceholder = Color(0xFF8CA5B6);
+  static const Color scannerScrim = Color.fromRGBO(20, 27, 23, 0.72);
+  static const Color scannerReticleGlow = Color.fromRGBO(210, 248, 94, 0.28);
 }
 
 /// Canonical IRON typography tokens using offline-bundled `Inter` and `tabular-nums`.
@@ -320,5 +331,6 @@ abstract final class IronMotion {
   static const Duration controlTransition = Duration(milliseconds: 180);
   static const Duration drawerExpand = Duration(milliseconds: 260);
   static const Duration sheetTransition = Duration(milliseconds: 280);
+  static const Duration ringFill = Duration(milliseconds: 450);
   static const Duration toastAutoDismiss = Duration(milliseconds: 2400);
 }

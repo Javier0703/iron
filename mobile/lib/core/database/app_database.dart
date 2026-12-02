@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openDefaultConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -55,6 +55,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(localExercises, localExercises.category);
             await m.addColumn(localExercises, localExercises.visualRefs);
             await m.addColumn(syncMetadata, syncMetadata.exercisesCatalogEtag);
+          }
+          if (from < 3) {
+            await m.addColumn(syncMetadata, syncMetadata.foodsCatalogEtag);
             await _createSecondaryIndexes();
           }
         },
@@ -68,7 +71,25 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_local_foods_barcode ON local_foods (barcode) WHERE deleted_at_ms IS NULL;',
     );
     await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_foods_public_catalog ON local_foods (updated_at_ms, id) WHERE owner_user_id IS NULL AND deleted_at_ms IS NULL;',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_foods_owner_name ON local_foods (owner_user_id, name) WHERE deleted_at_ms IS NULL;',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_recipes_user_active ON local_recipes (user_id, updated_at_ms DESC) WHERE deleted_at_ms IS NULL;',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_recipe_ingredients_recipe ON local_recipe_ingredients (recipe_id, position) WHERE deleted_at_ms IS NULL;',
+    );
+    await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_diary_date ON local_diary_entries (user_id, diary_date_iso) WHERE deleted_at_ms IS NULL;',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_diary_user_date_slot ON local_diary_entries (user_id, diary_date_iso, meal_slot_id) WHERE deleted_at_ms IS NULL;',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_water_logs_user_date ON local_water_logs (user_id, diary_date_iso) WHERE deleted_at_ms IS NULL;',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_sessions_started ON local_workout_sessions (user_id, started_at_ms DESC) WHERE deleted_at_ms IS NULL;',
@@ -112,8 +133,10 @@ class AppDatabase extends _$AppDatabase {
       await delete(syncOutbox).go();
       await (delete(syncMetadata)
             ..where(
-              ($SyncMetadataTable t) =>
-                  t.streamKey.equals(SyncStreamKeys.exercisesCatalog).not(),
+              ($SyncMetadataTable t) => t.streamKey.isNotIn(<String>[
+                SyncStreamKeys.exercisesCatalog,
+                SyncStreamKeys.foodsCatalog,
+              ]),
             ))
           .go();
       await delete(localPersonalRecords).go();

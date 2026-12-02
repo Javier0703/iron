@@ -16754,6 +16754,17 @@ class $SyncMetadataTable extends SyncMetadata
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _foodsCatalogEtagMeta = const VerificationMeta(
+    'foodsCatalogEtag',
+  );
+  @override
+  late final GeneratedColumn<String> foodsCatalogEtag = GeneratedColumn<String>(
+    'foods_catalog_etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastPulledAtMsMeta = const VerificationMeta(
     'lastPulledAtMs',
   );
@@ -16782,6 +16793,7 @@ class $SyncMetadataTable extends SyncMetadata
     cursorTs,
     cursorId,
     exercisesCatalogEtag,
+    foodsCatalogEtag,
     lastPulledAtMs,
     lastPushedAtMs,
   ];
@@ -16823,6 +16835,15 @@ class $SyncMetadataTable extends SyncMetadata
         exercisesCatalogEtag.isAcceptableOrUnknown(
           data['exercises_catalog_etag']!,
           _exercisesCatalogEtagMeta,
+        ),
+      );
+    }
+    if (data.containsKey('foods_catalog_etag')) {
+      context.handle(
+        _foodsCatalogEtagMeta,
+        foodsCatalogEtag.isAcceptableOrUnknown(
+          data['foods_catalog_etag']!,
+          _foodsCatalogEtagMeta,
         ),
       );
     }
@@ -16869,6 +16890,10 @@ class $SyncMetadataTable extends SyncMetadata
         DriftSqlType.string,
         data['${effectivePrefix}exercises_catalog_etag'],
       ),
+      foodsCatalogEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}foods_catalog_etag'],
+      ),
       lastPulledAtMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_pulled_at_ms'],
@@ -16892,6 +16917,7 @@ class SyncMetadataData extends DataClass
   final String? cursorTs;
   final String? cursorId;
   final String? exercisesCatalogEtag;
+  final String? foodsCatalogEtag;
   final int? lastPulledAtMs;
   final int? lastPushedAtMs;
   const SyncMetadataData({
@@ -16899,6 +16925,7 @@ class SyncMetadataData extends DataClass
     this.cursorTs,
     this.cursorId,
     this.exercisesCatalogEtag,
+    this.foodsCatalogEtag,
     this.lastPulledAtMs,
     this.lastPushedAtMs,
   });
@@ -16914,6 +16941,9 @@ class SyncMetadataData extends DataClass
     }
     if (!nullToAbsent || exercisesCatalogEtag != null) {
       map['exercises_catalog_etag'] = Variable<String>(exercisesCatalogEtag);
+    }
+    if (!nullToAbsent || foodsCatalogEtag != null) {
+      map['foods_catalog_etag'] = Variable<String>(foodsCatalogEtag);
     }
     if (!nullToAbsent || lastPulledAtMs != null) {
       map['last_pulled_at_ms'] = Variable<int>(lastPulledAtMs);
@@ -16936,6 +16966,9 @@ class SyncMetadataData extends DataClass
       exercisesCatalogEtag: exercisesCatalogEtag == null && nullToAbsent
           ? const Value.absent()
           : Value(exercisesCatalogEtag),
+      foodsCatalogEtag: foodsCatalogEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodsCatalogEtag),
       lastPulledAtMs: lastPulledAtMs == null && nullToAbsent
           ? const Value.absent()
           : Value(lastPulledAtMs),
@@ -16957,6 +16990,7 @@ class SyncMetadataData extends DataClass
       exercisesCatalogEtag: serializer.fromJson<String?>(
         json['exercisesCatalogEtag'],
       ),
+      foodsCatalogEtag: serializer.fromJson<String?>(json['foodsCatalogEtag']),
       lastPulledAtMs: serializer.fromJson<int?>(json['lastPulledAtMs']),
       lastPushedAtMs: serializer.fromJson<int?>(json['lastPushedAtMs']),
     );
@@ -16969,6 +17003,7 @@ class SyncMetadataData extends DataClass
       'cursorTs': serializer.toJson<String?>(cursorTs),
       'cursorId': serializer.toJson<String?>(cursorId),
       'exercisesCatalogEtag': serializer.toJson<String?>(exercisesCatalogEtag),
+      'foodsCatalogEtag': serializer.toJson<String?>(foodsCatalogEtag),
       'lastPulledAtMs': serializer.toJson<int?>(lastPulledAtMs),
       'lastPushedAtMs': serializer.toJson<int?>(lastPushedAtMs),
     };
@@ -16979,6 +17014,7 @@ class SyncMetadataData extends DataClass
     Value<String?> cursorTs = const Value.absent(),
     Value<String?> cursorId = const Value.absent(),
     Value<String?> exercisesCatalogEtag = const Value.absent(),
+    Value<String?> foodsCatalogEtag = const Value.absent(),
     Value<int?> lastPulledAtMs = const Value.absent(),
     Value<int?> lastPushedAtMs = const Value.absent(),
   }) => SyncMetadataData(
@@ -16988,6 +17024,9 @@ class SyncMetadataData extends DataClass
     exercisesCatalogEtag: exercisesCatalogEtag.present
         ? exercisesCatalogEtag.value
         : this.exercisesCatalogEtag,
+    foodsCatalogEtag: foodsCatalogEtag.present
+        ? foodsCatalogEtag.value
+        : this.foodsCatalogEtag,
     lastPulledAtMs: lastPulledAtMs.present
         ? lastPulledAtMs.value
         : this.lastPulledAtMs,
@@ -17003,6 +17042,9 @@ class SyncMetadataData extends DataClass
       exercisesCatalogEtag: data.exercisesCatalogEtag.present
           ? data.exercisesCatalogEtag.value
           : this.exercisesCatalogEtag,
+      foodsCatalogEtag: data.foodsCatalogEtag.present
+          ? data.foodsCatalogEtag.value
+          : this.foodsCatalogEtag,
       lastPulledAtMs: data.lastPulledAtMs.present
           ? data.lastPulledAtMs.value
           : this.lastPulledAtMs,
@@ -17019,6 +17061,7 @@ class SyncMetadataData extends DataClass
           ..write('cursorTs: $cursorTs, ')
           ..write('cursorId: $cursorId, ')
           ..write('exercisesCatalogEtag: $exercisesCatalogEtag, ')
+          ..write('foodsCatalogEtag: $foodsCatalogEtag, ')
           ..write('lastPulledAtMs: $lastPulledAtMs, ')
           ..write('lastPushedAtMs: $lastPushedAtMs')
           ..write(')'))
@@ -17031,6 +17074,7 @@ class SyncMetadataData extends DataClass
     cursorTs,
     cursorId,
     exercisesCatalogEtag,
+    foodsCatalogEtag,
     lastPulledAtMs,
     lastPushedAtMs,
   );
@@ -17042,6 +17086,7 @@ class SyncMetadataData extends DataClass
           other.cursorTs == this.cursorTs &&
           other.cursorId == this.cursorId &&
           other.exercisesCatalogEtag == this.exercisesCatalogEtag &&
+          other.foodsCatalogEtag == this.foodsCatalogEtag &&
           other.lastPulledAtMs == this.lastPulledAtMs &&
           other.lastPushedAtMs == this.lastPushedAtMs);
 }
@@ -17051,6 +17096,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
   final Value<String?> cursorTs;
   final Value<String?> cursorId;
   final Value<String?> exercisesCatalogEtag;
+  final Value<String?> foodsCatalogEtag;
   final Value<int?> lastPulledAtMs;
   final Value<int?> lastPushedAtMs;
   final Value<int> rowid;
@@ -17059,6 +17105,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     this.cursorTs = const Value.absent(),
     this.cursorId = const Value.absent(),
     this.exercisesCatalogEtag = const Value.absent(),
+    this.foodsCatalogEtag = const Value.absent(),
     this.lastPulledAtMs = const Value.absent(),
     this.lastPushedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -17068,6 +17115,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     this.cursorTs = const Value.absent(),
     this.cursorId = const Value.absent(),
     this.exercisesCatalogEtag = const Value.absent(),
+    this.foodsCatalogEtag = const Value.absent(),
     this.lastPulledAtMs = const Value.absent(),
     this.lastPushedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -17077,6 +17125,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     Expression<String>? cursorTs,
     Expression<String>? cursorId,
     Expression<String>? exercisesCatalogEtag,
+    Expression<String>? foodsCatalogEtag,
     Expression<int>? lastPulledAtMs,
     Expression<int>? lastPushedAtMs,
     Expression<int>? rowid,
@@ -17087,6 +17136,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
       if (cursorId != null) 'cursor_id': cursorId,
       if (exercisesCatalogEtag != null)
         'exercises_catalog_etag': exercisesCatalogEtag,
+      if (foodsCatalogEtag != null) 'foods_catalog_etag': foodsCatalogEtag,
       if (lastPulledAtMs != null) 'last_pulled_at_ms': lastPulledAtMs,
       if (lastPushedAtMs != null) 'last_pushed_at_ms': lastPushedAtMs,
       if (rowid != null) 'rowid': rowid,
@@ -17098,6 +17148,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
     Value<String?>? cursorTs,
     Value<String?>? cursorId,
     Value<String?>? exercisesCatalogEtag,
+    Value<String?>? foodsCatalogEtag,
     Value<int?>? lastPulledAtMs,
     Value<int?>? lastPushedAtMs,
     Value<int>? rowid,
@@ -17107,6 +17158,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
       cursorTs: cursorTs ?? this.cursorTs,
       cursorId: cursorId ?? this.cursorId,
       exercisesCatalogEtag: exercisesCatalogEtag ?? this.exercisesCatalogEtag,
+      foodsCatalogEtag: foodsCatalogEtag ?? this.foodsCatalogEtag,
       lastPulledAtMs: lastPulledAtMs ?? this.lastPulledAtMs,
       lastPushedAtMs: lastPushedAtMs ?? this.lastPushedAtMs,
       rowid: rowid ?? this.rowid,
@@ -17130,6 +17182,9 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
         exercisesCatalogEtag.value,
       );
     }
+    if (foodsCatalogEtag.present) {
+      map['foods_catalog_etag'] = Variable<String>(foodsCatalogEtag.value);
+    }
     if (lastPulledAtMs.present) {
       map['last_pulled_at_ms'] = Variable<int>(lastPulledAtMs.value);
     }
@@ -17149,6 +17204,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
           ..write('cursorTs: $cursorTs, ')
           ..write('cursorId: $cursorId, ')
           ..write('exercisesCatalogEtag: $exercisesCatalogEtag, ')
+          ..write('foodsCatalogEtag: $foodsCatalogEtag, ')
           ..write('lastPulledAtMs: $lastPulledAtMs, ')
           ..write('lastPushedAtMs: $lastPushedAtMs, ')
           ..write('rowid: $rowid')
@@ -25173,6 +25229,7 @@ typedef $$SyncMetadataTableCreateCompanionBuilder =
       Value<String?> cursorTs,
       Value<String?> cursorId,
       Value<String?> exercisesCatalogEtag,
+      Value<String?> foodsCatalogEtag,
       Value<int?> lastPulledAtMs,
       Value<int?> lastPushedAtMs,
       Value<int> rowid,
@@ -25183,6 +25240,7 @@ typedef $$SyncMetadataTableUpdateCompanionBuilder =
       Value<String?> cursorTs,
       Value<String?> cursorId,
       Value<String?> exercisesCatalogEtag,
+      Value<String?> foodsCatalogEtag,
       Value<int?> lastPulledAtMs,
       Value<int?> lastPushedAtMs,
       Value<int> rowid,
@@ -25214,6 +25272,11 @@ class $$SyncMetadataTableFilterComposer
 
   ColumnFilters<String> get exercisesCatalogEtag => $composableBuilder(
     column: $table.exercisesCatalogEtag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foodsCatalogEtag => $composableBuilder(
+    column: $table.foodsCatalogEtag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25257,6 +25320,11 @@ class $$SyncMetadataTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get foodsCatalogEtag => $composableBuilder(
+    column: $table.foodsCatalogEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastPulledAtMs => $composableBuilder(
     column: $table.lastPulledAtMs,
     builder: (column) => ColumnOrderings(column),
@@ -25288,6 +25356,11 @@ class $$SyncMetadataTableAnnotationComposer
 
   GeneratedColumn<String> get exercisesCatalogEtag => $composableBuilder(
     column: $table.exercisesCatalogEtag,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get foodsCatalogEtag => $composableBuilder(
+    column: $table.foodsCatalogEtag,
     builder: (column) => column,
   );
 
@@ -25337,6 +25410,7 @@ class $$SyncMetadataTableTableManager
                 Value<String?> cursorTs = const Value.absent(),
                 Value<String?> cursorId = const Value.absent(),
                 Value<String?> exercisesCatalogEtag = const Value.absent(),
+                Value<String?> foodsCatalogEtag = const Value.absent(),
                 Value<int?> lastPulledAtMs = const Value.absent(),
                 Value<int?> lastPushedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -25345,6 +25419,7 @@ class $$SyncMetadataTableTableManager
                 cursorTs: cursorTs,
                 cursorId: cursorId,
                 exercisesCatalogEtag: exercisesCatalogEtag,
+                foodsCatalogEtag: foodsCatalogEtag,
                 lastPulledAtMs: lastPulledAtMs,
                 lastPushedAtMs: lastPushedAtMs,
                 rowid: rowid,
@@ -25355,6 +25430,7 @@ class $$SyncMetadataTableTableManager
                 Value<String?> cursorTs = const Value.absent(),
                 Value<String?> cursorId = const Value.absent(),
                 Value<String?> exercisesCatalogEtag = const Value.absent(),
+                Value<String?> foodsCatalogEtag = const Value.absent(),
                 Value<int?> lastPulledAtMs = const Value.absent(),
                 Value<int?> lastPushedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -25363,6 +25439,7 @@ class $$SyncMetadataTableTableManager
                 cursorTs: cursorTs,
                 cursorId: cursorId,
                 exercisesCatalogEtag: exercisesCatalogEtag,
+                foodsCatalogEtag: foodsCatalogEtag,
                 lastPulledAtMs: lastPulledAtMs,
                 lastPushedAtMs: lastPushedAtMs,
                 rowid: rowid,

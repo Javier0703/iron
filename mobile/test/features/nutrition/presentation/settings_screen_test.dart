@@ -1,11 +1,16 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:iron_mobile/core/database/app_database.dart';
 import 'package:iron_mobile/core/design_system/design_system.dart';
 import 'package:iron_mobile/core/providers/core_providers.dart';
+import 'package:iron_mobile/core/router/iron_routes.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/my_foods_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/recipes/my_recipes_screen.dart';
 import 'package:iron_mobile/features/nutrition/presentation/settings/settings_screen.dart';
 
 import '../../../support/test_fakes.dart';
@@ -21,6 +26,41 @@ Future<AppDatabase> _seedUserDb(FakeIronClock clock) async {
           email: 'carlos@iron.app',
           handle: 'carlos_fit',
           displayName: 'Carlos Vega',
+          createdAtMs: nowMs,
+          updatedAtMs: nowMs,
+        ),
+      );
+  await db.into(db.localFoods).insert(
+        LocalFoodsCompanion.insert(
+          id: '01937e50-0000-7000-8000-000000000010',
+          ownerUserId: const Value<String?>(userId),
+          name: 'Avena molida',
+          brand: const Value<String?>('Hacendado'),
+          source: 'user',
+          kcal: 375,
+          proteinG: 15,
+          carbsG: 60,
+          fatsG: 7,
+          createdAtMs: nowMs,
+          updatedAtMs: nowMs,
+        ),
+      );
+  await db.into(db.localRecipes).insert(
+        LocalRecipesCompanion.insert(
+          id: '01937e50-0000-7000-8000-000000000020',
+          userId: userId,
+          name: 'Bol de avena',
+          servingsYield: const Value<double>(1.0),
+          createdAtMs: nowMs,
+          updatedAtMs: nowMs,
+        ),
+      );
+  await db.into(db.localRecipeIngredients).insert(
+        LocalRecipeIngredientsCompanion.insert(
+          id: '01937e50-0000-7000-8000-000000000021',
+          recipeId: '01937e50-0000-7000-8000-000000000020',
+          foodId: '01937e50-0000-7000-8000-000000000010',
+          amountG: 80,
           createdAtMs: nowMs,
           updatedAtMs: nowMs,
         ),
@@ -46,11 +86,32 @@ Future<void> _scrollAndTap(
 
 void main() {
   testWidgets(
-    'SettingsScreen toggles Metric/Imperial live preview, Sprint 2 library entries, reminders, and all 5 support/legal sheets',
+    'SettingsScreen toggles Metric/Imperial live preview, navigates to real MyFoods/MyRecipes with live counts, reminders, and all 5 support/legal sheets',
     (WidgetTester tester) async {
       final clock = FakeIronClock(DateTime.utc(2026, 11, 30, 12, 0, 0));
       final db = await _seedUserDb(clock);
       addTearDown(db.close);
+
+      final router = GoRouter(
+        initialLocation: IronRoutes.nutritionSettings,
+        routes: <RouteBase>[
+          GoRoute(
+            path: IronRoutes.nutritionSettings,
+            builder: (_, _) => const SettingsScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'foods',
+                builder: (_, _) => const MyFoodsScreen(),
+              ),
+              GoRoute(
+                path: 'recipes',
+                builder: (_, _) => const MyRecipesScreen(),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -58,20 +119,22 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             ironClockProvider.overrideWithValue(clock),
           ],
-          child: MaterialApp(
+          child: MaterialApp.router(
             theme: IronTheme.light,
-            home: const SettingsScreen(),
+            routerConfig: router,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Metric live preview initially
+      // Metric live preview & real library counts initially
       expect(find.text('Configuración'), findsOneWidget);
       expect(find.text('78,4 kg'), findsOneWidget);
       expect(find.text('179 cm'), findsOneWidget);
       expect(find.text('2.200 kcal'), findsOneWidget);
       expect(find.text('1.500 ml'), findsOneWidget);
+      expect(find.text('1 guardado'), findsOneWidget);
+      expect(find.text('1 receta'), findsOneWidget);
 
       // Switch to Imperial -> Hero live preview updates & Drift saves
       await tester.tap(find.text('Imperial'));
@@ -95,10 +158,18 @@ void main() {
       await tester.ensureVisible(find.text('9,205 kJ'));
       expect(find.text('9,205 kJ'), findsOneWidget);
 
-      // Sprint 2 library entries (Mis alimentos / Mis recetas)
+      // Navigate to real Mis alimentos screen and back
       await _scrollAndTap(tester, find.text('Mis alimentos'));
-      expect(find.text('Módulo Sprint 2'), findsOneWidget);
-      await tester.tap(find.text('Entendido'));
+      expect(find.byType(MyFoodsScreen), findsOneWidget);
+      expect(find.text('Avena molida'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('subview_back_btn')));
+      await tester.pumpAndSettle();
+
+      // Navigate to real Mis recetas screen and back
+      await _scrollAndTap(tester, find.text('Mis recetas'));
+      expect(find.byType(MyRecipesScreen), findsOneWidget);
+      expect(find.text('Bol de avena'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('subview_back_btn')));
       await tester.pumpAndSettle();
 
       // Toggle meal reminder switch
@@ -152,6 +223,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
       await tester.pump(Duration.zero);
     },
   );

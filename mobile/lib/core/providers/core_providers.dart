@@ -14,6 +14,7 @@ import 'package:iron_mobile/core/sync/connectivity_monitor.dart';
 import 'package:iron_mobile/core/sync/outbox_manager.dart';
 import 'package:iron_mobile/core/sync/sync_engine.dart';
 import 'package:iron_mobile/core/time/iron_clock.dart';
+import 'package:iron_mobile/features/nutrition/data/food_catalog_sync_service.dart';
 import 'package:iron_mobile/features/training/data/exercise_catalog_sync_service.dart';
 import 'package:iron_mobile/features/training/domain/entities/exercise_entity.dart';
 import 'package:iron_mobile/features/users/data/nutrition_goals_repository.dart';
@@ -125,12 +126,22 @@ final Provider<ExerciseCatalogSyncService> exerciseCatalogSyncServiceProvider =
   ),
 );
 
+final Provider<FoodCatalogSyncService> foodCatalogSyncServiceProvider =
+    Provider<FoodCatalogSyncService>(
+  (Ref ref) => FoodCatalogSyncService(
+    db: ref.watch(appDatabaseProvider),
+    dio: ref.watch(authenticatedDioProvider),
+    clock: ref.watch(ironClockProvider),
+  ),
+);
+
 /// Coordinates background [SyncEngine] and public catalog ETag synchronization
 /// automatically whenever the authenticated user session starts or switches.
 final Provider<void> sessionSyncCoordinatorProvider = Provider<void>((Ref ref) {
   final lifecycle = ref.watch(sessionLifecycleManagerProvider);
   final syncEngine = ref.watch(syncEngineProvider);
-  final catalogSync = ref.watch(exerciseCatalogSyncServiceProvider);
+  final exerciseCatalogSync = ref.watch(exerciseCatalogSyncServiceProvider);
+  final foodCatalogSync = ref.watch(foodCatalogSyncServiceProvider);
 
   String? activeBootstrappedUserId;
   var disposed = false;
@@ -155,7 +166,13 @@ final Provider<void> sessionSyncCoordinatorProvider = Provider<void>((Ref ref) {
             .catchError((Object _) {}),
       );
       unawaited(
-        catalogSync
+        exerciseCatalogSync
+            .syncCatalog()
+            .then<void>((_) {})
+            .catchError((Object _) {}),
+      );
+      unawaited(
+        foodCatalogSync
             .syncCatalog()
             .then<void>((_) {})
             .catchError((Object _) {}),

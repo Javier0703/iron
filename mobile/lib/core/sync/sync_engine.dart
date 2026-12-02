@@ -630,6 +630,9 @@ final class SyncEngine {
             exercisesCatalogEtag: Value<String?>(
               existing?.exercisesCatalogEtag,
             ),
+            foodsCatalogEtag: Value<String?>(
+              existing?.foodsCatalogEtag,
+            ),
             lastPulledAtMs: Value<int?>(
               lastPulledAtMs ?? existing?.lastPulledAtMs,
             ),

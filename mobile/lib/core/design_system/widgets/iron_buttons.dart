@@ -276,3 +276,59 @@ class IronCircleIconButton extends StatelessWidget {
     return button;
   }
 }
+
+/// Soft red danger action button (`#FDF1F1` background, `#C93B3B` text/icon).
+class IronDangerSoftButton extends StatelessWidget {
+  const IronDangerSoftButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 44,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: Material(
+        color: IronColors.dangerBg,
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        child: InkWell(
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  Icon(icon, size: 17, color: IronColors.danger),
+                  const SizedBox(width: 7),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IronTypography.labelCompact.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: IronColors.danger,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

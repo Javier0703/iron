@@ -185,6 +185,71 @@ final class UserMealSlotsRepository {
     });
   }
 
+  /// Ensures the user has at least the 4 canonical default meal slots
+  /// (`Desayuno`, `Comida`, `Merienda`, `Cena`) when no active slots exist locally.
+  Future<List<UserMealSlotEntity>> ensureDefaultMealSlots(String userId) async {
+    return _db.transaction(() async {
+      final activeRows = await (_db.select(_db.localUserMealSlots)
+            ..where(
+              ($LocalUserMealSlotsTable t) =>
+                  t.userId.equals(userId) & t.deletedAtMs.isNull(),
+            )
+            ..orderBy(<OrderingTerm Function($LocalUserMealSlotsTable)>[
+              ($LocalUserMealSlotsTable t) => OrderingTerm.asc(t.slotIndex),
+            ]))
+          .get();
+      if (activeRows.isNotEmpty) {
+        return activeRows.map(_mapRow).toList(growable: false);
+      }
+
+      const defaultNames = <String>[
+        'Desayuno',
+        'Comida',
+        'Merienda',
+        'Cena',
+      ];
+      final nowMs = _clock.nowUtcMs();
+      for (var i = 0; i < defaultNames.length; i++) {
+        final slotId = _uuid.v7();
+        final name = defaultNames[i];
+        await _db.into(_db.localUserMealSlots).insert(
+              LocalUserMealSlotsCompanion.insert(
+                id: slotId,
+                userId: userId,
+                slotIndex: i,
+                name: name,
+                version: const Value<int>(1),
+                createdAtMs: nowMs,
+                updatedAtMs: nowMs,
+              ),
+            );
+        await _outbox.enqueueUpsert(
+          entityType: SyncEntityTypes.userMealSlot,
+          entityId: slotId,
+          payload: <String, Object?>{
+            'id': slotId,
+            'slot_index': i,
+            'name': name,
+            'created_at_ms': nowMs,
+          },
+          baseVersion: 0,
+          clientUpdatedAtMs: nowMs,
+        );
+      }
+
+      final seededRows = await (_db.select(_db.localUserMealSlots)
+            ..where(
+              ($LocalUserMealSlotsTable t) =>
+                  t.userId.equals(userId) & t.deletedAtMs.isNull(),
+            )
+            ..orderBy(<OrderingTerm Function($LocalUserMealSlotsTable)>[
+              ($LocalUserMealSlotsTable t) => OrderingTerm.asc(t.slotIndex),
+            ]))
+          .get();
+      return seededRows.map(_mapRow).toList(growable: false);
+    });
+  }
+
   UserMealSlotEntity _mapRow(LocalUserMealSlot row) {
     return UserMealSlotEntity(
       id: row.id,

@@ -9,7 +9,14 @@ abstract final class IronRoutes {
   static const String nutritionWeight = '/nutrition/profile/weight';
   static const String nutritionGoals = '/nutrition/goals';
   static const String nutritionDiary = '/nutrition/diary';
+  static const String nutritionFoodPicker = '/nutrition/diary/picker';
+  static const String nutritionFoodDetail = '/nutrition/diary/detail';
+  static const String nutritionCreateFood = '/nutrition/diary/create-food';
+  static const String nutritionBarcodeScanner = '/nutrition/diary/scanner';
   static const String nutritionSettings = '/nutrition/settings';
+  static const String nutritionMyFoods = '/nutrition/settings/foods';
+  static const String nutritionMyRecipes = '/nutrition/settings/recipes';
+  static const String nutritionRecipeEditor = '/nutrition/settings/recipes/editor';
 
   static const String gymPlan = '/gym/plan';
   static const String gymExplore = '/gym/explore';

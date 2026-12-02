@@ -8,10 +8,19 @@ import 'package:iron_mobile/core/router/iron_routes.dart';
 import 'package:iron_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:iron_mobile/features/auth/presentation/screens/register_screen.dart';
 import 'package:iron_mobile/features/hub/presentation/screens/hub_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/diary/nutrition_diary_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/barcode_scanner_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/create_edit_food_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/food_detail_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/food_picker_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/foods/my_foods_screen.dart';
 import 'package:iron_mobile/features/nutrition/presentation/goals/goals_screen.dart';
 import 'package:iron_mobile/features/nutrition/presentation/profile/profile_screen.dart';
 import 'package:iron_mobile/features/nutrition/presentation/profile/weight_evolution_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/recipes/my_recipes_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/recipes/recipe_editor_screen.dart';
 import 'package:iron_mobile/features/nutrition/presentation/settings/settings_screen.dart';
+import 'package:iron_mobile/features/nutrition/presentation/shared/nutrition_route_args.dart';
 
 export 'package:iron_mobile/core/router/iron_routes.dart';
 
@@ -121,7 +130,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
               GoRoute(
                 path: IronRoutes.nutritionDiary,
                 builder: (BuildContext context, GoRouterState state) =>
-                    const _NutritionDiaryPreviewScreen(),
+                    const NutritionDiaryScreen(),
               ),
             ],
           ),
@@ -131,10 +140,61 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: IronRoutes.nutritionSettings,
                 builder: (BuildContext context, GoRouterState state) =>
                     const SettingsScreen(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'foods',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const MyFoodsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'recipes',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const MyRecipesScreen(),
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: 'editor',
+                        builder: (BuildContext context, GoRouterState state) {
+                          final args = state.extra as RecipeEditorArgs?;
+                          return RecipeEditorScreen(
+                            args: args ?? const RecipeEditorArgs(),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: IronRoutes.nutritionFoodPicker,
+        builder: (BuildContext context, GoRouterState state) {
+          final args = state.extra! as FoodPickerArgs;
+          return FoodPickerScreen(args: args);
+        },
+      ),
+      GoRoute(
+        path: IronRoutes.nutritionFoodDetail,
+        builder: (BuildContext context, GoRouterState state) {
+          final args = state.extra! as FoodDetailArgs;
+          return FoodDetailScreen(args: args);
+        },
+      ),
+      GoRoute(
+        path: IronRoutes.nutritionCreateFood,
+        builder: (BuildContext context, GoRouterState state) {
+          final args = state.extra as CreateEditFoodArgs?;
+          return CreateEditFoodScreen(
+            args: args ?? const CreateEditFoodArgs(),
+          );
+        },
+      ),
+      GoRoute(
+        path: IronRoutes.nutritionBarcodeScanner,
+        builder: (BuildContext context, GoRouterState state) =>
+            const BarcodeScannerScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (
@@ -319,74 +379,6 @@ class _SprintPreviewScreen extends StatelessWidget {
             const SizedBox(height: 16),
             IronSurfaceCard(
               child: Text(description, style: IronTypography.bodySecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NutritionDiaryPreviewScreen extends StatelessWidget {
-  const _NutritionDiaryPreviewScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            IronSpacing.screenHorizontal,
-            14,
-            IronSpacing.screenHorizontal,
-            28,
-          ),
-          children: <Widget>[
-            IronModuleHeader(
-              moduleLabel: 'Nutrición',
-              onBackToHub: () => context.go(IronRoutes.hub),
-            ),
-            const SizedBox(height: 18),
-            const IronScreenHeader(
-              title: 'Tu nutrición',
-              metaText: 'Sprint 2',
-            ),
-            const SizedBox(height: 16),
-            IronSurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const Text(
-                    'Diario nutricional diario',
-                    style: IronTypography.cardTitle,
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'El registro rápido de alimentos, OpenFoodFacts e hidratación se activa en el Sprint 2. Mientras tanto puedes ajustar tus objetivos, perfil corporal y preferencias.',
-                    style: IronTypography.bodySecondary,
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: IronOutlineButton(
-                          label: 'Mi perfil',
-                          onPressed: () =>
-                              context.go(IronRoutes.nutritionProfile),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: IronPrimaryCtaButton(
-                          label: 'Objetivos',
-                          onPressed: () =>
-                              context.go(IronRoutes.nutritionGoals),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ],
         ),

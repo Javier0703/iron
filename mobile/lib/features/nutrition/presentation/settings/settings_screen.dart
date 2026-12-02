@@ -7,6 +7,7 @@ import 'package:iron_mobile/core/design_system/design_system.dart';
 import 'package:iron_mobile/core/errors/error_message.dart';
 import 'package:iron_mobile/core/providers/core_providers.dart';
 import 'package:iron_mobile/core/router/iron_routes.dart';
+import 'package:iron_mobile/features/nutrition/data/nutrition_providers.dart';
 import 'package:iron_mobile/features/nutrition/presentation/settings/widgets/settings_support_sheets.dart';
 import 'package:iron_mobile/features/users/data/user_preferences_repository.dart';
 import 'package:iron_mobile/features/users/domain/entities/user_entities.dart';
@@ -131,6 +132,10 @@ class SettingsScreen extends ConsumerWidget {
     final prefs =
         ref.watch(userPreferencesStreamProvider(userId)).valueOrNull ??
             defaultUserPreferences(userId);
+    final myFoodsCount =
+        ref.watch(myFoodsStreamProvider(userId)).valueOrNull?.length ?? 0;
+    final myRecipesCount =
+        ref.watch(myRecipesStreamProvider(userId)).valueOrNull?.length ?? 0;
     final preset = _detectPreset(prefs);
 
     final previewDate = prefs.timeFormat == TimeFormat.h12
@@ -337,39 +342,27 @@ class SettingsScreen extends ConsumerWidget {
               iconBg: IronColors.tintOlive,
               iconColor: IronColors.accentOlive,
               title: 'Mis alimentos',
-              badgeLabel: 'Sprint 2',
+              badgeLabel: myFoodsCount == 1
+                  ? '1 guardado'
+                  : '$myFoodsCount guardados',
               badgeBg: IronColors.tintOlive,
               badgeFg: IronColors.accentOlive,
               subtitle: 'Gestiona tus alimentos y sus macros',
-              onTap: () => showIronBottomSheet<void>(
-                context: context,
-                builder: (_) => const LibraryModulePreviewSheet(
-                  title: 'Mis alimentos',
-                  subtitle: 'Catálogo personalizado de ingredientes',
-                  description:
-                      'El creador y buscador offline de Mis alimentos (con OpenFoodFacts y códigos de barras) se activa en el Sprint 2.',
-                ),
-              ),
+              onTap: () => context.push(IronRoutes.nutritionMyFoods),
             ),
             const SizedBox(height: 10),
             _LibraryEntryCard(
               icon: Icons.menu_book_rounded,
               iconBg: IronColors.tintLavender,
-              iconColor: IronColors.accentLavenderDark,
+              iconColor: IronColors.accentLavender,
               title: 'Mis recetas',
-              badgeLabel: 'Sprint 2',
+              badgeLabel: myRecipesCount == 1
+                  ? '1 receta'
+                  : '$myRecipesCount recetas',
               badgeBg: IronColors.tintLavender,
-              badgeFg: IronColors.accentLavenderDark,
+              badgeFg: IronColors.accentLavender,
               subtitle: 'Agrupa alimentos en tus propios platos',
-              onTap: () => showIronBottomSheet<void>(
-                context: context,
-                builder: (_) => const LibraryModulePreviewSheet(
-                  title: 'Mis recetas',
-                  subtitle: 'Platos compuestos de un toque',
-                  description:
-                      'La gestión completa de Mis recetas compuestas por ingredientes se activa junto con el diario nutricional en el Sprint 2.',
-                ),
-              ),
+              onTap: () => context.push(IronRoutes.nutritionMyRecipes),
             ),
             const SizedBox(height: 22),
             const Text('Unidades y formato', style: IronTypography.sectionTitle),

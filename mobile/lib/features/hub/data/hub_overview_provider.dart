@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:iron_mobile/core/database/app_database.dart';
 import 'package:iron_mobile/core/providers/core_providers.dart';
+import 'package:iron_mobile/features/nutrition/data/nutrition_providers.dart';
+import 'package:iron_mobile/features/nutrition/domain/entities/nutrition_entities.dart';
+import 'package:iron_mobile/features/nutrition/domain/usecases/daily_nutrition_aggregator.dart';
 import 'package:iron_mobile/features/users/domain/entities/user_entities.dart';
 import 'package:iron_mobile/features/users/domain/usecases/user_preferences_defaults.dart';
 
@@ -76,23 +79,11 @@ final StreamProvider<HubOverviewData?> hubOverviewStreamProvider =
   final weightsStream =
       ref.watch(weightEntriesRepositoryProvider).watchWeightEntries(userId);
 
-  final diaryStream = (db.select(db.localDiaryEntries)
-        ..where(
-          ($LocalDiaryEntriesTable t) =>
-              t.userId.equals(userId) &
-              t.diaryDateIso.equals(todayIso) &
-              t.deletedAtMs.isNull(),
-        ))
-      .watch();
+  final diaryStream =
+      ref.watch(diaryRepositoryProvider).watchEntriesForDate(userId, todayIso);
 
-  final waterStream = (db.select(db.localWaterLogs)
-        ..where(
-          ($LocalWaterLogsTable t) =>
-              t.userId.equals(userId) &
-              t.diaryDateIso.equals(todayIso) &
-              t.deletedAtMs.isNull(),
-        ))
-      .watch();
+  final waterStream =
+      ref.watch(waterLogsRepositoryProvider).watchWaterLogsForDate(userId, todayIso);
 
   final sessionsStream = (db.select(db.localWorkoutSessions)
         ..where(
@@ -127,8 +118,8 @@ Stream<HubOverviewData?> _combineHubStreams({
   required Stream<UserPreferencesEntity?> prefsStream,
   required Stream<NutritionGoalsEntity?> goalsStream,
   required Stream<List<WeightEntryEntity>> weightsStream,
-  required Stream<List<LocalDiaryEntry>> diaryStream,
-  required Stream<List<LocalWaterLog>> waterStream,
+  required Stream<List<DiaryEntry>> diaryStream,
+  required Stream<List<WaterLog>> waterStream,
   required Stream<List<LocalWorkoutSession>> sessionsStream,
   required Stream<int> outboxStream,
   required String userId,
@@ -141,8 +132,8 @@ Stream<HubOverviewData?> _combineHubStreams({
   UserPreferencesEntity? prefs;
   NutritionGoalsEntity? goals;
   var weights = const <WeightEntryEntity>[];
-  var diary = const <LocalDiaryEntry>[];
-  var water = const <LocalWaterLog>[];
+  var diary = const <DiaryEntry>[];
+  var water = const <WaterLog>[];
   var sessions = const <LocalWorkoutSession>[];
   var pendingOutbox = 0;
 
@@ -182,21 +173,13 @@ Stream<HubOverviewData?> _combineHubStreams({
       return;
     }
 
-    var consumedKcal = 0.0;
-    var proteinG = 0.0;
-    var carbsG = 0.0;
-    var fatsG = 0.0;
-    for (final entry in diary) {
-      consumedKcal += entry.kcal;
-      proteinG += entry.proteinG;
-      carbsG += entry.carbsG;
-      fatsG += entry.fatsG;
-    }
-
-    var totalWaterMl = 0;
-    for (final log in water) {
-      totalWaterMl += log.amountMl;
-    }
+    final nutritionSummary = DailyNutritionAggregator.aggregate(
+      diaryDateIso: todayIso,
+      mealSlots: const <UserMealSlotEntity>[],
+      entries: diary,
+      waterLogs: water,
+      goals: goals,
+    );
 
     double? weightDelta;
     if (weights.length >= 2) {
@@ -231,13 +214,13 @@ Stream<HubOverviewData?> _combineHubStreams({
       HubOverviewData(
         profile: activeProfile,
         preferences: prefs ?? defaultUserPreferences(userId),
-        consumedKcal: consumedKcal.round(),
-        targetKcal: goals?.targetKcal ?? 2200,
-        consumedProteinG: proteinG,
-        consumedCarbsG: carbsG,
-        consumedFatsG: fatsG,
-        waterMl: totalWaterMl,
-        waterGoalMl: goals?.waterGoalMl ?? 2500,
+        consumedKcal: nutritionSummary.totalKcal.round(),
+        targetKcal: nutritionSummary.targetKcal,
+        consumedProteinG: nutritionSummary.totalProteinG,
+        consumedCarbsG: nutritionSummary.totalCarbsG,
+        consumedFatsG: nutritionSummary.totalFatsG,
+        waterMl: nutritionSummary.totalWaterMl,
+        waterGoalMl: nutritionSummary.targetWaterMl,
         weeklyWorkoutCount: completedSessions.length,
         weeklyWorkoutTarget: goals?.exerciseDaysPerWeek ?? 5,
         completedWorkoutToday: completedToday,
@@ -299,7 +282,7 @@ Stream<HubOverviewData?> _combineHubStreams({
         )
         ..add(
           diaryStream.listen(
-            (List<LocalDiaryEntry> v) {
+            (List<DiaryEntry> v) {
               diary = v;
               hasDiary = true;
               emit();
@@ -310,7 +293,7 @@ Stream<HubOverviewData?> _combineHubStreams({
         )
         ..add(
           waterStream.listen(
-            (List<LocalWaterLog> v) {
+            (List<WaterLog> v) {
               water = v;
               hasWater = true;
               emit();
@@ -359,8 +342,8 @@ Stream<HubOverviewData?> _combineHubStreams({
       prefs = null;
       goals = null;
       weights = const <WeightEntryEntity>[];
-      diary = const <LocalDiaryEntry>[];
-      water = const <LocalWaterLog>[];
+      diary = const <DiaryEntry>[];
+      water = const <WaterLog>[];
       sessions = const <LocalWorkoutSession>[];
       pendingOutbox = 0;
     },
