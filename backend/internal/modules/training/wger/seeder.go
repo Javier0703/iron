@@ -78,7 +78,7 @@ func SeedFromWger(ctx context.Context, client *Client, writer CatalogWriter, max
 	return stats, collected, nil
 }
 
-// ApplyEmbeddedStaticSeeds runs all *.sql files embedded in /backend/sql/seeds/ in lexical order.
+// ApplyEmbeddedStaticSeeds runs all *_exercises.sql files embedded in /backend/sql/seeds/ in lexical order.
 func ApplyEmbeddedStaticSeeds(ctx context.Context, writer CatalogWriter) (int, error) {
 	entries, err := fs.ReadDir(sqlassets.SeedsFS, "seeds")
 	if err != nil {
@@ -86,7 +86,7 @@ func ApplyEmbeddedStaticSeeds(ctx context.Context, writer CatalogWriter) (int, e
 	}
 	var names []string
 	for _, entry := range entries {
-		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".sql") {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), "_exercises.sql") {
 			names = append(names, entry.Name())
 		}
 	}

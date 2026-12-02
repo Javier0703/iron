@@ -12,6 +12,105 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getActiveDiaryEntryByIDForUser = `-- name: GetActiveDiaryEntryByIDForUser :one
+SELECT id, user_id, diary_date, meal_slot_id, food_id, recipe_id, item_name_snapshot,
+       quantity_g, servings_count, kcal, protein_g, carbs_g, fats_g,
+       created_at, updated_at, deleted_at, version
+FROM diary_entries
+WHERE id = $1
+  AND user_id = $2
+  AND deleted_at IS NULL
+`
+
+type GetActiveDiaryEntryByIDForUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetActiveDiaryEntryByIDForUser(ctx context.Context, arg GetActiveDiaryEntryByIDForUserParams) (DiaryEntry, error) {
+	row := q.db.QueryRow(ctx, getActiveDiaryEntryByIDForUser, arg.ID, arg.UserID)
+	var i DiaryEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.DiaryDate,
+		&i.MealSlotID,
+		&i.FoodID,
+		&i.RecipeID,
+		&i.ItemNameSnapshot,
+		&i.QuantityG,
+		&i.ServingsCount,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.CarbsG,
+		&i.FatsG,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getActiveRecipeByIDForUser = `-- name: GetActiveRecipeByIDForUser :one
+SELECT id, user_id, name, servings_yield, created_at, updated_at, deleted_at, version
+FROM recipes
+WHERE id = $1
+  AND user_id = $2
+  AND deleted_at IS NULL
+`
+
+type GetActiveRecipeByIDForUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetActiveRecipeByIDForUser(ctx context.Context, arg GetActiveRecipeByIDForUserParams) (Recipe, error) {
+	row := q.db.QueryRow(ctx, getActiveRecipeByIDForUser, arg.ID, arg.UserID)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.ServingsYield,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getActiveWaterLogByIDForUser = `-- name: GetActiveWaterLogByIDForUser :one
+SELECT id, user_id, diary_date, amount_ml, step_used_ml, created_at, updated_at, deleted_at, version
+FROM water_logs
+WHERE id = $1
+  AND user_id = $2
+  AND deleted_at IS NULL
+`
+
+type GetActiveWaterLogByIDForUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetActiveWaterLogByIDForUser(ctx context.Context, arg GetActiveWaterLogByIDForUserParams) (WaterLog, error) {
+	row := q.db.QueryRow(ctx, getActiveWaterLogByIDForUser, arg.ID, arg.UserID)
+	var i WaterLog
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.DiaryDate,
+		&i.AmountMl,
+		&i.StepUsedMl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
 const getDiaryEntryByID = `-- name: GetDiaryEntryByID :one
 SELECT id, user_id, diary_date, meal_slot_id, food_id, recipe_id, item_name_snapshot,
        quantity_g, servings_count, kcal, protein_g, carbs_g, fats_g,
@@ -50,7 +149,7 @@ SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_s
        serving_label, kcal, protein_g, carbs_g, fats_g,
        sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
        trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
-       created_at, updated_at, version
+       created_at, updated_at, deleted_at, version
 FROM foods
 WHERE barcode = $1
   AND (owner_user_id IS NULL OR owner_user_id = $2)
@@ -64,37 +163,9 @@ type GetFoodByBarcodeParams struct {
 	UserID  pgtype.UUID `json:"user_id"`
 }
 
-type GetFoodByBarcodeRow struct {
-	ID                  uuid.UUID          `json:"id"`
-	OwnerUserID         pgtype.UUID        `json:"owner_user_id"`
-	Name                string             `json:"name"`
-	Brand               pgtype.Text        `json:"brand"`
-	Barcode             pgtype.Text        `json:"barcode"`
-	Source              string             `json:"source"`
-	BaseAmountG         pgtype.Numeric     `json:"base_amount_g"`
-	DefaultServingG     pgtype.Numeric     `json:"default_serving_g"`
-	ServingLabel        string             `json:"serving_label"`
-	Kcal                pgtype.Numeric     `json:"kcal"`
-	ProteinG            pgtype.Numeric     `json:"protein_g"`
-	CarbsG              pgtype.Numeric     `json:"carbs_g"`
-	FatsG               pgtype.Numeric     `json:"fats_g"`
-	SugarsG             pgtype.Numeric     `json:"sugars_g"`
-	FiberG              pgtype.Numeric     `json:"fiber_g"`
-	SaturatedFatG       pgtype.Numeric     `json:"saturated_fat_g"`
-	MonounsaturatedFatG pgtype.Numeric     `json:"monounsaturated_fat_g"`
-	PolyunsaturatedFatG pgtype.Numeric     `json:"polyunsaturated_fat_g"`
-	TransFatG           pgtype.Numeric     `json:"trans_fat_g"`
-	SaltG               pgtype.Numeric     `json:"salt_g"`
-	SodiumMg            pgtype.Numeric     `json:"sodium_mg"`
-	CholesterolMg       pgtype.Numeric     `json:"cholesterol_mg"`
-	CreatedAt           pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
-	Version             int32              `json:"version"`
-}
-
-func (q *Queries) GetFoodByBarcode(ctx context.Context, arg GetFoodByBarcodeParams) (GetFoodByBarcodeRow, error) {
+func (q *Queries) GetFoodByBarcode(ctx context.Context, arg GetFoodByBarcodeParams) (Food, error) {
 	row := q.db.QueryRow(ctx, getFoodByBarcode, arg.Barcode, arg.UserID)
-	var i GetFoodByBarcodeRow
+	var i Food
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerUserID,
@@ -120,6 +191,7 @@ func (q *Queries) GetFoodByBarcode(ctx context.Context, arg GetFoodByBarcodePara
 		&i.CholesterolMg,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DeletedAt,
 		&i.Version,
 	)
 	return i, err
@@ -137,6 +209,131 @@ WHERE id = $1
 
 func (q *Queries) GetFoodByID(ctx context.Context, id uuid.UUID) (Food, error) {
 	row := q.db.QueryRow(ctx, getFoodByID, id)
+	var i Food
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Brand,
+		&i.Barcode,
+		&i.Source,
+		&i.BaseAmountG,
+		&i.DefaultServingG,
+		&i.ServingLabel,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.CarbsG,
+		&i.FatsG,
+		&i.SugarsG,
+		&i.FiberG,
+		&i.SaturatedFatG,
+		&i.MonounsaturatedFatG,
+		&i.PolyunsaturatedFatG,
+		&i.TransFatG,
+		&i.SaltG,
+		&i.SodiumMg,
+		&i.CholesterolMg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getFoodByIDForUser = `-- name: GetFoodByIDForUser :one
+SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+       serving_label, kcal, protein_g, carbs_g, fats_g,
+       sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+       trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+       created_at, updated_at, deleted_at, version
+FROM foods
+WHERE id = $1
+  AND (owner_user_id IS NULL OR owner_user_id = $2)
+  AND deleted_at IS NULL
+`
+
+type GetFoodByIDForUserParams struct {
+	ID     uuid.UUID   `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetFoodByIDForUser(ctx context.Context, arg GetFoodByIDForUserParams) (Food, error) {
+	row := q.db.QueryRow(ctx, getFoodByIDForUser, arg.ID, arg.UserID)
+	var i Food
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Brand,
+		&i.Barcode,
+		&i.Source,
+		&i.BaseAmountG,
+		&i.DefaultServingG,
+		&i.ServingLabel,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.CarbsG,
+		&i.FatsG,
+		&i.SugarsG,
+		&i.FiberG,
+		&i.SaturatedFatG,
+		&i.MonounsaturatedFatG,
+		&i.PolyunsaturatedFatG,
+		&i.TransFatG,
+		&i.SaltG,
+		&i.SodiumMg,
+		&i.CholesterolMg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const getFoodCatalogSummary = `-- name: GetFoodCatalogSummary :one
+SELECT COUNT(*)::BIGINT AS total_count,
+       COALESCE(MAX(updated_at), '1970-01-01T00:00:00Z'::timestamptz)::TIMESTAMPTZ(3) AS max_updated_at
+FROM foods
+WHERE owner_user_id IS NULL
+  AND deleted_at IS NULL
+  AND ($1::text IS NULL OR source = $1::text)
+  AND ($2::text IS NULL OR name ILIKE '%' || $2::text || '%' OR COALESCE(brand, '') ILIKE '%' || $2::text || '%')
+`
+
+type GetFoodCatalogSummaryParams struct {
+	Source pgtype.Text `json:"source"`
+	Q      pgtype.Text `json:"q"`
+}
+
+type GetFoodCatalogSummaryRow struct {
+	TotalCount   int64              `json:"total_count"`
+	MaxUpdatedAt pgtype.Timestamptz `json:"max_updated_at"`
+}
+
+func (q *Queries) GetFoodCatalogSummary(ctx context.Context, arg GetFoodCatalogSummaryParams) (GetFoodCatalogSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getFoodCatalogSummary, arg.Source, arg.Q)
+	var i GetFoodCatalogSummaryRow
+	err := row.Scan(&i.TotalCount, &i.MaxUpdatedAt)
+	return i, err
+}
+
+const getPublicFoodByBarcode = `-- name: GetPublicFoodByBarcode :one
+SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+       serving_label, kcal, protein_g, carbs_g, fats_g,
+       sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+       trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+       created_at, updated_at, deleted_at, version
+FROM foods
+WHERE barcode = $1
+  AND owner_user_id IS NULL
+  AND deleted_at IS NULL
+LIMIT 1
+`
+
+func (q *Queries) GetPublicFoodByBarcode(ctx context.Context, barcode pgtype.Text) (Food, error) {
+	row := q.db.QueryRow(ctx, getPublicFoodByBarcode, barcode)
 	var i Food
 	err := row.Scan(
 		&i.ID,
@@ -214,6 +411,130 @@ func (q *Queries) GetWaterLogByID(ctx context.Context, id uuid.UUID) (WaterLog, 
 	return i, err
 }
 
+const insertCommunityFood = `-- name: InsertCommunityFood :one
+INSERT INTO foods (
+    id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+    serving_label, kcal, protein_g, carbs_g, fats_g,
+    sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+    trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    NULL,
+    $2,
+    $3,
+    $4,
+    'community',
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    $17,
+    $18,
+    $19,
+    $20,
+    $21,
+    $22,
+    NULL,
+    1
+)
+RETURNING id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+          serving_label, kcal, protein_g, carbs_g, fats_g,
+          sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+          trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+          created_at, updated_at, deleted_at, version
+`
+
+type InsertCommunityFoodParams struct {
+	ID                  uuid.UUID          `json:"id"`
+	Name                string             `json:"name"`
+	Brand               pgtype.Text        `json:"brand"`
+	Barcode             pgtype.Text        `json:"barcode"`
+	BaseAmountG         pgtype.Numeric     `json:"base_amount_g"`
+	DefaultServingG     pgtype.Numeric     `json:"default_serving_g"`
+	ServingLabel        string             `json:"serving_label"`
+	Kcal                pgtype.Numeric     `json:"kcal"`
+	ProteinG            pgtype.Numeric     `json:"protein_g"`
+	CarbsG              pgtype.Numeric     `json:"carbs_g"`
+	FatsG               pgtype.Numeric     `json:"fats_g"`
+	SugarsG             pgtype.Numeric     `json:"sugars_g"`
+	FiberG              pgtype.Numeric     `json:"fiber_g"`
+	SaturatedFatG       pgtype.Numeric     `json:"saturated_fat_g"`
+	MonounsaturatedFatG pgtype.Numeric     `json:"monounsaturated_fat_g"`
+	PolyunsaturatedFatG pgtype.Numeric     `json:"polyunsaturated_fat_g"`
+	TransFatG           pgtype.Numeric     `json:"trans_fat_g"`
+	SaltG               pgtype.Numeric     `json:"salt_g"`
+	SodiumMg            pgtype.Numeric     `json:"sodium_mg"`
+	CholesterolMg       pgtype.Numeric     `json:"cholesterol_mg"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) InsertCommunityFood(ctx context.Context, arg InsertCommunityFoodParams) (Food, error) {
+	row := q.db.QueryRow(ctx, insertCommunityFood,
+		arg.ID,
+		arg.Name,
+		arg.Brand,
+		arg.Barcode,
+		arg.BaseAmountG,
+		arg.DefaultServingG,
+		arg.ServingLabel,
+		arg.Kcal,
+		arg.ProteinG,
+		arg.CarbsG,
+		arg.FatsG,
+		arg.SugarsG,
+		arg.FiberG,
+		arg.SaturatedFatG,
+		arg.MonounsaturatedFatG,
+		arg.PolyunsaturatedFatG,
+		arg.TransFatG,
+		arg.SaltG,
+		arg.SodiumMg,
+		arg.CholesterolMg,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Food
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Brand,
+		&i.Barcode,
+		&i.Source,
+		&i.BaseAmountG,
+		&i.DefaultServingG,
+		&i.ServingLabel,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.CarbsG,
+		&i.FatsG,
+		&i.SugarsG,
+		&i.FiberG,
+		&i.SaturatedFatG,
+		&i.MonounsaturatedFatG,
+		&i.PolyunsaturatedFatG,
+		&i.TransFatG,
+		&i.SaltG,
+		&i.SodiumMg,
+		&i.CholesterolMg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
 const listActiveRecipeIngredientsByRecipe = `-- name: ListActiveRecipeIngredientsByRecipe :many
 SELECT id, recipe_id, food_id, amount_g, position, created_at, updated_at, version
 FROM recipe_ingredients
@@ -262,15 +583,134 @@ func (q *Queries) ListActiveRecipeIngredientsByRecipe(ctx context.Context, recip
 	return items, nil
 }
 
+const listActiveRecipeIngredientsWithFood = `-- name: ListActiveRecipeIngredientsWithFood :many
+SELECT ri.id, ri.recipe_id, ri.food_id, ri.amount_g, ri.position,
+       f.name AS food_name, f.base_amount_g, f.kcal, f.protein_g, f.carbs_g, f.fats_g,
+       f.sugars_g, f.fiber_g, f.saturated_fat_g, f.monounsaturated_fat_g, f.polyunsaturated_fat_g,
+       f.trans_fat_g, f.salt_g, f.sodium_mg, f.cholesterol_mg
+FROM recipe_ingredients ri
+JOIN foods f ON f.id = ri.food_id
+WHERE ri.recipe_id = $1
+  AND ri.deleted_at IS NULL
+ORDER BY ri.position ASC, ri.id ASC
+`
+
+type ListActiveRecipeIngredientsWithFoodRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	RecipeID            uuid.UUID      `json:"recipe_id"`
+	FoodID              uuid.UUID      `json:"food_id"`
+	AmountG             pgtype.Numeric `json:"amount_g"`
+	Position            int16          `json:"position"`
+	FoodName            string         `json:"food_name"`
+	BaseAmountG         pgtype.Numeric `json:"base_amount_g"`
+	Kcal                pgtype.Numeric `json:"kcal"`
+	ProteinG            pgtype.Numeric `json:"protein_g"`
+	CarbsG              pgtype.Numeric `json:"carbs_g"`
+	FatsG               pgtype.Numeric `json:"fats_g"`
+	SugarsG             pgtype.Numeric `json:"sugars_g"`
+	FiberG              pgtype.Numeric `json:"fiber_g"`
+	SaturatedFatG       pgtype.Numeric `json:"saturated_fat_g"`
+	MonounsaturatedFatG pgtype.Numeric `json:"monounsaturated_fat_g"`
+	PolyunsaturatedFatG pgtype.Numeric `json:"polyunsaturated_fat_g"`
+	TransFatG           pgtype.Numeric `json:"trans_fat_g"`
+	SaltG               pgtype.Numeric `json:"salt_g"`
+	SodiumMg            pgtype.Numeric `json:"sodium_mg"`
+	CholesterolMg       pgtype.Numeric `json:"cholesterol_mg"`
+}
+
+func (q *Queries) ListActiveRecipeIngredientsWithFood(ctx context.Context, recipeID uuid.UUID) ([]ListActiveRecipeIngredientsWithFoodRow, error) {
+	rows, err := q.db.Query(ctx, listActiveRecipeIngredientsWithFood, recipeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveRecipeIngredientsWithFoodRow{}
+	for rows.Next() {
+		var i ListActiveRecipeIngredientsWithFoodRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecipeID,
+			&i.FoodID,
+			&i.AmountG,
+			&i.Position,
+			&i.FoodName,
+			&i.BaseAmountG,
+			&i.Kcal,
+			&i.ProteinG,
+			&i.CarbsG,
+			&i.FatsG,
+			&i.SugarsG,
+			&i.FiberG,
+			&i.SaturatedFatG,
+			&i.MonounsaturatedFatG,
+			&i.PolyunsaturatedFatG,
+			&i.TransFatG,
+			&i.SaltG,
+			&i.SodiumMg,
+			&i.CholesterolMg,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveRecipesByUser = `-- name: ListActiveRecipesByUser :many
+SELECT id, user_id, name, servings_yield, created_at, updated_at, deleted_at, version
+FROM recipes
+WHERE user_id = $1
+  AND deleted_at IS NULL
+  AND ($2::text IS NULL OR name ILIKE '%' || $2::text || '%')
+ORDER BY updated_at DESC, id DESC
+`
+
+type ListActiveRecipesByUserParams struct {
+	UserID uuid.UUID   `json:"user_id"`
+	Q      pgtype.Text `json:"q"`
+}
+
+func (q *Queries) ListActiveRecipesByUser(ctx context.Context, arg ListActiveRecipesByUserParams) ([]Recipe, error) {
+	rows, err := q.db.Query(ctx, listActiveRecipesByUser, arg.UserID, arg.Q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Recipe{}
+	for rows.Next() {
+		var i Recipe
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.ServingsYield,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDiaryEntriesByDate = `-- name: ListDiaryEntriesByDate :many
 SELECT id, user_id, diary_date, meal_slot_id, food_id, recipe_id, item_name_snapshot,
        quantity_g, servings_count, kcal, protein_g, carbs_g, fats_g,
-       created_at, updated_at, version
+       created_at, updated_at, deleted_at, version
 FROM diary_entries
 WHERE user_id = $1
   AND diary_date = $2
   AND deleted_at IS NULL
-ORDER BY created_at ASC
+ORDER BY created_at ASC, id ASC
 `
 
 type ListDiaryEntriesByDateParams struct {
@@ -278,34 +718,15 @@ type ListDiaryEntriesByDateParams struct {
 	DiaryDate pgtype.Date `json:"diary_date"`
 }
 
-type ListDiaryEntriesByDateRow struct {
-	ID               uuid.UUID          `json:"id"`
-	UserID           uuid.UUID          `json:"user_id"`
-	DiaryDate        pgtype.Date        `json:"diary_date"`
-	MealSlotID       uuid.UUID          `json:"meal_slot_id"`
-	FoodID           pgtype.UUID        `json:"food_id"`
-	RecipeID         pgtype.UUID        `json:"recipe_id"`
-	ItemNameSnapshot string             `json:"item_name_snapshot"`
-	QuantityG        pgtype.Numeric     `json:"quantity_g"`
-	ServingsCount    pgtype.Numeric     `json:"servings_count"`
-	Kcal             pgtype.Numeric     `json:"kcal"`
-	ProteinG         pgtype.Numeric     `json:"protein_g"`
-	CarbsG           pgtype.Numeric     `json:"carbs_g"`
-	FatsG            pgtype.Numeric     `json:"fats_g"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
-	Version          int32              `json:"version"`
-}
-
-func (q *Queries) ListDiaryEntriesByDate(ctx context.Context, arg ListDiaryEntriesByDateParams) ([]ListDiaryEntriesByDateRow, error) {
+func (q *Queries) ListDiaryEntriesByDate(ctx context.Context, arg ListDiaryEntriesByDateParams) ([]DiaryEntry, error) {
 	rows, err := q.db.Query(ctx, listDiaryEntriesByDate, arg.UserID, arg.DiaryDate)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListDiaryEntriesByDateRow{}
+	items := []DiaryEntry{}
 	for rows.Next() {
-		var i ListDiaryEntriesByDateRow
+		var i DiaryEntry
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
@@ -322,6 +743,198 @@ func (q *Queries) ListDiaryEntriesByDate(ctx context.Context, arg ListDiaryEntri
 			&i.FatsG,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFoodCatalog = `-- name: ListFoodCatalog :many
+SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+       serving_label, kcal, protein_g, carbs_g, fats_g,
+       sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+       trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+       created_at, updated_at, deleted_at, version
+FROM foods
+WHERE owner_user_id IS NULL
+  AND deleted_at IS NULL
+  AND ($1::text IS NULL OR source = $1::text)
+  AND ($2::text IS NULL OR name ILIKE '%' || $2::text || '%' OR COALESCE(brand, '') ILIKE '%' || $2::text || '%')
+  AND (
+      updated_at > $3
+      OR (updated_at = $3 AND id > $4)
+  )
+ORDER BY updated_at ASC, id ASC
+LIMIT $5
+`
+
+type ListFoodCatalogParams struct {
+	Source   pgtype.Text        `json:"source"`
+	Q        pgtype.Text        `json:"q"`
+	CursorTs pgtype.Timestamptz `json:"cursor_ts"`
+	CursorID uuid.UUID          `json:"cursor_id"`
+	Lim      int32              `json:"lim"`
+}
+
+func (q *Queries) ListFoodCatalog(ctx context.Context, arg ListFoodCatalogParams) ([]Food, error) {
+	rows, err := q.db.Query(ctx, listFoodCatalog,
+		arg.Source,
+		arg.Q,
+		arg.CursorTs,
+		arg.CursorID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Food{}
+	for rows.Next() {
+		var i Food
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.Name,
+			&i.Brand,
+			&i.Barcode,
+			&i.Source,
+			&i.BaseAmountG,
+			&i.DefaultServingG,
+			&i.ServingLabel,
+			&i.Kcal,
+			&i.ProteinG,
+			&i.CarbsG,
+			&i.FatsG,
+			&i.SugarsG,
+			&i.FiberG,
+			&i.SaturatedFatG,
+			&i.MonounsaturatedFatG,
+			&i.PolyunsaturatedFatG,
+			&i.TransFatG,
+			&i.SaltG,
+			&i.SodiumMg,
+			&i.CholesterolMg,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserFoods = `-- name: ListUserFoods :many
+SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+       serving_label, kcal, protein_g, carbs_g, fats_g,
+       sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+       trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+       created_at, updated_at, deleted_at, version
+FROM foods
+WHERE owner_user_id = $1
+  AND deleted_at IS NULL
+  AND ($2::text IS NULL OR name ILIKE '%' || $2::text || '%' OR COALESCE(brand, '') ILIKE '%' || $2::text || '%')
+ORDER BY updated_at DESC, id DESC
+LIMIT $3
+`
+
+type ListUserFoodsParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Q      pgtype.Text `json:"q"`
+	Lim    int32       `json:"lim"`
+}
+
+func (q *Queries) ListUserFoods(ctx context.Context, arg ListUserFoodsParams) ([]Food, error) {
+	rows, err := q.db.Query(ctx, listUserFoods, arg.UserID, arg.Q, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Food{}
+	for rows.Next() {
+		var i Food
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.Name,
+			&i.Brand,
+			&i.Barcode,
+			&i.Source,
+			&i.BaseAmountG,
+			&i.DefaultServingG,
+			&i.ServingLabel,
+			&i.Kcal,
+			&i.ProteinG,
+			&i.CarbsG,
+			&i.FatsG,
+			&i.SugarsG,
+			&i.FiberG,
+			&i.SaturatedFatG,
+			&i.MonounsaturatedFatG,
+			&i.PolyunsaturatedFatG,
+			&i.TransFatG,
+			&i.SaltG,
+			&i.SodiumMg,
+			&i.CholesterolMg,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWaterLogsByDate = `-- name: ListWaterLogsByDate :many
+SELECT id, user_id, diary_date, amount_ml, step_used_ml, created_at, updated_at, deleted_at, version
+FROM water_logs
+WHERE user_id = $1
+  AND diary_date = $2
+  AND deleted_at IS NULL
+ORDER BY created_at ASC, id ASC
+`
+
+type ListWaterLogsByDateParams struct {
+	UserID    uuid.UUID   `json:"user_id"`
+	DiaryDate pgtype.Date `json:"diary_date"`
+}
+
+func (q *Queries) ListWaterLogsByDate(ctx context.Context, arg ListWaterLogsByDateParams) ([]WaterLog, error) {
+	rows, err := q.db.Query(ctx, listWaterLogsByDate, arg.UserID, arg.DiaryDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WaterLog{}
+	for rows.Next() {
+		var i WaterLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.DiaryDate,
+			&i.AmountMl,
+			&i.StepUsedMl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
 			&i.Version,
 		); err != nil {
 			return nil, err
@@ -565,6 +1178,91 @@ func (q *Queries) PullWaterLogChanges(ctx context.Context, arg PullWaterLogChang
 			&i.DiaryDate,
 			&i.AmountMl,
 			&i.StepUsedMl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const searchFoodsForUser = `-- name: SearchFoodsForUser :many
+SELECT id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+       serving_label, kcal, protein_g, carbs_g, fats_g,
+       sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+       trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+       created_at, updated_at, deleted_at, version
+FROM foods
+WHERE deleted_at IS NULL
+  AND (
+      ($1::text = 'my_foods' AND owner_user_id = $2)
+      OR ($1::text = 'library' AND owner_user_id IS NULL)
+      OR ($1::text = 'all' AND (owner_user_id IS NULL OR owner_user_id = $2))
+  )
+  AND (
+      name ILIKE '%' || $3::text || '%'
+      OR COALESCE(brand, '') ILIKE '%' || $3::text || '%'
+      OR barcode = $3::text
+  )
+ORDER BY (owner_user_id IS NOT NULL) DESC,
+         (barcode = $3::text) DESC,
+         GREATEST(similarity(name, $3::text), similarity(COALESCE(brand, ''), $3::text)) DESC,
+         updated_at DESC,
+         id DESC
+LIMIT $4
+`
+
+type SearchFoodsForUserParams struct {
+	Scope  string      `json:"scope"`
+	UserID pgtype.UUID `json:"user_id"`
+	Q      string      `json:"q"`
+	Lim    int32       `json:"lim"`
+}
+
+func (q *Queries) SearchFoodsForUser(ctx context.Context, arg SearchFoodsForUserParams) ([]Food, error) {
+	rows, err := q.db.Query(ctx, searchFoodsForUser,
+		arg.Scope,
+		arg.UserID,
+		arg.Q,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Food{}
+	for rows.Next() {
+		var i Food
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.Name,
+			&i.Brand,
+			&i.Barcode,
+			&i.Source,
+			&i.BaseAmountG,
+			&i.DefaultServingG,
+			&i.ServingLabel,
+			&i.Kcal,
+			&i.ProteinG,
+			&i.CarbsG,
+			&i.FatsG,
+			&i.SugarsG,
+			&i.FiberG,
+			&i.SaturatedFatG,
+			&i.MonounsaturatedFatG,
+			&i.PolyunsaturatedFatG,
+			&i.TransFatG,
+			&i.SaltG,
+			&i.SodiumMg,
+			&i.CholesterolMg,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
@@ -1007,6 +1705,134 @@ func (q *Queries) UpsertFoodSync(ctx context.Context, arg UpsertFoodSyncParams) 
 	row := q.db.QueryRow(ctx, upsertFoodSync,
 		arg.ID,
 		arg.OwnerUserID,
+		arg.Name,
+		arg.Brand,
+		arg.Barcode,
+		arg.Source,
+		arg.BaseAmountG,
+		arg.DefaultServingG,
+		arg.ServingLabel,
+		arg.Kcal,
+		arg.ProteinG,
+		arg.CarbsG,
+		arg.FatsG,
+		arg.SugarsG,
+		arg.FiberG,
+		arg.SaturatedFatG,
+		arg.MonounsaturatedFatG,
+		arg.PolyunsaturatedFatG,
+		arg.TransFatG,
+		arg.SaltG,
+		arg.SodiumMg,
+		arg.CholesterolMg,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Food
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Brand,
+		&i.Barcode,
+		&i.Source,
+		&i.BaseAmountG,
+		&i.DefaultServingG,
+		&i.ServingLabel,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.CarbsG,
+		&i.FatsG,
+		&i.SugarsG,
+		&i.FiberG,
+		&i.SaturatedFatG,
+		&i.MonounsaturatedFatG,
+		&i.PolyunsaturatedFatG,
+		&i.TransFatG,
+		&i.SaltG,
+		&i.SodiumMg,
+		&i.CholesterolMg,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const upsertPublicCatalogFoodByBarcode = `-- name: UpsertPublicCatalogFoodByBarcode :one
+INSERT INTO foods (
+    id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+    serving_label, kcal, protein_g, carbs_g, fats_g,
+    sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+    trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+    created_at, updated_at, deleted_at, version
+) VALUES (
+    $1,
+    NULL,
+    $2,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12,
+    $13,
+    $14,
+    $15,
+    $16,
+    $17,
+    $18,
+    $19,
+    $20,
+    $21,
+    $22,
+    $23,
+    NULL,
+    1
+)
+ON CONFLICT (barcode) WHERE owner_user_id IS NULL AND barcode IS NOT NULL AND deleted_at IS NULL
+DO UPDATE SET updated_at = foods.updated_at
+RETURNING id, owner_user_id, name, brand, barcode, source, base_amount_g, default_serving_g,
+          serving_label, kcal, protein_g, carbs_g, fats_g,
+          sugars_g, fiber_g, saturated_fat_g, monounsaturated_fat_g, polyunsaturated_fat_g,
+          trans_fat_g, salt_g, sodium_mg, cholesterol_mg,
+          created_at, updated_at, deleted_at, version
+`
+
+type UpsertPublicCatalogFoodByBarcodeParams struct {
+	ID                  uuid.UUID          `json:"id"`
+	Name                string             `json:"name"`
+	Brand               pgtype.Text        `json:"brand"`
+	Barcode             pgtype.Text        `json:"barcode"`
+	Source              string             `json:"source"`
+	BaseAmountG         pgtype.Numeric     `json:"base_amount_g"`
+	DefaultServingG     pgtype.Numeric     `json:"default_serving_g"`
+	ServingLabel        string             `json:"serving_label"`
+	Kcal                pgtype.Numeric     `json:"kcal"`
+	ProteinG            pgtype.Numeric     `json:"protein_g"`
+	CarbsG              pgtype.Numeric     `json:"carbs_g"`
+	FatsG               pgtype.Numeric     `json:"fats_g"`
+	SugarsG             pgtype.Numeric     `json:"sugars_g"`
+	FiberG              pgtype.Numeric     `json:"fiber_g"`
+	SaturatedFatG       pgtype.Numeric     `json:"saturated_fat_g"`
+	MonounsaturatedFatG pgtype.Numeric     `json:"monounsaturated_fat_g"`
+	PolyunsaturatedFatG pgtype.Numeric     `json:"polyunsaturated_fat_g"`
+	TransFatG           pgtype.Numeric     `json:"trans_fat_g"`
+	SaltG               pgtype.Numeric     `json:"salt_g"`
+	SodiumMg            pgtype.Numeric     `json:"sodium_mg"`
+	CholesterolMg       pgtype.Numeric     `json:"cholesterol_mg"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertPublicCatalogFoodByBarcode(ctx context.Context, arg UpsertPublicCatalogFoodByBarcodeParams) (Food, error) {
+	row := q.db.QueryRow(ctx, upsertPublicCatalogFoodByBarcode,
+		arg.ID,
 		arg.Name,
 		arg.Brand,
 		arg.Barcode,

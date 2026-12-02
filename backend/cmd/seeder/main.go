@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/Javier0703/iron/backend/internal/modules/nutrition"
 	"github.com/Javier0703/iron/backend/internal/modules/training"
 	"github.com/Javier0703/iron/backend/internal/modules/training/wger"
 	"github.com/Javier0703/iron/backend/internal/platform/config"
@@ -23,7 +24,7 @@ func main() {
 }
 
 func run() error {
-	source := flag.String("source", "auto", "Seed source: auto, static, or wger")
+	source := flag.String("source", "auto", "Seed source: auto, static, foods, or wger")
 	maxPages := flag.Int("max-pages", 10, "Maximum wger API pages to ingest")
 	exportSQLPath := flag.String("export-sql", "", "Optional path to export normalized wger seed SQL")
 	flag.Parse()
@@ -46,20 +47,33 @@ func run() error {
 	}
 	defer pool.Close()
 
-	repo := training.NewPostgresRepository(pool)
+	tRepo := training.NewPostgresRepository(pool)
+	nRepo := nutrition.NewPostgresRepository(pool)
 
 	switch *source {
 	case "static":
-		count, seedErr := wger.ApplyEmbeddedStaticSeeds(ctx, repo)
+		exCount, seedErr := wger.ApplyEmbeddedStaticSeeds(ctx, tRepo)
 		if seedErr != nil {
 			return seedErr
 		}
-		log.Info("wger static seed applied", slog.Int("seed_files", count))
+		foodCount, foodErr := nutrition.ApplyEmbeddedFoodSeeds(ctx, nRepo)
+		if foodErr != nil {
+			return foodErr
+		}
+		log.Info("static seeds applied", slog.Int("exercise_seed_files", exCount), slog.Int("food_seed_files", foodCount))
+		return nil
+
+	case "foods":
+		foodCount, foodErr := nutrition.ApplyEmbeddedFoodSeeds(ctx, nRepo)
+		if foodErr != nil {
+			return foodErr
+		}
+		log.Info("nutrition food seeds applied", slog.Int("food_seed_files", foodCount))
 		return nil
 
 	case "wger":
 		client := wger.NewClient(cfg.WgerAPIBaseURL, nil)
-		stats, collected, seedErr := wger.SeedFromWger(ctx, client, repo, *maxPages)
+		stats, collected, seedErr := wger.SeedFromWger(ctx, client, tRepo, *maxPages)
 		if seedErr != nil {
 			return seedErr
 		}
@@ -78,14 +92,18 @@ func run() error {
 		return nil
 
 	case "auto":
-		count, staticErr := wger.ApplyEmbeddedStaticSeeds(ctx, repo)
+		exCount, staticErr := wger.ApplyEmbeddedStaticSeeds(ctx, tRepo)
 		if staticErr != nil {
 			return staticErr
 		}
-		log.Info("wger baseline static seed applied", slog.Int("seed_files", count))
+		foodCount, foodErr := nutrition.ApplyEmbeddedFoodSeeds(ctx, nRepo)
+		if foodErr != nil {
+			return foodErr
+		}
+		log.Info("baseline static seeds applied", slog.Int("exercise_seed_files", exCount), slog.Int("food_seed_files", foodCount))
 
 		client := wger.NewClient(cfg.WgerAPIBaseURL, nil)
-		stats, collected, liveErr := wger.SeedFromWger(ctx, client, repo, *maxPages)
+		stats, collected, liveErr := wger.SeedFromWger(ctx, client, tRepo, *maxPages)
 		if liveErr != nil {
 			log.Warn("wger live API unavailable, continuing with static seed", slog.String("error", liveErr.Error()))
 			return nil
@@ -104,6 +122,6 @@ func run() error {
 		return nil
 
 	default:
-		return fmt.Errorf("unsupported --source=%q (expected auto, static, or wger)", *source)
+		return fmt.Errorf("unsupported --source=%q (expected auto, static, foods, or wger)", *source)
 	}
 }

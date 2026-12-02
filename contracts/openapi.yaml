@@ -650,6 +650,81 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /nutrition/foods/catalog:
+    get:
+      tags: [nutrition]
+      operationId: listFoodCatalog
+      summary: Paginated and ETag-cacheable public food catalog for offline bootstrap
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, system, community, openfoodfacts]
+            default: all
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_ts
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        - name: cursor_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated public food catalog snapshot
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodCatalogResponse'
+        '304':
+          description: Catalog unchanged (ETag matched)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /nutrition/foods/search:
     get:
       tags: [nutrition]
@@ -686,6 +761,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/FoodItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -693,7 +770,7 @@ paths:
     get:
       tags: [nutrition]
       operationId: getFoodByBarcode
-      summary: Lookup food by EAN/UPC barcode (1. PostgreSQL -> 2. OpenFoodFacts API v2 with automatic DB caching)
+      summary: Lookup food by EAN/UPC/QR barcode (1. PostgreSQL -> 2. OpenFoodFacts API v2 with automatic DB caching)
       security:
         - bearerAuth: []
       parameters:
@@ -702,7 +779,7 @@ paths:
           required: true
           schema:
             type: string
-            pattern: '^[0-9]{8,14}$'
+            pattern: '^[A-Za-z0-9._:-]{4,64}$'
       responses:
         '200':
           description: Food resolved from local DB or cached from OpenFoodFacts
@@ -710,6 +787,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FoodItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -718,12 +797,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /nutrition/foods:
+    get:
+      tags: [nutrition]
+      operationId: listMyFoods
+      summary: List authenticated user's custom foods
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: User custom foods
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FoodItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [nutrition]
       operationId: createCustomFood
-      summary: Create a custom user food (3 required macros + 9 optional micronutrients)
+      summary: Create a custom user food or contribute to community catalog (3 required macros + 9 optional micronutrients)
       security:
         - bearerAuth: []
       requestBody:
@@ -734,13 +846,17 @@ paths:
               $ref: '#/components/schemas/UpsertFoodRequest'
       responses:
         '201':
-          description: Custom food saved
+          description: Custom or community food saved
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FoodItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
@@ -767,7 +883,7 @@ paths:
     patch:
       tags: [nutrition]
       operationId: updateCustomFood
-      summary: Update a user-owned food item
+      summary: Partially update a user-owned food item (explicit null clears optional fields)
       security:
         - bearerAuth: []
       requestBody:
@@ -775,7 +891,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpsertFoodRequest'
+              $ref: '#/components/schemas/UpdateFoodRequest'
       responses:
         '200':
           description: Updated food item
@@ -783,12 +899,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FoodItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags: [nutrition]
       operationId: deleteCustomFood
@@ -800,6 +920,8 @@ paths:
           description: Soft-deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -810,6 +932,13 @@ paths:
       summary: List user's custom multi-ingredient recipes
       security:
         - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
       responses:
         '200':
           description: User recipes with aggregated per-serving macros
@@ -844,8 +973,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
@@ -857,6 +990,23 @@ paths:
         schema:
           type: string
           format: uuid
+    get:
+      tags: [nutrition]
+      operationId: getRecipeById
+      summary: Get user-owned composite recipe detail
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Recipe detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags: [nutrition]
       operationId: updateRecipe
@@ -876,10 +1026,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags: [nutrition]
       operationId: deleteRecipe
@@ -891,12 +1047,16 @@ paths:
           description: Soft-deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /nutrition/diary:
     get:
       tags: [nutrition]
       operationId: getDailyDiary
-      summary: Get nutrition diary entries, meal totals, and water logs for a calendar date
+      summary: Get nutrition diary entries, meal totals, micronutrients, and water logs for a calendar date
       security:
         - bearerAuth: []
       parameters:
@@ -908,6 +1068,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DailyDiaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -931,8 +1093,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DiaryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
@@ -942,7 +1108,7 @@ paths:
     patch:
       tags: [nutrition]
       operationId: updateDiaryEntry
-      summary: Update logged food quantity or target meal slot
+      summary: Update logged food quantity, recipe, date, or target meal slot
       security:
         - bearerAuth: []
       requestBody:
@@ -950,7 +1116,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpsertDiaryEntryRequest'
+              $ref: '#/components/schemas/UpdateDiaryEntryRequest'
       responses:
         '200':
           description: Updated diary entry
@@ -958,10 +1124,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DiaryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags: [nutrition]
       operationId: deleteDiaryEntry
@@ -973,8 +1145,42 @@ paths:
           description: Soft-deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /nutrition/water/logs:
+    get:
+      tags: [nutrition]
+      operationId: listWaterLogs
+      summary: List hydration log entries and daily total in ml for a calendar date
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DiaryDateParam'
+      responses:
+        '200':
+          description: Daily hydration logs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [diary_date, total_water_ml, items]
+                properties:
+                  diary_date:
+                    type: string
+                    format: date
+                  total_water_ml:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WaterLog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [nutrition]
       operationId: createWaterLog
@@ -994,6 +1200,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WaterLog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '422':
@@ -1007,6 +1215,35 @@ paths:
         schema:
           type: string
           format: uuid
+    patch:
+      tags: [nutrition]
+      operationId: updateWaterLog
+      summary: Update a hydration log entry
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWaterLogRequest'
+      responses:
+        '200':
+          description: Updated water log entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaterLog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags: [nutrition]
       operationId: deleteWaterLog
@@ -1018,6 +1255,10 @@ paths:
           description: Soft-deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /training/exercises:
     get:
@@ -2189,6 +2430,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: External upstream catalog service unavailable or timed out
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
     ErrorResponse:
@@ -3031,7 +3278,7 @@ components:
               maxLength: 100
             barcode:
               type: [string, 'null']
-              pattern: '^[0-9]{8,14}$'
+              pattern: '^[A-Za-z0-9._:-]{4,64}$'
             source:
               type: string
               enum: [system, openfoodfacts, community, user]
@@ -3059,9 +3306,31 @@ components:
             micronutrients:
               $ref: '#/components/schemas/Micronutrients'
 
+    FoodCatalogResponse:
+      type: object
+      required: [items, next_cursor_ts, next_cursor_id, has_more, total_count, etag]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodItem'
+        next_cursor_ts:
+          type: [string, 'null']
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+        next_cursor_id:
+          type: [string, 'null']
+          format: uuid
+        has_more:
+          type: boolean
+        total_count:
+          type: integer
+        etag:
+          type: string
+
     UpsertFoodRequest:
       type: object
-      required: [id, name, base_amount_g, serving_label, kcal, protein_g, carbs_g, fats_g]
+      required: [name, base_amount_g, serving_label, protein_g, carbs_g, fats_g]
       properties:
         id:
           type: string
@@ -3075,7 +3344,47 @@ components:
           maxLength: 100
         barcode:
           type: [string, 'null']
-          pattern: '^[0-9]{8,14}$'
+          pattern: '^[A-Za-z0-9._:-]{4,64}$'
+        base_amount_g:
+          type: number
+          exclusiveMinimum: 0
+        default_serving_g:
+          type: number
+          exclusiveMinimum: 0
+        serving_label:
+          type: string
+          enum: [g, ml, unit, serving, tbsp, tsp]
+        kcal:
+          type: [number, 'null']
+          minimum: 0
+        protein_g:
+          type: number
+          minimum: 0
+        carbs_g:
+          type: number
+          minimum: 0
+        fats_g:
+          type: number
+          minimum: 0
+        contribute_to_community:
+          type: boolean
+          default: false
+        micronutrients:
+          $ref: '#/components/schemas/Micronutrients'
+
+    UpdateFoodRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+        barcode:
+          type: [string, 'null']
+          pattern: '^[A-Za-z0-9._:-]{4,64}$'
         base_amount_g:
           type: number
           exclusiveMinimum: 0
@@ -3098,7 +3407,9 @@ components:
           type: number
           minimum: 0
         micronutrients:
-          $ref: '#/components/schemas/Micronutrients'
+          oneOf:
+            - $ref: '#/components/schemas/Micronutrients'
+            - type: 'null'
 
     RecipeIngredient:
       type: object
@@ -3132,6 +3443,9 @@ components:
             servings_yield:
               type: number
               exclusiveMinimum: 0
+            total_weight_g:
+              type: number
+              minimum: 0
             kcal_per_serving:
               type: number
             protein_g:
@@ -3140,6 +3454,8 @@ components:
               type: number
             fats_g:
               type: number
+            micronutrients:
+              $ref: '#/components/schemas/Micronutrients'
             ingredients:
               type: array
               items:
@@ -3147,7 +3463,7 @@ components:
 
     UpsertRecipeRequest:
       type: object
-      required: [id, name, servings_yield, ingredients]
+      required: [name, servings_yield, ingredients]
       properties:
         id:
           type: string
@@ -3164,7 +3480,7 @@ components:
           minItems: 1
           items:
             type: object
-            required: [id, food_id, amount_g, position]
+            required: [food_id, amount_g, position]
             properties:
               id:
                 type: string
@@ -3215,11 +3531,32 @@ components:
 
     UpsertDiaryEntryRequest:
       type: object
-      required: [id, diary_date, meal_slot_id, quantity_g]
+      required: [diary_date, meal_slot_id, quantity_g]
       properties:
         id:
           type: string
           format: uuid
+        diary_date:
+          type: string
+          format: date
+        meal_slot_id:
+          type: string
+          format: uuid
+        food_id:
+          type: [string, 'null']
+          format: uuid
+        recipe_id:
+          type: [string, 'null']
+          format: uuid
+        quantity_g:
+          type: number
+          exclusiveMinimum: 0
+        servings_count:
+          type: [number, 'null']
+
+    UpdateDiaryEntryRequest:
+      type: object
+      properties:
         diary_date:
           type: string
           format: date
@@ -3258,7 +3595,7 @@ components:
 
     CreateWaterLogRequest:
       type: object
-      required: [id, diary_date, amount_ml, step_used_ml]
+      required: [diary_date, amount_ml, step_used_ml]
       properties:
         id:
           type: string
@@ -3275,9 +3612,24 @@ components:
           minimum: 10
           maximum: 2000
 
+    UpdateWaterLogRequest:
+      type: object
+      properties:
+        diary_date:
+          type: string
+          format: date
+        amount_ml:
+          type: integer
+          minimum: -2000
+          maximum: 5000
+        step_used_ml:
+          type: integer
+          minimum: 10
+          maximum: 2000
+
     DailyDiaryResponse:
       type: object
-      required: [diary_date, total_kcal, total_protein_g, total_carbs_g, total_fats_g, total_water_ml, entries, water_logs]
+      required: [diary_date, total_kcal, total_protein_g, total_carbs_g, total_fats_g, total_water_ml, total_micronutrients, entries, water_logs]
       properties:
         diary_date:
           type: string
@@ -3292,6 +3644,8 @@ components:
           type: number
         total_water_ml:
           type: integer
+        total_micronutrients:
+          $ref: '#/components/schemas/Micronutrients'
         entries:
           type: array
           items:

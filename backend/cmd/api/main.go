@@ -14,6 +14,7 @@ import (
 
 	"github.com/Javier0703/iron/backend/internal/modules/auth"
 	"github.com/Javier0703/iron/backend/internal/modules/nutrition"
+	"github.com/Javier0703/iron/backend/internal/modules/nutrition/openfoodfacts"
 	"github.com/Javier0703/iron/backend/internal/modules/summary"
 	"github.com/Javier0703/iron/backend/internal/modules/sync"
 	"github.com/Javier0703/iron/backend/internal/modules/training"
@@ -84,6 +85,8 @@ func run() error {
 		return err
 	}
 
+	offClient := openfoodfacts.NewClient(cfg.OpenFoodFactsBaseURL, cfg.OpenFoodFactsUserAgent, cfg.OpenFoodFactsTimeout, nil)
+	nutritionSvc := nutrition.NewService(nRepo, usersSvc, offClient)
 	trainingSvc := training.NewService(tRepo)
 
 	// Polymorphic Offline-First Sync Orchestrator (all 16 SyncEntityTypes)
@@ -98,6 +101,7 @@ func run() error {
 	authHandler := auth.NewHTTPHandler(authSvc, log)
 	usersHandler := users.NewHTTPHandler(usersSvc, log)
 	syncHandler := sync.NewHTTPHandler(syncSvc, log)
+	nutritionHandler := nutrition.NewHTTPHandler(nutritionSvc, log)
 	trainingHandler := training.NewHTTPHandler(trainingSvc, log)
 
 	router := server.NewRouter(server.RouterDeps{
@@ -108,9 +112,10 @@ func run() error {
 		MountAuth: func(r chi.Router, authMW func(http.Handler) http.Handler) {
 			authHandler.RegisterRoutes(r, authMW)
 		},
-		MountUsers:    usersHandler.RegisterRoutes,
-		MountSync:     syncHandler.RegisterRoutes,
-		MountTraining: trainingHandler.RegisterRoutes,
+		MountUsers:     usersHandler.RegisterRoutes,
+		MountSync:      syncHandler.RegisterRoutes,
+		MountNutrition: nutritionHandler.RegisterRoutes,
+		MountTraining:  trainingHandler.RegisterRoutes,
 	})
 
 	srv := &http.Server{

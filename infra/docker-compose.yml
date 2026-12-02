@@ -67,6 +67,9 @@ services:
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       WGER_API_BASE_URL: ${WGER_API_BASE_URL:-https://wger.de/api/v2}
+      OPENFOODFACTS_BASE_URL: ${OPENFOODFACTS_BASE_URL:-https://world.openfoodfacts.org}
+      OPENFOODFACTS_TIMEOUT: ${OPENFOODFACTS_TIMEOUT:-3500ms}
+      OPENFOODFACTS_USER_AGENT: ${OPENFOODFACTS_USER_AGENT:-IRONApp/1.0 (+https://iron.app; contact@iron.app)}
     ports:
       - "${API_PORT:-8080}:8080"
 

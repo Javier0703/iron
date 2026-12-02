@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/Javier0703/iron/backend/internal/platform/config"
 )
@@ -58,5 +59,48 @@ func TestLoadRequiresStrongJWTSecretInProduction(t *testing.T) {
 	}
 	if len(cfg.GoogleClientIDs) != 2 || len(cfg.AppleClientIDs) != 1 {
 		t.Fatalf("unexpected OAuth client IDs: google=%v apple=%v", cfg.GoogleClientIDs, cfg.AppleClientIDs)
+	}
+}
+
+
+func TestLoadOpenFoodFactsConfigDefaultsAndBounds(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://iron:iron@localhost:5433/iron?sslmode=disable")
+	t.Setenv("OPENFOODFACTS_BASE_URL", "")
+	t.Setenv("OPENFOODFACTS_TIMEOUT", "")
+	t.Setenv("OPENFOODFACTS_USER_AGENT", "")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error loading defaults: %v", err)
+	}
+	if cfg.OpenFoodFactsBaseURL != "https://world.openfoodfacts.org" {
+		t.Fatalf("expected default OFF base URL, got %q", cfg.OpenFoodFactsBaseURL)
+	}
+	if cfg.OpenFoodFactsTimeout != 3500*time.Millisecond {
+		t.Fatalf("expected default OFF timeout 3500ms, got %v", cfg.OpenFoodFactsTimeout)
+	}
+	if cfg.OpenFoodFactsUserAgent != "IRONApp/1.0 (+https://iron.app; contact@iron.app)" {
+		t.Fatalf("unexpected default OFF user agent %q", cfg.OpenFoodFactsUserAgent)
+	}
+
+	t.Setenv("OPENFOODFACTS_BASE_URL", "https://mock.off.local/")
+	t.Setenv("OPENFOODFACTS_TIMEOUT", "2500ms")
+	t.Setenv("OPENFOODFACTS_USER_AGENT", "IRONTest/2.0")
+	cfg, err = config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error loading custom OFF config: %v", err)
+	}
+	if cfg.OpenFoodFactsBaseURL != "https://mock.off.local" || cfg.OpenFoodFactsTimeout != 2500*time.Millisecond || cfg.OpenFoodFactsUserAgent != "IRONTest/2.0" {
+		t.Fatalf("unexpected custom OFF config: %+v", cfg)
+	}
+
+	t.Setenv("OPENFOODFACTS_TIMEOUT", "5s")
+	if _, err := config.Load(); err == nil {
+		t.Fatal("expected error when OPENFOODFACTS_TIMEOUT exceeds 3.5s")
+	}
+
+	t.Setenv("OPENFOODFACTS_TIMEOUT", "0s")
+	if _, err := config.Load(); err == nil {
+		t.Fatal("expected error when OPENFOODFACTS_TIMEOUT <= 0")
 	}
 }

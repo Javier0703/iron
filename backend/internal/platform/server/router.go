@@ -26,14 +26,15 @@ type HealthStatus struct {
 
 // RouterDeps bundles platform dependencies injected into the HTTP router.
 type RouterDeps struct {
-	Config        config.Config
-	Logger        *slog.Logger
-	DB            database.Pinger
-	AuthVerifier  middleware.AccessTokenVerifier
-	MountAuth     func(r chi.Router, authMW func(http.Handler) http.Handler)
-	MountUsers    func(r chi.Router)
-	MountSync     func(r chi.Router)
-	MountTraining func(r chi.Router)
+	Config         config.Config
+	Logger         *slog.Logger
+	DB             database.Pinger
+	AuthVerifier   middleware.AccessTokenVerifier
+	MountAuth      func(r chi.Router, authMW func(http.Handler) http.Handler)
+	MountUsers     func(r chi.Router)
+	MountSync      func(r chi.Router)
+	MountNutrition func(r chi.Router)
+	MountTraining  func(r chi.Router)
 }
 
 // NewRouter constructs the Chi v5 HTTP router with production middlewares and /api/v1/health.
@@ -95,6 +96,9 @@ func NewRouter(deps RouterDeps) http.Handler {
 			}
 			if deps.MountSync != nil {
 				protected.Route("/sync", deps.MountSync)
+			}
+			if deps.MountNutrition != nil {
+				protected.Route("/nutrition", deps.MountNutrition)
 			}
 			if deps.MountTraining != nil {
 				protected.Route("/training", deps.MountTraining)

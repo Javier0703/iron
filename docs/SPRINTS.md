@@ -1,6 +1,8 @@
 # IRON — Plan Maestro de Sprints y Criterios de Aceptación (`SPRINTS.md`)
 
 > **Metodología**: Desarrollo iterativo *Contract-First*, *Offline-First* y guiado por tests. Ningún Sprint puede darse por cerrado sin superar la auditoría completa definida en `/.agent/skills/sprint-auditor/SKILL.md` y el flujo `/.agent/workflows/sprint-gate.md`.
+>
+> **Nota de trazabilidad (Progreso Real)**: El Sprint 1 cerró Auth, Hub Principal, Motor Sync base, Perfil, Peso, Objetivos y Configuración base. Por ello, este Sprint 2 ejecuta el módulo de Nutrición completo (listado originalmente en el bloque Sprint 3 de la tabla inferior): Parte 2A (Backend Go, OpenFoodFacts y Seed de Alimentos) y Parte 2B (Flutter Offline-First/UI). Los entregables ya cerrados se mantienen intactos.
 
 ---
 

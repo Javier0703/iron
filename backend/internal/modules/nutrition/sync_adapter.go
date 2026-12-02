@@ -3,6 +3,8 @@ package nutrition
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -47,6 +49,17 @@ func toMap(v any) map[string]any {
 	return m
 }
 
+func mapDomainSyncError(op sync.PushOperation, err error) (sync.PushResultItem, bool) {
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return sync.NewRejectedResult(op, "FORBIDDEN"), true
+	case errors.Is(err, ErrValidation):
+		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), true
+	default:
+		return sync.PushResultItem{}, false
+	}
+}
+
 // -----------------------------------------------------------------------------
 // 1. food_item
 // -----------------------------------------------------------------------------
@@ -86,42 +99,90 @@ func (h *foodSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UUID, 
 
 	var payload struct {
 		Name            string          `json:"name"`
-		Brand           *string         `json:"brand"`
-		Barcode         *string         `json:"barcode"`
+		Brand           json.RawMessage `json:"brand"`
+		Barcode         json.RawMessage `json:"barcode"`
 		BaseAmountG     float64         `json:"base_amount_g"`
 		DefaultServingG *float64        `json:"default_serving_g"`
 		ServingLabel    string          `json:"serving_label"`
-		Kcal            float64         `json:"kcal"`
+		Kcal            *float64        `json:"kcal"`
 		ProteinG        float64         `json:"protein_g"`
 		CarbsG          float64         `json:"carbs_g"`
 		FatsG           float64         `json:"fats_g"`
-		Micronutrients  *Micronutrients `json:"micronutrients"`
+		Micronutrients  json.RawMessage `json:"micronutrients"`
 		CreatedAtMs     *int64          `json:"created_at_ms"`
 	}
 	if len(op.Payload) == 0 || json.Unmarshal(op.Payload, &payload) != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	name := strings.TrimSpace(payload.Name)
-	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 140 {
+
+	var (
+		brand       *string
+		clearBrand  bool
+		barcode     *string
+		clearCode   bool
+		microPatch  *MicronutrientsPatch
+		clearMicros bool
+	)
+	if decodeNullableString(payload.Brand, &brand, &clearBrand) != nil ||
+		decodeNullableString(payload.Barcode, &barcode, &clearCode) != nil ||
+		decodeMicronutrientsPatch(payload.Micronutrients, &microPatch, &clearMicros) != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if payload.BaseAmountG <= 0 || payload.Kcal < 0 || payload.ProteinG < 0 || payload.CarbsG < 0 || payload.FatsG < 0 {
-		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+
+	resolvedBrand := brand
+	if !clearBrand && brand == nil && found {
+		resolvedBrand = existing.Brand
 	}
+	resolvedBarcode := barcode
+	if !clearCode && barcode == nil && found {
+		resolvedBarcode = existing.Barcode
+	}
+
+	var resolvedMicros *Micronutrients
+	if clearMicros {
+		resolvedMicros = &Micronutrients{}
+	} else {
+		if found && existing.Micronutrients != nil {
+			copyMicros := *existing.Micronutrients
+			resolvedMicros = &copyMicros
+		} else {
+			resolvedMicros = &Micronutrients{}
+		}
+		applyMicronutrientsPatch(resolvedMicros, microPatch)
+	}
+
 	defServing := payload.BaseAmountG
 	if payload.DefaultServingG != nil {
-		if *payload.DefaultServingG <= 0 {
-			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
-		}
 		defServing = *payload.DefaultServingG
 	}
-	label := payload.ServingLabel
-	if label == "" {
-		label = "g"
+
+	var kcalVal float64
+	if payload.Kcal != nil {
+		kcalVal = *payload.Kcal
+	} else {
+		if !isFiniteRange(payload.ProteinG, 10000) || !isFiniteRange(payload.CarbsG, 10000) || !isFiniteRange(payload.FatsG, 10000) {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		kcalVal = computeAutoKcal(payload.ProteinG, payload.CarbsG, payload.FatsG)
 	}
-	switch label {
-	case "g", "ml", "unit", "serving", "tbsp", "tsp":
-	default:
+
+	cleaned, valErr := validateAndNormalizeFood(FoodSyncRecord{
+		ID:              op.EntityID,
+		OwnerUserID:     &userID,
+		Name:            payload.Name,
+		Brand:           resolvedBrand,
+		Barcode:         resolvedBarcode,
+		Source:          "user",
+		BaseAmountG:     payload.BaseAmountG,
+		DefaultServingG: defServing,
+		ServingLabel:    payload.ServingLabel,
+		Kcal:            kcalVal,
+		ProteinG:        payload.ProteinG,
+		CarbsG:          payload.CarbsG,
+		FatsG:           payload.FatsG,
+		Micronutrients:  resolvedMicros,
+	})
+	if valErr != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
 
@@ -130,20 +191,7 @@ func (h *foodSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UUID, 
 		createdTS = timeutil.FromUnixMilli(*payload.CreatedAtMs)
 	}
 
-	saved, saveErr := h.repo.UpsertFoodSync(ctx, userID, FoodSyncRecord{
-		ID:              op.EntityID,
-		Name:            name,
-		Brand:           payload.Brand,
-		Barcode:         payload.Barcode,
-		BaseAmountG:     payload.BaseAmountG,
-		DefaultServingG: defServing,
-		ServingLabel:    label,
-		Kcal:            payload.Kcal,
-		ProteinG:        payload.ProteinG,
-		CarbsG:          payload.CarbsG,
-		FatsG:           payload.FatsG,
-		Micronutrients:  payload.Micronutrients,
-	}, createdTS, incomingTS)
+	saved, saveErr := h.repo.UpsertFoodSync(ctx, userID, cleaned, createdTS, incomingTS)
 	if saveErr != nil {
 		if database.IsForeignKeyViolation(saveErr) {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
@@ -212,13 +260,39 @@ func (h *recipeSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UUID
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
 	name := strings.TrimSpace(payload.Name)
-	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 140 || payload.ServingsYield <= 0 || len(payload.Ingredients) == 0 {
+	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 140 ||
+		!isFiniteExclusiveMin(payload.ServingsYield, 1000) ||
+		len(payload.Ingredients) == 0 || len(payload.Ingredients) > 100 {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
+
+	seenFoods := make(map[uuid.UUID]struct{}, len(payload.Ingredients))
+	cleanIngs := make([]RecipeIngredientSyncRecord, 0, len(payload.Ingredients))
 	for _, ing := range payload.Ingredients {
-		if ing.ID == uuid.Nil || ing.FoodID == uuid.Nil || ing.AmountG <= 0 || ing.Position < 0 {
+		if ing.ID == uuid.Nil || ing.FoodID == uuid.Nil ||
+			!isFiniteExclusiveMin(ing.AmountG, 100000) ||
+			ing.Position < 0 || ing.Position > math.MaxInt16 {
 			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 		}
+		if _, verified := seenFoods[ing.FoodID]; !verified {
+			food, fFound, fErr := h.repo.GetFoodSyncByID(ctx, ing.FoodID)
+			if fErr != nil {
+				return sync.PushResultItem{}, fErr
+			}
+			if !fFound || food.DeletedAtMs != nil {
+				return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+			}
+			if food.OwnerUserID != nil && *food.OwnerUserID != userID {
+				return sync.NewRejectedResult(op, "FORBIDDEN"), nil
+			}
+			seenFoods[ing.FoodID] = struct{}{}
+		}
+		cleanIngs = append(cleanIngs, RecipeIngredientSyncRecord{
+			ID:       ing.ID,
+			FoodID:   ing.FoodID,
+			AmountG:  roundTo(ing.AmountG, 3),
+			Position: ing.Position,
+		})
 	}
 
 	createdTS := incomingTS
@@ -229,8 +303,8 @@ func (h *recipeSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UUID
 	saved, saveErr := h.repo.UpsertRecipeSync(ctx, userID, RecipeSyncRecord{
 		ID:            op.EntityID,
 		Name:          name,
-		ServingsYield: payload.ServingsYield,
-		Ingredients:   payload.Ingredients,
+		ServingsYield: roundTo(payload.ServingsYield, 2),
+		Ingredients:   cleanIngs,
 	}, createdTS, incomingTS)
 	if saveErr != nil {
 		if database.IsForeignKeyViolation(saveErr) {
@@ -294,23 +368,23 @@ func (h *diaryEntrySyncHandler) ApplyOperation(ctx context.Context, userID uuid.
 	}
 
 	var payload struct {
-		DiaryDate        string     `json:"diary_date"`
-		MealSlotID       uuid.UUID  `json:"meal_slot_id"`
-		FoodID           *uuid.UUID `json:"food_id"`
-		RecipeID         *uuid.UUID `json:"recipe_id"`
-		ItemNameSnapshot string     `json:"item_name_snapshot"`
-		QuantityG        float64    `json:"quantity_g"`
-		ServingsCount    *float64   `json:"servings_count"`
-		Kcal             float64    `json:"kcal"`
-		ProteinG         float64    `json:"protein_g"`
-		CarbsG           float64    `json:"carbs_g"`
-		FatsG            float64    `json:"fats_g"`
-		CreatedAtMs      *int64     `json:"created_at_ms"`
+		DiaryDate        string          `json:"diary_date"`
+		MealSlotID       uuid.UUID       `json:"meal_slot_id"`
+		FoodID           *uuid.UUID      `json:"food_id"`
+		RecipeID         *uuid.UUID      `json:"recipe_id"`
+		ItemNameSnapshot string          `json:"item_name_snapshot"`
+		QuantityG        float64         `json:"quantity_g"`
+		ServingsCount    json.RawMessage `json:"servings_count"`
+		Kcal             float64         `json:"kcal"`
+		ProteinG         float64         `json:"protein_g"`
+		CarbsG           float64         `json:"carbs_g"`
+		FatsG            float64         `json:"fats_g"`
+		CreatedAtMs      *int64          `json:"created_at_ms"`
 	}
 	if len(op.Payload) == 0 || json.Unmarshal(op.Payload, &payload) != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if _, dateErr := time.Parse("2006-01-02", payload.DiaryDate); dateErr != nil {
+	if _, _, dateErr := parseISODate(payload.DiaryDate, "diary_date"); dateErr != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
 	hasFood := payload.FoodID != nil && *payload.FoodID != uuid.Nil
@@ -318,9 +392,33 @@ func (h *diaryEntrySyncHandler) ApplyOperation(ctx context.Context, userID uuid.
 	if hasFood == hasRecipe {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if payload.MealSlotID == uuid.Nil || payload.QuantityG <= 0 || payload.Kcal < 0 || payload.ProteinG < 0 || payload.CarbsG < 0 || payload.FatsG < 0 {
+	if payload.MealSlotID == uuid.Nil ||
+		!isFiniteExclusiveMin(payload.QuantityG, 100000) ||
+		!isFiniteRange(payload.Kcal, 100000) ||
+		!isFiniteRange(payload.ProteinG, 10000) ||
+		!isFiniteRange(payload.CarbsG, 10000) ||
+		!isFiniteRange(payload.FatsG, 10000) {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
+
+	var servingsVal *float64
+	var clearServings bool
+	if decodeNullableFloat(payload.ServingsCount, &servingsVal, &clearServings) != nil {
+		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+	}
+	if clearServings {
+		servingsVal = nil
+	} else if servingsVal == nil && found {
+		servingsVal = existing.ServingsCount
+	}
+	if servingsVal != nil {
+		if !isFiniteExclusiveMin(*servingsVal, 1000) {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		v := roundTo(*servingsVal, 2)
+		servingsVal = &v
+	}
+
 	if h.mealSlots != nil {
 		ownsSlot, slotErr := h.mealSlots.OwnsActiveMealSlot(ctx, userID, payload.MealSlotID)
 		if slotErr != nil {
@@ -331,6 +429,45 @@ func (h *diaryEntrySyncHandler) ApplyOperation(ctx context.Context, userID uuid.
 		}
 	}
 
+	var resolvedFoodID, resolvedRecipeID *uuid.UUID
+	var snapshotName string
+	if hasFood {
+		food, fFound, fErr := h.repo.GetFoodSyncByID(ctx, *payload.FoodID)
+		if fErr != nil {
+			return sync.PushResultItem{}, fErr
+		}
+		if !fFound || food.DeletedAtMs != nil {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		if food.OwnerUserID != nil && *food.OwnerUserID != userID {
+			return sync.NewRejectedResult(op, "FORBIDDEN"), nil
+		}
+		resolvedFoodID = payload.FoodID
+		snapshotName = strings.TrimSpace(payload.ItemNameSnapshot)
+		if snapshotName == "" {
+			snapshotName = food.Name
+		}
+	} else {
+		rec, recOwnerID, rFound, rErr := h.repo.GetRecipeSyncByID(ctx, *payload.RecipeID)
+		if rErr != nil {
+			return sync.PushResultItem{}, rErr
+		}
+		if !rFound || rec.DeletedAtMs != nil {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
+		if recOwnerID != userID {
+			return sync.NewRejectedResult(op, "FORBIDDEN"), nil
+		}
+		resolvedRecipeID = payload.RecipeID
+		snapshotName = strings.TrimSpace(payload.ItemNameSnapshot)
+		if snapshotName == "" {
+			snapshotName = rec.Name
+		}
+	}
+	if utf8.RuneCountInString(snapshotName) < 1 || utf8.RuneCountInString(snapshotName) > 140 {
+		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+	}
+
 	createdTS := incomingTS
 	if payload.CreatedAtMs != nil && *payload.CreatedAtMs > 0 {
 		createdTS = timeutil.FromUnixMilli(*payload.CreatedAtMs)
@@ -338,17 +475,17 @@ func (h *diaryEntrySyncHandler) ApplyOperation(ctx context.Context, userID uuid.
 
 	saved, saveErr := h.repo.UpsertDiaryEntrySync(ctx, userID, DiaryEntrySyncRecord{
 		ID:               op.EntityID,
-		DiaryDate:        payload.DiaryDate,
+		DiaryDate:        strings.TrimSpace(payload.DiaryDate),
 		MealSlotID:       payload.MealSlotID,
-		FoodID:           payload.FoodID,
-		RecipeID:         payload.RecipeID,
-		ItemNameSnapshot: strings.TrimSpace(payload.ItemNameSnapshot),
-		QuantityG:        payload.QuantityG,
-		ServingsCount:    payload.ServingsCount,
-		Kcal:             payload.Kcal,
-		ProteinG:         payload.ProteinG,
-		CarbsG:           payload.CarbsG,
-		FatsG:            payload.FatsG,
+		FoodID:           resolvedFoodID,
+		RecipeID:         resolvedRecipeID,
+		ItemNameSnapshot: snapshotName,
+		QuantityG:        roundTo(payload.QuantityG, 3),
+		ServingsCount:    servingsVal,
+		Kcal:             roundTo(payload.Kcal, 2),
+		ProteinG:         roundTo(payload.ProteinG, 3),
+		CarbsG:           roundTo(payload.CarbsG, 3),
+		FatsG:            roundTo(payload.FatsG, 3),
 	}, createdTS, incomingTS)
 	if saveErr != nil {
 		if database.IsForeignKeyViolation(saveErr) {
@@ -417,14 +554,29 @@ func (h *waterLogSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UU
 	if len(op.Payload) == 0 || json.Unmarshal(op.Payload, &payload) != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if _, dateErr := time.Parse("2006-01-02", payload.DiaryDate); dateErr != nil {
+	date, normalizedDate, dateErr := parseISODate(payload.DiaryDate, "diary_date")
+	if dateErr != nil {
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if payload.AmountMl == 0 || payload.AmountMl < -2000 || payload.AmountMl > 5000 {
+	if valErr := validateWaterLogRange(payload.AmountMl, payload.StepUsedMl); valErr != nil {
+		if res, ok := mapDomainSyncError(op, valErr); ok {
+			return res, nil
+		}
 		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
 	}
-	if payload.StepUsedMl < 10 || payload.StepUsedMl > 2000 {
-		return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+
+	if fullRepo, ok := h.repo.(RepositoryPort); ok {
+		curTotal, sumErr := fullRepo.GetRawDailyWaterTotalMl(ctx, userID, date)
+		if sumErr != nil {
+			return sync.PushResultItem{}, sumErr
+		}
+		delta := int64(payload.AmountMl)
+		if found && existing.DeletedAtMs == nil && existing.DiaryDate == normalizedDate {
+			delta -= int64(existing.AmountMl)
+		}
+		if curTotal+delta < 0 {
+			return sync.NewRejectedResult(op, "VALIDATION_ERROR"), nil
+		}
 	}
 
 	createdTS := incomingTS
@@ -434,7 +586,7 @@ func (h *waterLogSyncHandler) ApplyOperation(ctx context.Context, userID uuid.UU
 
 	saved, saveErr := h.repo.UpsertWaterLogSync(ctx, userID, WaterLogSyncRecord{
 		ID:         op.EntityID,
-		DiaryDate:  payload.DiaryDate,
+		DiaryDate:  normalizedDate,
 		AmountMl:   payload.AmountMl,
 		StepUsedMl: payload.StepUsedMl,
 	}, createdTS, incomingTS)

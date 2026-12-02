@@ -31,9 +31,12 @@ type Config struct {
 	JWTAccessTTL       time.Duration
 	RefreshTokenTTL    time.Duration
 	PasswordResetTTL   time.Duration
-	GoogleClientIDs    []string
-	AppleClientIDs     []string
-	WgerAPIBaseURL     string
+	GoogleClientIDs        []string
+	AppleClientIDs         []string
+	WgerAPIBaseURL         string
+	OpenFoodFactsBaseURL   string
+	OpenFoodFactsTimeout   time.Duration
+	OpenFoodFactsUserAgent string
 }
 
 // Load reads optional .env files and environment variables, validating mandatory settings.
@@ -131,28 +134,39 @@ func Load(envFiles ...string) (Config, error) {
 		appleIDs = parseCSV(os.Getenv("APPLE_CLIENT_ID"))
 	}
 
+	offTimeout, err := parseDurationEnv("OPENFOODFACTS_TIMEOUT", 3500*time.Millisecond)
+	if err != nil {
+		return Config{}, fmt.Errorf("config.Load OPENFOODFACTS_TIMEOUT: %w", err)
+	}
+	if offTimeout <= 0 || offTimeout > 3500*time.Millisecond {
+		return Config{}, errors.New("config.Load: OPENFOODFACTS_TIMEOUT must be between 1ms and 3.5s")
+	}
+
 	return Config{
-		AppEnv:             appEnv,
-		AppVersion:         getEnvOrDefault("APP_VERSION", "0.1.0"),
-		HTTPAddr:           getEnvOrDefault("HTTP_ADDR", ":8080"),
-		DatabaseURL:        dbURL,
-		LogLevel:           getEnvOrDefault("LOG_LEVEL", "info"),
-		CORSAllowedOrigins: origins,
-		RateLimitRPS:       rps,
-		RateLimitBurst:     burst,
-		TrustProxyHeaders:  trustProxy,
-		DBMaxConns:         int32(maxConns), //nolint:gosec // bounded config value
-		DBMinConns:         int32(minConns), //nolint:gosec // bounded config value
-		DBMaxConnLifetime:  30 * time.Minute,
-		ShutdownTimeout:    10 * time.Second,
-		JWTSecret:          jwtSecret,
-		JWTIssuer:          getEnvOrDefault("JWT_ISSUER", "iron-api"),
-		JWTAccessTTL:       jwtAccessTTL,
-		RefreshTokenTTL:    refreshTTL,
-		PasswordResetTTL:   resetTTL,
-		GoogleClientIDs:    googleIDs,
-		AppleClientIDs:     appleIDs,
-		WgerAPIBaseURL:     strings.TrimRight(getEnvOrDefault("WGER_API_BASE_URL", "https://wger.de/api/v2"), "/"),
+		AppEnv:                 appEnv,
+		AppVersion:             getEnvOrDefault("APP_VERSION", "0.1.0"),
+		HTTPAddr:               getEnvOrDefault("HTTP_ADDR", ":8080"),
+		DatabaseURL:            dbURL,
+		LogLevel:               getEnvOrDefault("LOG_LEVEL", "info"),
+		CORSAllowedOrigins:     origins,
+		RateLimitRPS:           rps,
+		RateLimitBurst:         burst,
+		TrustProxyHeaders:      trustProxy,
+		DBMaxConns:             int32(maxConns), //nolint:gosec // bounded config value
+		DBMinConns:             int32(minConns), //nolint:gosec // bounded config value
+		DBMaxConnLifetime:      30 * time.Minute,
+		ShutdownTimeout:        10 * time.Second,
+		JWTSecret:              jwtSecret,
+		JWTIssuer:              getEnvOrDefault("JWT_ISSUER", "iron-api"),
+		JWTAccessTTL:           jwtAccessTTL,
+		RefreshTokenTTL:        refreshTTL,
+		PasswordResetTTL:       resetTTL,
+		GoogleClientIDs:        googleIDs,
+		AppleClientIDs:         appleIDs,
+		WgerAPIBaseURL:         strings.TrimRight(getEnvOrDefault("WGER_API_BASE_URL", "https://wger.de/api/v2"), "/"),
+		OpenFoodFactsBaseURL:   strings.TrimRight(getEnvOrDefault("OPENFOODFACTS_BASE_URL", "https://world.openfoodfacts.org"), "/"),
+		OpenFoodFactsTimeout:   offTimeout,
+		OpenFoodFactsUserAgent: getEnvOrDefault("OPENFOODFACTS_USER_AGENT", "IRONApp/1.0 (+https://iron.app; contact@iron.app)"),
 	}, nil
 }
 

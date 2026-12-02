@@ -94,6 +94,12 @@ func createSyncUser(t *testing.T, env *syncTestEnv, label string) (users.UserPro
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
+		if _, delErr := env.pool.Exec(ctx, `DELETE FROM diary_entries WHERE user_id = $1`, prof.ID); delErr != nil {
+			t.Errorf("cleanup diary_entries for %s: %v", prof.ID, delErr)
+		}
+		if _, delErr := env.pool.Exec(ctx, `DELETE FROM recipes WHERE user_id = $1`, prof.ID); delErr != nil {
+			t.Errorf("cleanup recipes for %s: %v", prof.ID, delErr)
+		}
 		if _, delErr := env.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, prof.ID); delErr != nil {
 			t.Errorf("cleanup sync user %s: %v", prof.ID, delErr)
 		}
@@ -727,5 +733,273 @@ func TestSyncAuditRegressionsProfileClearingBMRMealSlotReplacementAndExerciseVal
 	}
 	if pushResp.Results[0].Status != sync.StatusRejected || pushResp.Results[0].ErrorCode == nil || *pushResp.Results[0].ErrorCode != "VALIDATION_ERROR" {
 		t.Fatalf("expected VALIDATION_ERROR for invalid exercise category, got %+v", pushResp.Results[0])
+	}
+}
+
+
+func TestSyncNutritionParityNullClearingAndAntiIDOR(t *testing.T) {
+	env := setupSyncTestEnv(t)
+	userA, tokA := createSyncUser(t, env, "nutri_a")
+	_, tokB := createSyncUser(t, env, "nutri_b")
+
+	mustUUID := func() uuid.UUID {
+		id, err := uuid.NewV7()
+		if err != nil {
+			t.Fatalf("uuid.NewV7: %v", err)
+		}
+		return id
+	}
+
+	slotsA, err := env.usersSvc.ListMealSlots(context.Background(), userA.ID)
+	if err != nil || len(slotsA) == 0 {
+		t.Fatalf("list meal slots A: %v", err)
+	}
+
+	ts := time.Date(2026, 12, 1, 9, 0, 0, 123_000_000, time.UTC)
+	foodID := mustUUID()
+	recipeID := mustUUID()
+	ingID := mustUUID()
+	entryID := mustUUID()
+	waterID := mustUUID()
+
+	// 1. Push food_item (with brand & 2 micros) + recipe + diary_entry + water_log for User A
+	status, raw := doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tokA, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "food_item",
+				"entity_id":            foodID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts.UnixMilli(),
+				"payload": map[string]any{
+					"name":              "Avena Sync",
+					"brand":             "Hacendado",
+					"base_amount_g":     100,
+					"default_serving_g": 60,
+					"serving_label":     "g",
+					"protein_g":         15,
+					"carbs_g":           60,
+					"fats_g":            7,
+					"micronutrients": map[string]any{
+						"sugars_g": 1.2,
+						"fiber_g":  10.0,
+					},
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "recipe",
+				"entity_id":            recipeID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts.Add(5 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"name":           "Porridge Sync",
+					"servings_yield": 1,
+					"ingredients": []map[string]any{
+						{"id": ingID, "food_id": foodID, "amount_g": 60, "position": 0},
+					},
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "diary_entry",
+				"entity_id":            entryID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts.Add(10 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"diary_date":         "2026-12-01",
+					"meal_slot_id":       slotsA[0].ID,
+					"food_id":            foodID,
+					"item_name_snapshot": "Avena Sync",
+					"quantity_g":         60,
+					"servings_count":     1,
+					"kcal":               217.8,
+					"protein_g":          9,
+					"carbs_g":            36,
+					"fats_g":             4.2,
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "water_log",
+				"entity_id":            waterID,
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts.Add(15 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"diary_date":   "2026-12-01",
+					"amount_ml":    300,
+					"step_used_ml": 300,
+				},
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 on nutrition sync push, got %d: %s", status, string(raw))
+	}
+	var pushResp sync.PushResponse
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode pushResp: %v", err)
+	}
+	for i, res := range pushResp.Results {
+		if res.Status != sync.StatusApplied {
+			t.Fatalf("op %d expected applied, got %+v", i, res)
+		}
+	}
+
+	// 2. Explicit null clears brand & sugars_g while preserving fiber_g; invalid negative micro & negative water rejected cleanly
+	ts2 := ts.Add(50 * time.Millisecond)
+	status, raw = doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tokA, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "food_item",
+				"entity_id":            foodID,
+				"op_type":              "UPSERT",
+				"base_version":         1,
+				"client_updated_at_ms": ts2.UnixMilli(),
+				"payload": map[string]any{
+					"name":              "Avena Sync",
+					"brand":             nil,
+					"base_amount_g":     100,
+					"default_serving_g": 60,
+					"serving_label":     "g",
+					"kcal":              363,
+					"protein_g":         15,
+					"carbs_g":           60,
+					"fats_g":            7,
+					"micronutrients": map[string]any{
+						"sugars_g": nil,
+					},
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "food_item",
+				"entity_id":            mustUUID(),
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts2.Add(time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"name":           "Bad Micro",
+					"base_amount_g":  100,
+					"serving_label":  "g",
+					"kcal":           100,
+					"protein_g":      10,
+					"carbs_g":        10,
+					"fats_g":         2,
+					"micronutrients": map[string]any{"fiber_g": -1},
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "water_log",
+				"entity_id":            mustUUID(),
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts2.Add(2 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"diary_date":   "2026-12-01",
+					"amount_ml":    -500,
+					"step_used_ml": 500,
+				},
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 on batch 2, got %d: %s", status, string(raw))
+	}
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode batch 2: %v", err)
+	}
+	if pushResp.Results[0].Status != sync.StatusApplied || pushResp.Results[0].ServerSnapshot == nil {
+		t.Fatalf("expected food null-clear applied, got %+v", pushResp.Results[0])
+	}
+	if pushResp.Results[0].ServerSnapshot["brand"] != nil {
+		t.Fatalf("expected brand cleared to nil, got %v", pushResp.Results[0].ServerSnapshot["brand"])
+	}
+	microSnap, ok := pushResp.Results[0].ServerSnapshot["micronutrients"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected micronutrients map in server snapshot, got %T", pushResp.Results[0].ServerSnapshot["micronutrients"])
+	}
+	if microSnap["sugars_g"] != nil || microSnap["fiber_g"] != 10.0 {
+		t.Fatalf("expected sugars_g nil and fiber_g 10 preserved, got %+v", microSnap)
+	}
+	if pushResp.Results[1].Status != sync.StatusRejected || pushResp.Results[1].ErrorCode == nil || *pushResp.Results[1].ErrorCode != "VALIDATION_ERROR" {
+		t.Fatalf("expected VALIDATION_ERROR for negative fiber_g, got %+v", pushResp.Results[1])
+	}
+	if pushResp.Results[2].Status != sync.StatusRejected || pushResp.Results[2].ErrorCode == nil || *pushResp.Results[2].ErrorCode != "VALIDATION_ERROR" {
+		t.Fatalf("expected VALIDATION_ERROR for negative daily water total, got %+v", pushResp.Results[2])
+	}
+
+	// 3. Anti-IDOR via /sync/push: User B tries deleting User A's entities & referencing User A's private food/recipe/slot
+	ts3 := ts2.Add(50 * time.Millisecond)
+	status, raw = doSyncReq(t, env.router, http.MethodPost, "/api/v1/sync/push", tokB, map[string]any{
+		"operations": []map[string]any{
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "food_item",
+				"entity_id":            foodID,
+				"op_type":              "DELETE",
+				"base_version":         2,
+				"client_updated_at_ms": ts3.UnixMilli(),
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "recipe",
+				"entity_id":            mustUUID(),
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts3.Add(time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"name":           "IDOR Recipe",
+					"servings_yield": 1,
+					"ingredients": []map[string]any{
+						{"id": mustUUID(), "food_id": foodID, "amount_g": 50, "position": 0},
+					},
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "diary_entry",
+				"entity_id":            mustUUID(),
+				"op_type":              "UPSERT",
+				"base_version":         0,
+				"client_updated_at_ms": ts3.Add(2 * time.Millisecond).UnixMilli(),
+				"payload": map[string]any{
+					"diary_date":         "2026-12-01",
+					"meal_slot_id":       slotsA[0].ID,
+					"recipe_id":          recipeID,
+					"item_name_snapshot": "IDOR",
+					"quantity_g":         50,
+					"kcal":               100,
+					"protein_g":          10,
+					"carbs_g":            10,
+					"fats_g":             2,
+				},
+			},
+			{
+				"operation_id":         mustUUID(),
+				"entity_type":          "water_log",
+				"entity_id":            waterID,
+				"op_type":              "DELETE",
+				"base_version":         1,
+				"client_updated_at_ms": ts3.Add(3 * time.Millisecond).UnixMilli(),
+			},
+		},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("expected 200 on IDOR batch, got %d: %s", status, string(raw))
+	}
+	if err := json.Unmarshal(raw, &pushResp); err != nil {
+		t.Fatalf("decode IDOR batch: %v", err)
+	}
+	for i, res := range pushResp.Results {
+		if res.Status != sync.StatusRejected || res.ErrorCode == nil || *res.ErrorCode != "FORBIDDEN" {
+			t.Fatalf("IDOR op %d expected FORBIDDEN rejection, got %+v", i, res)
+		}
 	}
 }
